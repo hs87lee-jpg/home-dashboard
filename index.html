@@ -143,6 +143,26 @@
   #h-prep .pp .t span { color: var(--mist); }
   #h-prep .ph { font-size: 1.37vw; font-weight: 700; color: #1C9467; margin-bottom: 0.2vw; }
   #h-prep .pp.none { color: var(--mist); }
+  #h-prep .pp.hit { cursor: pointer; }
+  #h-prep .pp .go { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-style: normal; font-weight: 700; color: #1C9467; margin-left: 0.6vw; }
+  #h-prep .pp.pressed { opacity: 0.6; }
+  .prep-sheet { left: 14vw; right: 14vw; top: 7vw; }
+  .pd-when { font-size: 1.76vw; color: var(--mist); }
+  .pd-when b { margin-left: 1vw; color: #1C9467; }
+  .pd-k { display: inline-block; font-size: 1.37vw; font-weight: 700; color: #fff; background: #1C9467; border-radius: 0.6vw; padding: 0.15vw 0.7vw; margin-right: 1vw; vertical-align: 0.15vw; }
+  .pd-k.due { background: #E07800; }
+  .pd-t { font-size: 3vw; font-weight: 700; line-height: 1.25; margin: 0.6vw 0 1.6vw; }
+  .pd-h { font-size: 1.56vw; font-weight: 700; color: var(--mist); margin: 1.4vw 0 0.6vw; }
+  .pd-h span { font-weight: 400; margin-left: 0.6vw; }
+  .pd-items { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .pi { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 4.4vw; font-size: 2.05vw; font-weight: 600; background: var(--ink);
+        border-radius: 1vw; padding: 0.6vw 1.4vw 0.6vw 0.8vw; margin: 0 0.8vw 0.8vw 0; cursor: pointer; }
+  .pi .bx { display: inline-block; width: 2.4vw; height: 2.4vw; line-height: 2.4vw; text-align: center; border: 0.2vw solid #9AA4B2; border-radius: 0.5vw; margin-right: 0.9vw; font-size: 1.76vw; color: #fff; }
+  .pi.on { color: var(--mist); text-decoration: line-through; }
+  .pi.on .bx { background: #1C9467; border-color: #1C9467; }
+  .pd-note { font-size: 2.05vw; line-height: 1.5; background: rgba(28,148,103,0.10); border-radius: 1vw; padding: 1vw 1.4vw; }
+  .pd-note.none { background: none; padding: 0; color: var(--mist); margin-top: 1vw; }
+  .pd-cal { font-size: 1.56vw; color: var(--mist); margin-top: 1.6vw; }
   #awayview .np { text-align: center; max-width: 80vw; margin: 1.8vw auto 0; font-size: 1.95vw; color: #4FB58C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #awayview .np + .np { margin-top: 0.4vw; }
   .h-sched .ev, .h-up .ev { font-size: 1.76vw; border-bottom: 0; }
@@ -741,6 +761,12 @@
 </div></div>
 
 <!-- 설정 -->
+<div class="modal no-nav" id="prepm" style="display:none">
+  <div class="sheet prep-sheet">
+    <div class="mh"><b>지안이 준비물</b><span class="mh-sub" id="prep-msg"></span><button class="mbtn ghost" data-act="prepdone">다 챙겼어요 · 지우기</button><button class="mbtn" data-act="prepclose">닫기</button></div>
+    <div id="prep-body"></div>
+  </div>
+</div>
 <div class="modal no-nav" id="setm" style="display:none">
   <div class="sheet">
     <div class="mh"><b>설정</b><span class="mh-sub"></span><button class="mbtn" data-act="setclose">닫기</button></div>
@@ -1731,13 +1757,21 @@ $("mp-q").oninput = renderMPick;
 document.addEventListener("click", function (e) {
   var el = e.target;
   while (el && el !== document && !(el.getAttribute && el.getAttribute("data-act"))) el = el.parentNode;
-  if (!el || el === document) { if (e.target === $("pick")) closePick(); if (e.target === $("mpick")) closeMPick(); if (e.target === $("setm")) $("setm").style.display = "none"; return; }   // 바깥 어두운 곳을 누르면 닫힘
+  if (!el || el === document) { if (e.target === $("pick")) closePick(); if (e.target === $("mpick")) closeMPick(); if (e.target === $("setm")) $("setm").style.display = "none"; if (e.target === $("prepm")) closePrep(); return; }   // 바깥 어두운 곳을 누르면 닫힘
   var act = el.getAttribute("data-act");
   if (act === "open") openPick();
   else if (act === "close") closePick();
   else if (act === "clear") { PINS = {}; pickMsg(""); savePins(); renderPick(); }
   else if (act === "cal") showId("calendar");
   else if (act === "busboard") showId("bus");
+  else if (act === "prepopen") openPrep(el.getAttribute("data-id"));
+  else if (act === "prepclose") closePrep();
+  else if (act === "prepchk" && PREP_OPEN) {
+    var ck = prepChecks(PREP_OPEN.id), kk = el.getAttribute("data-k"); ck[kk] = !ck[kk];
+    try { localStorage.setItem("prepchk_" + PREP_OPEN.id, JSON.stringify(ck)); } catch (e2) {}
+    setClass(el, "on", !!ck[kk]); el.firstChild.innerHTML = ck[kk] ? "✓" : "";
+  }
+  else if (act === "prepdone" && PREP_OPEN) { $("prep-msg").innerHTML = "지우는 중…"; jsonp("delprep&id=" + encodeURIComponent(PREP_OPEN.id), "onPrepDel"); }
   else if (act === "setopen") { renderSettings(); $("setm").style.display = ""; }
   else if (act === "setclose") $("setm").style.display = "none";
   else if (act === "awtoggle") setAwayMode(awayState(Date.now()).away ? "home" : "away");
@@ -1817,8 +1851,8 @@ function prepTab() {
   }
   var line = function (x, when) {
     var stuff = x.prep.join(", ") + (x.note ? (x.prep.length ? " · " : "") + x.note : "");
-    return "<div class='pp'><span class='w'>" + (x.kind === "due" ? "📄 " : "🎒 ") + when + "</span><span class='t'><b>" + esc(x.title) + (x.kind === "due" ? " 내기" : "") + "</b>" +
-           (stuff ? "<span> · " + esc(stuff) + "</span>" : "") + "</span></div>";
+    return "<div class='pp hit no-nav' data-act='prepopen' data-id='" + esc(x.id) + "'><span class='w'>" + (x.kind === "due" ? "📄 " : "🎒 ") + when + "</span><span class='t'><b>" + esc(x.title) + (x.kind === "due" ? " 내기" : "") + "</b>" +
+           (stuff ? "<span> · " + esc(stuff) + "</span>" : "") + "</span><i class='go'>›</i></div>";
   };
   var lab = eve ? "내일" : "오늘", h = "";
   for (var k = 0; k < focus.length && k < 2; k++) h += line(focus[k], lab);
@@ -1830,6 +1864,36 @@ function prepTab() {
   return "<div class='ph'>" + lab + " 지안이 준비물</div>" + h;
 }
 function renderPrep() { setHtml($("h-prep"), prepTab()); $("h-prep").style.display = ""; }
+// 준비물 자세히 보기: 날짜·시간, 챙길 것(누르면 ✓, 이 아이패드에만 기억), 알림, 다 챙기면 목록에서 지우기
+var PREP_OPEN = null;
+function prepChecks(id) { try { return JSON.parse(localStorage.getItem("prepchk_" + id) || "{}"); } catch (e) { return {}; } }
+function openPrep(id) {
+  var x = null;
+  for (var i = 0; i < PREP.length; i++) if (PREP[i].id === id) x = PREP[i];
+  if (!x) return;
+  PREP_OPEN = x;
+  var p = x.date.split("-"), dd = new Date(+p[0], +p[1] - 1, +p[2]), now = new Date(),
+      dn = Math.round((dd - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+  var when = (+p[1]) + "월 " + (+p[2]) + "일 " + WEEK[dd.getDay()] + "요일" + (x.time ? " " + x.time : "") + (x.kind === "due" ? "까지" : "");
+  var dlab = dn === 0 ? "오늘" : dn === 1 ? "내일" : dn > 1 ? dn + "일 뒤" : "";
+  var ck = prepChecks(x.id), items = "";
+  for (var k = 0; k < x.prep.length; k++)
+    items += "<div class='pi hit" + (ck[k] ? " on" : "") + "' data-act='prepchk' data-k='" + k + "'><span class='bx'>" + (ck[k] ? "✓" : "") + "</span>" + esc(x.prep[k]) + "</div>";
+  $("prep-body").innerHTML =
+    "<div class='pd-when'><span class='pd-k" + (x.kind === "due" ? " due" : "") + "'>" + (x.kind === "due" ? "제출" : "일정") + "</span>" + when + (dlab ? "<b>" + dlab + "</b>" : "") + "</div>" +
+    "<div class='pd-t'>" + esc(x.title) + "</div>" +
+    (x.prep.length ? "<div class='pd-h'>챙길 것 <span>누르면 ✓ 표시돼요</span></div><div class='pd-items'>" + items + "</div>" : "") +
+    (x.note ? "<div class='pd-h'>알아 둘 것</div><div class='pd-note'>" + esc(x.note) + "</div>" : "") +
+    (!x.prep.length && !x.note ? "<div class='pd-note none'>따로 적힌 준비물은 없어요</div>" : "") +
+    (x.ev ? "<div class='pd-cal'>📅 캘린더에 '지안 " + esc(x.title) + "' 일정으로 들어가 있어요</div>" : "");
+  $("prep-msg").innerHTML = "";
+  $("prepm").style.display = "";
+}
+function closePrep() { $("prepm").style.display = "none"; PREP_OPEN = null; }
+window.onPrepDel = function (d) {
+  if (!d || !d.prep) { $("prep-msg").innerHTML = "지우지 못했어요. 다시 눌러 주세요."; return; }
+  PREP = d.prep; PREP_KEY = JSON.stringify(d.prep); closePrep(); renderEvents();
+};
 /* ---------------- 절전모드: 정한 시간에는 어두운 큰 시계 화면 + 모든 불러오기·그리기 멈춤 (배터리·발열 줄이기) ---------------- */
 var AWAYCFG = { wk: [[10, 16], [23, 6]], we: [[23, 8]], ov: null }, AWAY = false, AWAY_PEEK = 0, AWAY_TICK = 0;
 try { var awc = JSON.parse(localStorage.getItem("awaycfg") || "null"); if (awc && awc.wk) AWAYCFG = awc; } catch (e) {}
@@ -2306,7 +2370,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261207010626";
+var PAGE_VERSION = "20261207011227";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
