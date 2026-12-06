@@ -331,8 +331,8 @@ var CONFIG = {
 
   // 버스: 이 시간대에만 홈 화면에 버스 칸을 띄우고 갱신해요 (공공데이터 하루 호출량 절약)
   bus: true,
-  busHours: [[6, 10], [17, 21]],    // 06~10시, 17~21시
-  busRefreshSec: 120,               // 정류장 4곳 × 2분마다 = 하루 약 960번 호출
+  busHours: [[6, 23]],              // 06~23시 (하루 호출 한도 1만 번 안에서 넉넉함)
+  busRefreshSec: 60,                // 정류장 4곳 × 1분마다 = 하루 약 4,000번 호출
 
   // 경제 뉴스: 홈 오른쪽 칸 + 뉴스 화면
   news: true,
@@ -570,7 +570,7 @@ window.onBus = function (d) {
     if (st.error) h += "<div class='empty'>" + esc(st.error) + "</div>";
     else if (!st.arrivals.length) h += "<div class='empty'>도착 예정 버스 없음</div>";
     for (var i = 0; i < st.arrivals.length && i < 3; i++) {
-      var a = st.arrivals[i], ma = /[가-힣]/.test(a.line);  // '부산진구11' 같은 마을버스
+      var a = st.arrivals[i], ma = /마을/.test(a.type || "") || /[가-힣]/.test(a.line);  // '부산진구11' 같은 마을버스
       // 안내판 한 줄: [노선] 정거장·다음 차 ........ 큰 분
       var l1 = (a.sta1 ? a.sta1 + "정거장 전" : "") + (a.low1 ? (a.sta1 ? " " : "") + "저상" : "");
       var l2 = a.min2 !== null ? "다음 " + a.min2 + "분" : "";

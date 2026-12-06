@@ -192,6 +192,8 @@ function listStops() {
   Logger.log(JSON.stringify(list, null, 1));
 }
 
+function num(v) { return /^\d+$/.test(String(v || '').trim()) ? +v : null; }
+
 function getBus() {
   if (!BUS_KEY || !BUS_STOPS.length) return { error: 'Code.gs의 BUS_KEY와 BUS_STOPS를 채워 주세요' };
   var cache = CacheService.getScriptCache();
@@ -207,10 +209,11 @@ function getBus() {
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       if (cfg.lines && cfg.lines.length && cfg.lines.indexOf(it.lineno) < 0) continue;
+      // min2는 '운행대기' 같은 글자로 올 수 있어 숫자일 때만 사용
       arr.push({
-        line: it.lineno,
-        min1: it.min1 ? +it.min1 : null, sta1: it.station1 ? +it.station1 : null,
-        min2: it.min2 ? +it.min2 : null, sta2: it.station2 ? +it.station2 : null,
+        line: it.lineno, type: it.bustype || '',
+        min1: num(it.min1), sta1: num(it.station1),
+        min2: num(it.min2), sta2: num(it.station2),
         low1: it.lowplate1 === '1'
       });
     }
