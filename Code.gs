@@ -22,8 +22,8 @@ var BUS_KEY = '';
 //         bstopid를 직접 적어야 함 → 편집기에서 listStops 실행해 후보 확인
 // - lines: 보고 싶은 노선만 (비우면 전체)
 var BUS_STOPS = [
-  { find: '동의과학대학교', name: '동의과학대 · 양정하이츠아파트 방면', bstopid: '214060302', lines: [] },
-  { find: '동의과학대학교', name: '동의과학대 · 정우빌라 방면',        bstopid: '214060101', lines: [] },
+  { find: '동의과학대학교', name: '동의과학대 · 양정하이츠아파트 방면', bstopid: '214060302', lines: [], showAll: true },
+  { find: '동의과학대학교', name: '동의과학대 · 정우빌라 방면',        bstopid: '214060101', lines: [], showAll: true },
   { ars: '05705', name: '송상현광장 · 부전역 방면', lines: [] },
   { ars: '05706', name: '송상현광장 · 양정역 방면', lines: [] }
 ];
@@ -192,6 +192,40 @@ function listStops() {
   Logger.log(JSON.stringify(list, null, 1));
 }
 
+// 노선의 평소 운행 정보(첫차·막차·배차 간격) — 하루 한 번만 조회
+function lineSched(lineno) {
+  var cache = CacheService.getScriptCache(), key = 'sched_' + lineno;
+  var hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  var res = null;
+  try {
+    var list = bimsItems('busInfo', { lineno: lineno, pageNo: 1, numOfRows: 10 });
+    for (var i = 0; i < list.length; i++) if (list[i].buslinenum === lineno) res = list[i];
+  } catch (e) {}
+  var out = res ? { first: res.firsttime || '', last: res.endtime || '', peak: num(res.headwaypeak), norm: num(res.headwaynorm), holi: num(res.headwayholi) } : null;
+  cache.put(key, JSON.stringify(out), 21600);
+  return out;
+}
+
+// 오늘이 주말·공휴일인지 (공휴일은 '대한민국의 휴일' 캘린더 기준)
+function isHolidayToday() {
+  var now = new Date(), wd = +Utilities.formatDate(now, 'Asia/Seoul', 'u');
+  if (wd >= 6) return true;
+  var cals = CalendarApp.getCalendarsByName(HOLIDAY_CALENDAR);
+  return cals.length > 0 && cals[0].getEventsForDay(now).length > 0;
+}
+
+// 지금 시각 기준 평소 배차 간격과 운행 여부
+function schedNow(sc, holi) {
+  if (!sc) return null;
+  var hm = +Utilities.formatDate(new Date(), 'Asia/Seoul', 'HHmm');
+  var h = Math.floor(hm / 100);
+  var gap = holi ? (sc.holi || sc.norm) : ((h >= 7 && h < 9) || (h >= 17 && h < 19) ? (sc.peak || sc.norm) : (sc.norm || sc.peak));
+  var f = sc.first ? +sc.first.replace(':', '') : null, l = sc.last ? +sc.last.replace(':', '') : null;
+  var running = (f === null || hm >= f) && (l === null || hm <= l);
+  return { gap: gap, first: sc.first, last: sc.last, running: running };
+}
+
 function num(v) { return /^\d+$/.test(String(v || '').trim()) ? +v : null; }
 
 function getBus() {
@@ -200,7 +234,7 @@ function getBus() {
   var hit = cache.get('bus');
   if (hit) return JSON.parse(hit);
 
-  var stops = [];
+  var stops = [], holi = isHolidayToday();
   for (var s = 0; s < BUS_STOPS.length; s++) {
     var cfg = BUS_STOPS[s];
     var items, arr = [];
@@ -214,14 +248,15 @@ function getBus() {
         line: it.lineno, type: it.bustype || '',
         min1: num(it.min1), sta1: num(it.station1),
         min2: num(it.min2), sta2: num(it.station2),
-        low1: it.lowplate1 === '1'
+        low1: it.lowplate1 === '1',
+        sched: (cfg.showAll && num(it.min1) === null) ? schedNow(lineSched(it.lineno), holi) : null
       });
     }
     arr.sort(function (a, b) {
       var x = a.min1 === null ? 999 : a.min1, y = b.min1 === null ? 999 : b.min1;
       return x - y;
     });
-    stops.push({ name: cfg.name || cfg.ars, arrivals: arr });
+    stops.push({ name: cfg.name || cfg.ars, arrivals: arr, showAll: !!cfg.showAll });
   }
   var result = { updated: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm'), stops: stops };
   cache.put('bus', JSON.stringify(result), 30);   // 30초 캐시

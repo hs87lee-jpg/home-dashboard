@@ -573,6 +573,12 @@ function loadBus() {
   if (!on) { showBus(false); return; }
   jsonp("bus", "onBus");
 }
+/* 실시간 정보가 없을 때 평소 시간표 안내 */
+function schedText(sc) {
+  if (!sc) return "도착 정보 없음";
+  if (!sc.running) return "오늘 운행 끝" + (sc.first ? "<br>첫차 " + sc.first : "");
+  return (sc.gap ? "평소 " + sc.gap + "분 간격" : "실시간 정보 없음") + (sc.first && sc.last ? "<br>" + sc.first + "~" + sc.last + " 운행" : "");
+}
 window.onBus = function (d) {
   if (d && d.error && d.error.indexOf("BUS_KEY") > -1) {   // 버스 인증키를 넣기 전
     showBus(true);
@@ -588,7 +594,7 @@ window.onBus = function (d) {
     // 곧 올 버스가 있으면 '정보 없음' 노선은 빼고 보여 줌
     var coming = [];
     for (var q = 0; q < st.arrivals.length; q++) if (st.arrivals[q].min1 !== null) coming.push(st.arrivals[q]);
-    if (coming.length) st.arrivals = coming;
+    if (coming.length && !st.showAll) st.arrivals = coming;   // 마을버스 정류장은 시간표 안내를 위해 모두 표시
     h += "<div class='bcard'><div class='bh'>" + esc(nm[0]) + (s === 0 ? "<span class='bus-upd'>" + d.updated + "</span>" : "") + "</div>" +
          "<div class='bd'>" + esc(nm[1] || "") + "</div>";
     if (st.error) h += "<div class='empty'>" + esc(st.error) + "</div>";
@@ -602,7 +608,7 @@ window.onBus = function (d) {
             : a.min1 <= 1 ? "<span class='m now'>곧 도착</span>"
             : "<span class='m" + (a.min1 <= 3 ? " soon" : "") + "'>" + a.min1 + "<small>분</small></span>";
       h += "<div class='bus'><span class='no" + (ma ? " ma" : "") + "'>" + esc(String(a.line).replace("부산진구", "진구")) + "</span>" +
-           "<span class='s'>" + (a.min1 === null ? "도착 정보 없음" : (l1 || "&nbsp;") + (l2 ? "<br>" + l2 : "")) + "</span>" + m + "</div>";
+           "<span class='s'>" + (a.min1 === null ? schedText(a.sched) : (l1 || "&nbsp;") + (l2 ? "<br>" + l2 : "")) + "</span>" + m + "</div>";
     }
     h += "</div>";
   }
@@ -867,7 +873,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206111034";
+var PAGE_VERSION = "20261206112249";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
