@@ -12,10 +12,16 @@ var EXCLUDE_CALENDARS = [];       // 빼고 싶은 캘린더 이름
 
 // 버스: 공공데이터포털 '부산광역시_부산버스정보시스템' 활용신청 후 받은 일반 인증키(Decoding)
 var BUS_KEY = '';
-// 정류소 번호(정류장 표지판에 있는 5자리 숫자)와, 보고 싶은 노선(비우면 전체)
+// 정류장 목록 (버스 칸 안에서 밀어 넘기는 순서)
+// - ars: 정류장 표지판의 5자리 정류소 번호
+// - find: 번호가 없는 정류장(마을버스 등)은 이름으로 찾음. 같은 이름이 여러 개면
+//         bstopid를 직접 적어야 함 → 편집기에서 listStops 실행해 후보 확인
+// - lines: 보고 싶은 노선만 (비우면 전체)
 var BUS_STOPS = [
-  // { ars: '05710', name: '집 앞 (시내 방면)', lines: [] },
-  // { ars: '05711', name: '길 건너 (반대 방면)', lines: [] }
+  { find: '동의과학대학교', name: '동의과학대 · 양정하이츠아파트 방면', bstopid: '', lines: [] },
+  { find: '동의과학대학교', name: '동의과학대 · 정우빌라 방면',        bstopid: '', lines: [] },
+  { ars: '05705', name: '송상현광장 · 부전역 방면', lines: [] },
+  { ars: '05706', name: '송상현광장 · 양정역 방면', lines: [] }
 ];
 
 // 뉴스: Google 뉴스 RSS (한국어 경제). 검색어 피드도 추가할 수 있어요.
@@ -107,15 +113,25 @@ function bimsItems(op, params) {
   return arr;
 }
 
-// 정류소 번호(ARS) → 내부 정류소 ID (한 번 찾으면 저장해 둠)
-function bstopIdFor(ars) {
+// 정류장 설정 → 내부 정류소 ID (한 번 찾으면 저장해 둠)
+function bstopIdFor(cfg) {
+  if (cfg.bstopid) return cfg.bstopid;
+  var key = 'bstop_' + (cfg.ars || cfg.find);
   var props = PropertiesService.getScriptProperties();
-  var saved = props.getProperty('bstop_' + ars);
+  var saved = props.getProperty(key);
   if (saved) return saved;
-  var list = bimsItems('busStopList', { arsno: ars, pageNo: 1, numOfRows: 10 });
-  if (!list.length) throw new Error('정류소 번호 ' + ars + '를 찾지 못했어요');
-  props.setProperty('bstop_' + ars, list[0].bstopid);
+  var list = cfg.ars ? bimsItems('busStopList', { arsno: cfg.ars, pageNo: 1, numOfRows: 10 })
+                     : bimsItems('busStopList', { bstopnm: cfg.find, pageNo: 1, numOfRows: 20 });
+  if (!list.length) throw new Error('정류장을 찾지 못했어요');
+  if (!cfg.ars && list.length > 1) throw new Error('같은 이름 정류장이 ' + list.length + '곳이라 확인이 필요해요');
+  props.setProperty(key, list[0].bstopid);
   return list[0].bstopid;
+}
+
+/* 편집기에서 실행: 이름으로 정류장 후보(내부 ID·번호·좌표)를 로그로 보여 줌 */
+function listStops() {
+  var list = bimsItems('busStopList', { bstopnm: '동의과학대학교', pageNo: 1, numOfRows: 20 });
+  Logger.log(JSON.stringify(list, null, 1));
 }
 
 function getBus() {
@@ -127,8 +143,9 @@ function getBus() {
   var stops = [];
   for (var s = 0; s < BUS_STOPS.length; s++) {
     var cfg = BUS_STOPS[s];
-    var items = bimsItems('stopArrByBstopid', { bstopid: bstopIdFor(cfg.ars) });
-    var arr = [];
+    var items, arr = [];
+    try { items = bimsItems('stopArrByBstopid', { bstopid: bstopIdFor(cfg) }); }
+    catch (e) { stops.push({ name: cfg.name, arrivals: [], error: String(e.message || e) }); continue; }
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       if (cfg.lines && cfg.lines.length && cfg.lines.indexOf(it.lineno) < 0) continue;

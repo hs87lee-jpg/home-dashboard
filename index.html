@@ -453,7 +453,8 @@ window.onBus = function (d) {
 function renderBus() {
   if (!BUS || !BUS.stops.length) return;
   var st = BUS.stops[busIdx], h = "";
-  if (!st.arrivals.length) h += "<div class='empty'>도착 예정 버스 없음</div>";
+  if (st.error) h += "<div class='empty'>" + esc(st.error) + "</div>";
+  else if (!st.arrivals.length) h += "<div class='empty'>도착 예정 버스 없음</div>";
   for (var i = 0; i < st.arrivals.length && i < 3; i++) {
     var a = st.arrivals[i];
     var m = a.min1 === null ? "<span class='m'>-</span><span class='s'>운행 정보 없음</span>"
