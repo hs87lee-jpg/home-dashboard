@@ -117,6 +117,7 @@
   .wx-today { -webkit-flex: 4 1 0; flex: 4 1 0; padding-right: 1.4vw; border-right: 1px solid var(--line); }
   .wx-week { -webkit-flex: 5 1 0; flex: 5 1 0; padding-left: 1.4vw; }
   .wx-h { font-size: 1.35vw; font-weight: 600; color: var(--mist); margin-bottom: 0.4vw; }
+  .brief-btn { float: right; color: var(--city); font-weight: 600; padding: 0.3vw 0 0.6vw 1.5vw; margin-top: -0.3vw; }
   .h-wx .hours { display: -webkit-flex; display: flex; }
   .h-wx .hour .lo { color: var(--mist); }
   .h-wx .hour.sun .dn { color: #D23F3F; } .h-wx .hour.sat .dn { color: #1E6FD9; }
@@ -136,12 +137,22 @@
 
   /* 버스 안내판 2x2 */
   .board { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; background: var(--tide); border-radius: 1.2vw; padding: 0.6vw 0.4vw; }
-  .bcard { width: 50%; padding: 1.2vw 1.8vw; overflow: hidden; }
+  .bcard { width: 50%; padding: 1vw 1.8vw; overflow: hidden; }
   .bcard:nth-child(1), .bcard:nth-child(2) { border-bottom: 1px solid var(--line); }
   .bcard:nth-child(odd) { border-right: 1px solid var(--line); }
+  .bcard.compact { padding-bottom: 0.8vw; }
+  .chips { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .chip-bus { width: 50%; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.35vw 0; }
+  .chip-bus:nth-child(odd) { padding-right: 1.4vw; }
+  .chip-bus .no { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-width: 5.2vw; text-align: center; font-size: 1.4vw; font-weight: 600; padding: 0.15vw 0.4vw; border-radius: 0.5vw; background: var(--city); color: #fff; }
+  .chip-bus .cm { margin-left: auto; font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-weight: 700; font-size: 2.6vw; line-height: 1; color: var(--foam); }
+  .chip-bus .cm small { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.2vw; font-weight: 500; color: var(--mist); margin-left: 0.15vw; }
+  .chip-bus .cm.soon, .chip-bus .cm.soon small, .chip-bus .cm.now { color: var(--amber); }
+  .chip-bus .cm.now { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.7vw; }
+  .chip-bus .cm.none { color: var(--mist); font-size: 1.8vw; }
   .bcard .bh { font-size: 1.85vw; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bcard .bd { font-size: 1.4vw; color: var(--mist); margin: 0.15vw 0 0.7vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bcard .bus { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.45vw 0; }
+  .bcard .bd { font-size: 1.4vw; color: var(--mist); margin: 0.1vw 0 0.5vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bcard .bus { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.3vw 0; }
   .bcard .no { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-width: 5.4vw; text-align: center; font-size: 1.45vw; font-weight: 600; padding: 0.15vw 0.5vw; border-radius: 0.5vw; background: var(--city); color: #fff; margin-right: 1vw; }
   .bcard .no.ma { background: var(--village); }
   .bcard .s { -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 1.3vw; line-height: 1.3; color: var(--mist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -258,7 +269,7 @@
       </div>
       <div class="wx-split">
         <div class="wx-today"><div class="wx-h">오늘</div><div class="hours" id="w-hours"></div></div>
-        <div class="wx-week"><div class="wx-h">이번 주</div><div class="hours" id="w-week-home"></div></div>
+        <div class="wx-week"><div class="wx-h">이번 주<span class="brief-btn" id="brief-btn" style="display:none">▶ 브리핑 듣기</span></div><div class="hours" id="w-week-home"></div></div>
       </div>
     </div>
   </div>
@@ -588,23 +599,39 @@ window.onBus = function (d) {
   }
   showBus(true);
   if (!d || d.error) { $("bus-grid").innerHTML = "<div class='bcard'><div class='empty'>" + esc(d && d.error ? d.error : "버스 정보 오류") + "</div></div>"; return; }
-  var h = "";
-  for (var s = 0; s < d.stops.length && s < 4; s++) {
-    var st = d.stops[s], nm = String(st.name).split(" · ");
+  var h = "", stops = [];
+  // 노선이 많은 정류장(송상현광장)을 위, 마을버스 정류장(동의과학대)을 아래로
+  for (var o = 0; o < d.stops.length; o++) if (!d.stops[o].showAll) stops.push(d.stops[o]);
+  for (var o2 = 0; o2 < d.stops.length; o2++) if (d.stops[o2].showAll) stops.push(d.stops[o2]);
+  for (var s = 0; s < stops.length && s < 4; s++) {
+    var st = stops[s], nm = String(st.name).split(" · ");
     // 곧 올 버스가 있으면 '정보 없음' 노선은 빼고 보여 줌
     var coming = [];
     for (var q = 0; q < st.arrivals.length; q++) if (st.arrivals[q].min1 !== null) coming.push(st.arrivals[q]);
     if (coming.length && !st.showAll) st.arrivals = coming;   // 마을버스 정류장은 시간표 안내를 위해 모두 표시
-    h += "<div class='bcard'><div class='bh'>" + esc(nm[0]) + (s === 0 ? "<span class='bus-upd'>" + d.updated + "</span>" : "") + "</div>" +
+    var compact = !st.showAll;   // 노선 많은 정류장: 번호와 분만, 2열로 8대까지
+    h += "<div class='bcard" + (compact ? " compact" : "") + "'><div class='bh'>" + esc(nm[0]) + (s === 0 ? "<span class='bus-upd'>" + d.updated + "</span>" : "") + "</div>" +
          "<div class='bd'>" + esc(nm[1] || "") + "</div>";
     if (st.error) h += "<div class='empty'>" + esc(st.error) + "</div>";
     else if (!st.arrivals.length) h += "<div class='empty'>도착 예정 버스 없음</div>";
+    if (compact && !st.error && st.arrivals.length) {
+      h += "<div class='chips'>";
+      for (var c = 0; c < st.arrivals.length && c < 8; c++) {
+        var ca = st.arrivals[c];
+        var cm = ca.min1 === null ? "<span class='cm none'>-</span>"
+               : ca.min1 <= 1 ? "<span class='cm now'>곧</span>"
+               : "<span class='cm" + (ca.min1 <= 3 ? " soon" : "") + "'>" + ca.min1 + "<small>분</small></span>";
+        h += "<div class='chip-bus'><span class='no'>" + esc(ca.line) + "</span>" + cm + "</div>";
+      }
+      h += "</div></div>";
+      continue;
+    }
     for (var i = 0; i < st.arrivals.length && i < 3; i++) {
       var a = st.arrivals[i], ma = /마을/.test(a.type || "") || /[가-힣]/.test(a.line);  // '부산진구11' 같은 마을버스
       // 안내판 한 줄: [노선] 정거장·다음 차 ........ 큰 분
       var l1 = (a.sta1 ? a.sta1 + "정거장 전" : "") + (a.low1 ? (a.sta1 ? " " : "") + "저상" : "");
       var l2 = a.min2 !== null ? "다음 " + a.min2 + "분" : "";
-      var m = a.min1 === null ? "<span class='m none'>-</span>"
+      var m = a.min1 === null ? (a.sched ? "" : "<span class='m none'>-</span>")
             : a.min1 <= 1 ? "<span class='m now'>곧 도착</span>"
             : "<span class='m" + (a.min1 <= 3 ? " soon" : "") + "'>" + a.min1 + "<small>분</small></span>";
       h += "<div class='bus'><span class='no" + (ma ? " ma" : "") + "'>" + esc(String(a.line).replace("부산진구", "진구")) + "</span>" +
@@ -614,6 +641,46 @@ window.onBus = function (d) {
   }
   $("bus-grid").innerHTML = h;
 };
+
+/* ---------------- 주간 날씨 음성 브리핑 ---------------- */
+var BRIEF = null, briefAudio = null, briefOn = false;
+function loadBrief() { if (CONFIG.calUrl) jsonp("brief", "onBrief"); }
+window.onBrief = function (d) {
+  if (!d || d.error === "unauthorized" || !d.text) return;
+  BRIEF = d;
+  $("brief-btn").style.display = "";
+};
+function stopBrief() {
+  if (briefAudio) { try { briefAudio.pause(); } catch (e) {} briefAudio = null; }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  briefOn = false;
+  $("brief-btn").innerHTML = "▶ 브리핑 듣기";
+}
+function speakBrief(text) {   // 음성 파일이 없을 때 아이패드 기본 음성으로 읽기
+  if (!window.speechSynthesis) { stopBrief(); return; }
+  var u = new SpeechSynthesisUtterance(text.replace(/\n/g, " "));
+  u.lang = "ko-KR"; u.rate = 1;
+  u.onend = stopBrief;
+  speechSynthesis.speak(u);
+}
+function playBrief() {
+  if (briefOn) { stopBrief(); return; }
+  if (!BRIEF) return;
+  briefOn = true;
+  $("brief-btn").innerHTML = "■ 멈추기";
+  if (!BRIEF.id) { speakBrief(BRIEF.text); return; }
+  briefAudio = new Audio("https://drive.google.com/uc?export=download&id=" + BRIEF.id);
+  briefAudio.onended = stopBrief;
+  briefAudio.onerror = function () { briefAudio = null; speakBrief(BRIEF.text); };
+  var pr = briefAudio.play();
+  if (pr && pr.catch) pr.catch(function () { if (briefAudio) { briefAudio = null; speakBrief(BRIEF.text); } });
+}
+(function () {   // 버튼을 눌러도 화면이 넘어가지 않게
+  var b = $("brief-btn");
+  b.addEventListener("touchstart", function (e) { e.stopPropagation(); }, false);
+  b.addEventListener("touchend", function (e) { e.stopPropagation(); e.preventDefault(); playBrief(); }, false);
+  b.addEventListener("click", function (e) { e.stopPropagation(); playBrief(); }, false);
+})();
 
 /* ---------------- 뉴스 ---------------- */
 var NEWS = [], TICK = [], tickIdx = 0;
@@ -866,6 +933,7 @@ loadAir();             setInterval(loadAir, 60 * 60 * 1000);
 loadCalendar();        setInterval(loadCalendar, 10 * 60 * 1000);
 loadBus();             setInterval(loadBus, CONFIG.busRefreshSec * 1000);
 loadNews();            setInterval(loadNews, 15 * 60 * 1000);
+loadBrief();           setInterval(loadBrief, 60 * 60 * 1000);
 setInterval(function () { renderEvents(); }, 60 * 1000); // 지난 일정 흐리게 갱신
 renderTermToday();      setInterval(rotateBar, 12 * 1000);
 show(0);
@@ -873,7 +941,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206112249";
+var PAGE_VERSION = "20261206112930";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

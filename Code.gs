@@ -22,10 +22,10 @@ var BUS_KEY = '';
 //         bstopid를 직접 적어야 함 → 편집기에서 listStops 실행해 후보 확인
 // - lines: 보고 싶은 노선만 (비우면 전체)
 var BUS_STOPS = [
-  { find: '동의과학대학교', name: '동의과학대 · 양정하이츠아파트 방면', bstopid: '214060302', lines: [], showAll: true },
-  { find: '동의과학대학교', name: '동의과학대 · 정우빌라 방면',        bstopid: '214060101', lines: [], showAll: true },
   { ars: '05705', name: '송상현광장 · 부전역 방면', lines: [] },
-  { ars: '05706', name: '송상현광장 · 양정역 방면', lines: [] }
+  { ars: '05706', name: '송상현광장 · 양정역 방면', lines: [] },
+  { find: '동의과학대학교', name: '동의과학대 · 양정하이츠아파트 방면', bstopid: '214060302', lines: [], showAll: true },
+  { find: '동의과학대학교', name: '동의과학대 · 정우빌라 방면',        bstopid: '214060101', lines: [], showAll: true }
 ];
 
 // 뉴스: Google 뉴스 RSS (한국어 경제). 검색어 피드도 추가할 수 있어요.
@@ -44,6 +44,7 @@ function doGet(e) {
     if (p.type === 'bus') return out(cb, getBus());
     if (p.type === 'news') return out(cb, getNews());
     if (p.type === 'year') return out(cb, getYearStats());
+    if (p.type === 'brief') return out(cb, getBrief());
     return out(cb, getCalendar());
   } catch (err) {
     return out(cb, { error: String(err) });
@@ -293,6 +294,127 @@ function getNews() {
   var result = { feeds: feeds };
   cache.put('news', JSON.stringify(result), 600);  // 10분 캐시
   return result;
+}
+
+/* ---------------- 주간 날씨 음성 브리핑 (Gemini TTS) ---------------- */
+var GEMINI_KEY = '';   // 구글 AI Studio에서 받은 키
+var TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
+var TTS_VOICE = 'Kore';
+
+function deg(t) { return t < 0 ? '영하 ' + (-t) + '도' : t + '도'; }
+function isWet(c) { return (c >= 51 && c <= 67) || (c >= 71 && c <= 77) || (c >= 80 && c <= 86) || c >= 95; }
+function wxKo(c) {
+  if (c === 0) return '맑아요';
+  if (c <= 2) return '구름이 조금 껴요';
+  if (c === 3) return '흐려요';
+  if (c === 45 || c === 48) return '안개가 껴요';
+  if (c >= 51 && c <= 57) return '이슬비가 조금 내려요';
+  if (c >= 61 && c <= 67) return c >= 63 ? '비가 와요' : '약한 비가 와요';
+  if (c >= 71 && c <= 77) return '눈이 와요';
+  if (c >= 80 && c <= 82) return '소나기가 내려요';
+  if (c === 85 || c === 86) return '눈이 와요';
+  if (c >= 95) return '천둥 번개를 동반한 비가 와요';
+  return '흐려요';
+}
+
+// 예보로 브리핑 원고 만들기 (내일부터 7일)
+function briefingText() {
+  var u = 'https://api.open-meteo.com/v1/forecast?latitude=35.17&longitude=129.06' +
+          '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max' +
+          '&timezone=Asia%2FSeoul&forecast_days=8';
+  var d = JSON.parse(UrlFetchApp.fetch(u).getContentText()).daily;
+  var WK = ['일', '월', '화', '수', '목', '금', '토'];
+  var isSun = Utilities.formatDate(new Date(), 'Asia/Seoul', 'u') === '7';
+  var title = isSun ? '다음 주' : '앞으로 일주일';
+  var lines = ['안녕하세요, ' + title + ' 부산 날씨를 알려 드릴게요.'], rainy = [], coldest = null;
+  for (var i = 1; i <= 7 && i < d.time.length; i++) {
+    var p = d.time[i].split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+    var wd = WK[dt.getDay()] + '요일';
+    var day = (i === 1 ? (+p[1]) + '월 ' : '') + (+p[2]) + '일 ' + wd;
+    var c = d.weather_code[i], hi = Math.round(d.temperature_2m_max[i]), lo = Math.round(d.temperature_2m_min[i]);
+    var pop = d.precipitation_probability_max[i] || 0, wind = d.wind_speed_10m_max[i] || 0;
+    var s = day + '은 ' + wxKo(c) + '. 기온은 ' + deg(lo) + '에서 ' + deg(hi) + '예요.';
+    if (isWet(c) && pop >= 60) s += ' 비 올 확률은 ' + Math.round(pop / 10) * 10 + '퍼센트예요.';
+    if (wind >= 24) s += ' 바람이 조금 강해요.';
+    lines.push(s);
+    if (isWet(c) && pop >= 50) rainy.push(wd);
+    if (!coldest || lo < coldest.lo) coldest = { wd: wd, lo: lo };
+  }
+  var tail = [];
+  if (rainy.length) tail.push(rainy.join(', ') + '에는 우산을 챙기세요');
+  if (coldest && coldest.lo <= 3) tail.push('가장 추운 날은 ' + coldest.wd + '로, 아침 기온이 ' + deg(coldest.lo) + '까지 내려가요');
+  lines.push((tail.length ? '정리하면, ' + tail.join('. 그리고 ') + '. ' : '') + '건강한 한 주 보내세요.');
+  return { title: title, text: lines.join('\n') };
+}
+
+// Gemini로 음성 만들기 → WAV 바이트
+function ttsWav(text) {
+  var prompt = '다음 한국어 원고를 밝고 차분한 기상 캐스터처럼, 원고 그대로 또박또박 읽어 주세요.\n\n' + text;
+  var lastErr = '';
+  for (var m = 0; m < TTS_MODELS.length; m++) {
+    var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + TTS_MODELS[m] + ':generateContent', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-goog-api-key': GEMINI_KEY },
+      payload: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ['AUDIO'],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } } } }
+      })
+    });
+    var code = res.getResponseCode(), body = res.getContentText();
+    if (code !== 200) { lastErr = TTS_MODELS[m] + ' ' + code + ' ' + body.slice(0, 300); continue; }
+    var part = JSON.parse(body).candidates[0].content.parts[0].inlineData;
+    var mm = /rate=(\d+)/.exec(part.mimeType || ''), rate = mm ? +mm[1] : 24000;
+    return { bytes: pcmToWav(Utilities.base64Decode(part.data), rate), model: TTS_MODELS[m] };
+  }
+  throw new Error('음성 생성 실패: ' + lastErr);
+}
+
+function pcmToWav(pcm, rate) {
+  var len = pcm.length, h = [];
+  function str(s) { for (var i = 0; i < s.length; i++) h.push(s.charCodeAt(i)); }
+  function u32(n) { h.push(n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255); }
+  function u16(n) { h.push(n & 255, (n >> 8) & 255); }
+  str('RIFF'); u32(36 + len); str('WAVE'); str('fmt '); u32(16); u16(1); u16(1);
+  u32(rate); u32(rate * 2); u16(2); u16(16); str('data'); u32(len);
+  for (var k = 0; k < h.length; k++) if (h[k] > 127) h[k] -= 256;   // Apps Script 바이트는 -128~127
+  return h.concat(pcm);
+}
+
+function briefFolder() {
+  var it = DriveApp.getFoldersByName('홈 대시보드');
+  return it.hasNext() ? it.next() : DriveApp.createFolder('홈 대시보드');
+}
+
+// 매주 실행: 원고 → 음성 → 드라이브 저장(지난 파일은 휴지통으로)
+function makeBriefing() {
+  var b = briefingText(), props = PropertiesService.getScriptProperties();
+  var info = { title: b.title, text: b.text, updated: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm'), id: '', model: '', error: '' };
+  try {
+    var audio = ttsWav(b.text);
+    var old = props.getProperty('brief_id');
+    if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} }
+    var f = briefFolder().createFile(Utilities.newBlob(audio.bytes, 'audio/wav', '날씨 브리핑.wav'));
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    info.id = f.getId(); info.model = audio.model;
+    props.setProperty('brief_id', info.id);
+  } catch (e) { info.error = String(e.message || e); }   // 실패하면 아이패드 기본 음성으로 원고를 읽음
+  props.setProperty('brief_info', JSON.stringify(info));
+  Logger.log(JSON.stringify(info));
+  return info;
+}
+
+function getBrief() {
+  var s = PropertiesService.getScriptProperties().getProperty('brief_info');
+  return s ? JSON.parse(s) : { title: '이번 주', text: briefingText().text, id: '' };
+}
+
+// 한 번만 실행: 매주 일요일 저녁 6시에 자동으로 브리핑 만들기
+function setupWeeklyBriefing() {
+  var ts = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < ts.length; i++) if (ts[i].getHandlerFunction() === 'makeBriefing') ScriptApp.deleteTrigger(ts[i]);
+  ScriptApp.newTrigger('makeBriefing').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(18).inTimezone('Asia/Seoul').create();
+  return makeBriefing();
 }
 
 /* 설정 확인용: 편집기에서 이 함수를 실행하면 로그에 결과가 나와요 */
