@@ -141,6 +141,8 @@
   #h-prep .pp .t { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   #h-prep .pp .t b { font-weight: 700; }
   #h-prep .pp .t span { color: var(--mist); }
+  #h-prep .ph { font-size: 1.37vw; font-weight: 700; color: #1C9467; margin-bottom: 0.2vw; }
+  #h-prep .pp.none { color: var(--mist); }
   #awayview .np { text-align: center; max-width: 80vw; margin: 1.8vw auto 0; font-size: 1.95vw; color: #4FB58C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #awayview .np + .np { margin-top: 0.4vw; }
   .h-sched .ev, .h-up .ev { font-size: 1.76vw; border-bottom: 0; }
@@ -1803,12 +1805,31 @@ function prepLines(max) {
   }
   return out;
 }
-function renderPrep() {
-  var L = prepLines(2), box = $("h-prep"), h = "";
-  for (var i = 0; i < L.length; i++)
-    h += "<div class='pp'><span class='w'>" + L[i].icon + " " + L[i].when + "</span><span class='t'><b>" + esc(L[i].title) + "</b>" + (L[i].stuff ? "<span> · " + esc(L[i].stuff) + "</span>" : "") + "</span></div>";
-  setHtml(box, h); box.style.display = h ? "" : "none";
+// 일정 위 '지안이 준비물' 칸: 늘 보임. 오늘(저녁 6시부터는 내일) 챙길 것 → 없으면 '없어요', 아래 줄에 그다음 가까운 것(2주 안)
+function prepTab() {
+  var now = new Date(), eve = now.getHours() >= CONFIG.eveningFrom, f = eve ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : now,
+      fd = ymd(f), lim = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14)), focus = [], next = null;
+  for (var i = 0; i < PREP.length; i++) {
+    var x = PREP[i];
+    if (x.date < fd) continue;   // 저녁엔 오늘 것은 지남
+    if (x.date === fd) focus.push(x);
+    else if (!next && x.date <= lim) next = x;
+  }
+  var line = function (x, when) {
+    var stuff = x.prep.join(", ") + (x.note ? (x.prep.length ? " · " : "") + x.note : "");
+    return "<div class='pp'><span class='w'>" + (x.kind === "due" ? "📄 " : "🎒 ") + when + "</span><span class='t'><b>" + esc(x.title) + (x.kind === "due" ? " 내기" : "") + "</b>" +
+           (stuff ? "<span> · " + esc(stuff) + "</span>" : "") + "</span></div>";
+  };
+  var lab = eve ? "내일" : "오늘", h = "";
+  for (var k = 0; k < focus.length && k < 2; k++) h += line(focus[k], lab);
+  if (!focus.length) h += "<div class='pp none'>" + lab + "은 챙길 것 없어요</div>";
+  if (focus.length < 2 && next) {
+    var p = next.date.split("-"), dd = new Date(+p[0], +p[1] - 1, +p[2]), tm1 = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+    h += line(next, next.date === tm1 ? "내일" : (+p[1]) + "/" + (+p[2]) + " " + WEEK[dd.getDay()]);
+  }
+  return "<div class='ph'>" + lab + " 지안이 준비물</div>" + h;
 }
+function renderPrep() { setHtml($("h-prep"), prepTab()); $("h-prep").style.display = ""; }
 /* ---------------- 절전모드: 정한 시간에는 어두운 큰 시계 화면 + 모든 불러오기·그리기 멈춤 (배터리·발열 줄이기) ---------------- */
 var AWAYCFG = { wk: [[10, 16], [23, 6]], we: [[23, 8]], ov: null }, AWAY = false, AWAY_PEEK = 0, AWAY_TICK = 0;
 try { var awc = JSON.parse(localStorage.getItem("awaycfg") || "null"); if (awc && awc.wk) AWAYCFG = awc; } catch (e) {}
@@ -2285,7 +2306,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261207010052";
+var PAGE_VERSION = "20261207010626";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
