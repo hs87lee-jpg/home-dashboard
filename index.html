@@ -401,32 +401,26 @@
   #nightview .nn { color: #C98A3E; }
   #nightview .nh { position: absolute; bottom: 2.4vw; left: 0; right: 0; font-size: 1.4vw; color: #4A5462; }
 
-  /* ---------- 메인: 일정 칸 아래 부전역 지하철 ---------- */
+  /* ---------- 메인: 버스 칸 맨 아래 부전역 지하철 한 줄 ---------- */
   .h-sched { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
   .h-sched > * { -webkit-flex: 0 0 auto; flex: 0 0 auto; }
-  .metro { margin-top: auto; border-top: 1px solid var(--line); padding-top: 0.8vw; white-space: nowrap; }
-  .metro .mk { display: inline-block; width: 2.1vw; height: 2.1vw; line-height: 2.1vw; border-radius: 50%; background: #F06A00; color: #fff;
-    font-size: 1.25vw; font-weight: 800; text-align: center; margin-right: 0.6vw; vertical-align: middle; }
-  .metro .m-h { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 1.7vw; font-weight: 700; margin-bottom: 0.3vw; }
-  .metro .mgo { margin-left: auto; font-size: 1.3vw; font-weight: 600; color: var(--city); background: var(--ink); border-radius: 1vw; padding: 0.25vw 0.9vw; }
-  .metro .m-l { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; padding: 0.15vw 0; }
-  .metro .md { width: 5.4vw; font-size: 1.3vw; font-weight: 600; color: var(--mist); }
-  .metro .mt { -webkit-flex: 1 1 0; flex: 1 1 0; font-size: 1.2vw; color: var(--mist); }
-  .metro .mt b { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 2.1vw; font-weight: 700; color: var(--foam); font-variant-numeric: tabular-nums; margin-right: 0.1vw; }
+  .metro { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; white-space: nowrap;
+    background: var(--ink); border-radius: 0.9vw; padding: 0.55vw 0.9vw; margin-top: 0.9vw; min-width: 0; overflow: hidden; }
+  .metro .mk { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: inline-block; width: 2.1vw; height: 2.1vw; line-height: 2.1vw; border-radius: 50%; background: #F06A00; color: #fff;
+    font-size: 1.25vw; font-weight: 800; text-align: center; margin-right: 0.6vw; }
+  .metro .mn { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.6vw; font-weight: 700; margin-right: 1.1vw; }
+  .metro .mdir { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; margin-right: 0.9vw; }
+  .metro .md { font-size: 1.25vw; font-weight: 600; color: var(--mist); margin-right: 0.6vw; }
+  .metro .mt { font-size: 1.2vw; color: var(--mist); margin-right: 0.7vw; }
+  .metro .mt b { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 2vw; font-weight: 700; color: var(--foam); font-variant-numeric: tabular-nums; margin-right: 0.1vw; }
   .metro .mt.miss b { color: #A3ACB9; }
   .metro .mt.soon b { color: var(--amber); }
-  .metro .mdest { display: block; cursor: pointer; background: var(--ink); border-radius: 1vw; padding: 0.6vw 1vw; margin-top: 0.5vw; }
-  .metro .mdest .r1 { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 1.45vw; font-weight: 600; color: var(--foam); }
-  .metro .mdest .r2 .marr { font-size: 3vw; color: var(--amber); margin-right: 0; }
-  .metro .mdest .r2 .mpick { margin-left: auto; font-size: 1.25vw; font-weight: 600; color: var(--city); margin-right: 0; }
-  .metro .mdest .r1 b { color: var(--foam); margin-left: 0.3vw; overflow: hidden; text-overflow: ellipsis; }
-  .metro .mdest .r1 .mpick { margin-left: auto; padding-left: 0.6vw; font-size: 1.25vw; font-weight: 600; color: var(--city); }
-  .metro .mdest .r2 { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; margin-top: 0.2vw; }
-  .metro .mdest .r2 span { font-size: 1.35vw; color: var(--mist); margin-right: 0.6vw; }
-  .metro .mdest .marr { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 3vw; font-weight: 700; color: var(--amber); line-height: 1; font-variant-numeric: tabular-nums; }
-  .metro .mdest .r3 { font-size: 1.15vw; color: var(--mist); margin-top: 0.2vw; overflow: hidden; text-overflow: ellipsis; }
-  .metro.tight .m-l { display: none; }   /* 일정이 가려질 때는 지하철 칸을 줄임 */
-  .metro .mdest .none { font-size: 1.3vw; color: var(--mist); overflow: hidden; text-overflow: ellipsis; margin-top: 0.2vw; }
+  .metro .mq { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.3vw; color: var(--mist); margin-right: 0.6vw; }
+  .metro .marr { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 2.6vw; font-weight: 700; color: var(--amber); line-height: 1; margin-right: 1vw; font-variant-numeric: tabular-nums; }
+  .metro .mx { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; font-size: 1.15vw; color: var(--mist); overflow: hidden; text-overflow: ellipsis; }
+  .metro .mpick { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: auto; padding-left: 0.8vw; font-size: 1.25vw; font-weight: 600; color: var(--city); cursor: pointer; }
+  .metro .mgo { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 0.7vw; font-size: 1.25vw; font-weight: 600; color: var(--city); background: var(--tide); border-radius: 0.8vw; padding: 0.25vw 0.8vw; }
+  .metro .mn[data-act] { cursor: pointer; }
 
   /* ---------- 버스·지하철 안내판 화면 (정류장 단말기처럼 어두운 바탕, 큰 숫자) ---------- */
   #s-bus { -webkit-flex-direction: column; flex-direction: column; padding: 1.6vw 1.8vw 1.2vw; background: #0D1626; color: #F3F6FB; }
@@ -518,7 +512,7 @@
   /* 가운데: 일정 칸을 조금 넓게 */
   .h-sched { -webkit-flex: 0 0 31%; flex: 0 0 31%; }
   /* 칸 제목 크기 통일 */
-  .sec-h, .bgh .nm, .metro .m-h { font-size: 1.9vw; font-weight: 700; }
+  .sec-h, .bgh .nm { font-size: 1.9vw; font-weight: 700; }
 
   /* 탈 버스 고르기: 2개까지 */
   .pb.full { opacity: 0.35; }
@@ -558,7 +552,6 @@
       <div id="h-mid2"></div>
       <div class="sec-h sub" id="h-tmr-h">다가오는 일정</div>
       <div id="h-tmr"></div>
-      <div class="metro" id="metro"></div>
     </div>
     <div class="board" id="bus-grid" style="display:none"></div>
     <div class="h-up" id="up-alt">
@@ -1144,8 +1137,9 @@ window.onBus = function (d, again) {   // again: 저장된 정보로 다시 그�
            "<div class='bdirs'>" + cards[c2] + (cards[c2 + 1] || "") + "</div></div>";
     g++;
   }
-  out += "<div class='bfoot' id='bfoot'>" + d.updated + " 업데이트 · " + BUS_LEGEND + "</div>";
+  out += "<div class='metro' id='metro'></div><div class='bfoot' id='bfoot'>" + d.updated + " 업데이트 · " + BUS_LEGEND + "</div>";
   $("bus-grid").innerHTML = goHtml(GO) + out;
+  renderMetroStrip();
   fitBoard();
   if (idx > -1 && list[idx].id === "bus") renderBusBoard();
   checkStale();
@@ -1277,31 +1271,29 @@ if (MDEST && MDEST.indexOf(":") < 0) MDEST = "1:" + MDEST;   // 예전 저장 �
 // 메인 버스 칸 아래: 부전역 양방향 이번·다음 열차 + 고른 역 도착 예상
 function renderMetroStrip() {
   var el = $("metro"); if (!el) return;
-  var n = metroNow(), d = metroDest(MDEST);
+  var n = metroNow(), d = metroDest(MDEST), h = "";
+  var tail = "<span class='mpick no-nav' data-act='mopen'>" + (d ? "바꾸기" : "도착역 ›") + "</span><span class='mgo hit no-nav' data-act='busboard'>안내판 ›</span>";
   if (d) {   // 도착역을 골랐으면 그 역 정보만
-    var pl = metroPlan(d, n.m + MWALK, 2), h2 = "<div class='m-h'>" + lineDot(d.L) + esc(d.name) + "역<span class='mgo hit no-nav' data-act='busboard'>안내판 ›</span></div>";
-    h2 += "<div class='mdest no-nav' data-act='mopen'>";
-    if (!pl.length) h2 += "<div class='none'>오늘 가는 열차가 끝났어요</div>";
-    else h2 += "<div class='r2'><span>지금 타면 도착 예상</span><span class='marr'>" + hm(pl[0].arr) + "</span><span class='mpick'>바꾸기 ›</span></div>" +
-               "<div class='r3'>" + pl[0].dep.t + " 부전 출발" + (pl[0].via ? " · " + pl[0].via + " 환승" : "") + " · 걸어서 " + MWALK + "분" +
-               (pl[1] ? " · 다음 열차면 " + hm(pl[1].arr) : "") + "</div>";
-    el.innerHTML = h2 + "</div>";
-    return;
-  }
-  var dirs = [["up", "노포행"], ["down", "다대포행"]];
-  var h = "<div class='m-h'>" + lineDot(1) + "부전역<span class='mgo hit no-nav' data-act='busboard'>안내판 ›</span></div>";
-  for (var i = 0; i < 2; i++) {
-    var nx = metroNext(dirs[i][0], n.m, 2);
-    h += "<div class='m-l'><span class='md'>" + dirs[i][1] + "</span>";
-    if (!nx.length) h += "<span class='mt'>오늘 운행 끝</span>";
-    for (var j = 0; j < 2; j++) {
-      if (!nx[j]) { h += "<span class='mt'></span>"; continue; }
-      var left = nx[j].m - n.m, cls = left < MWALK ? " miss" : left <= MWALK + 3 ? " soon" : "";
-      h += "<span class='mt" + cls + "'><b>" + left + "</b>분 " + nx[j].t + (nx[j].sp ? "*" : "") + "</span>";
+    var pl = metroPlan(d, n.m + MWALK, 2);
+    h = lineDot(d.L) + "<span class='mn no-nav' data-act='mopen'>" + esc(d.name) + "역</span>";
+    if (!pl.length) h += "<span class='mx'>오늘 가는 열차가 끝났어요</span>";
+    else h += "<span class='mq'>지금 타면 도착 예상</span><span class='marr'>" + hm(pl[0].arr) + "</span>" +
+              "<span class='mx'>" + pl[0].dep.t + " 부전 출발" + (pl[0].via ? " · " + pl[0].via + " 환승" : "") + " · 걸어서 " + MWALK + "분" + (pl[1] ? " · 다음 열차면 " + hm(pl[1].arr) : "") + "</span>";
+  } else {
+    var dirs = [["up", "노포행"], ["down", "다대포행"]];
+    h = lineDot(1) + "<span class='mn'>부전역</span>";
+    for (var i = 0; i < 2; i++) {
+      var nx = metroNext(dirs[i][0], n.m, 2);
+      h += "<span class='mdir'><span class='md'>" + dirs[i][1] + "</span>";
+      if (!nx.length) h += "<span class='mt'>운행 끝</span>";
+      for (var j = 0; j < nx.length; j++) {
+        var left = nx[j].m - n.m, cls = left < MWALK ? " miss" : left <= MWALK + 3 ? " soon" : "";
+        h += "<span class='mt" + cls + "'><b>" + left + "</b>분 " + nx[j].t + (nx[j].sp ? "*" : "") + "</span>";
+      }
+      h += "</span>";
     }
-    h += "</div>";
   }
-  el.innerHTML = h + "<div class='mdest no-nav' data-act='mopen'><div class='r1'>도착역<span class='mpick'>고르기 ›</span></div></div>";
+  el.innerHTML = h + tail;
 }
 // 안내판 위쪽: 같은 계산을 크게
 function renderMetroBox() {
@@ -1622,15 +1614,11 @@ function fitInto(box, items, emptyMsg) {
 }
 function fitUpcoming(items) {
   var box = $("h-tmr"), col = box.parentNode, n = items.length, MIN = Math.min(3, items.length);
-  var mt = $("metro"); if (mt) setClass(mt, "tight", false);
-  renderMetroStrip();   // 아래 지하철 칸 높이를 먼저 정해 두고 일정을 들어가는 만큼만
   var fits = function () { return col.scrollHeight <= col.clientHeight + 1; };
   var put = function (k) { box.innerHTML = k ? items.slice(0, k).join("") + (k < items.length ? "<div class='empty more'>외 " + (items.length - k) + "개</div>" : "") : "<div class='empty'>2주 안에 일정 없음</div>"; };
   for (; n > MIN; n--) { put(n); if (fits()) return; }
   put(MIN); if (fits()) return;
-  // 다가오는 일정은 최소 3개를 지킴: 먼저 지하철 칸을 줄이고, 그다음 오늘 목록을 줄임
-  if (mt) setClass(mt, "tight", true);
-  if (fits()) return;
+  // 다가오는 일정은 최소 3개를 지킴: 넘치면 오늘 목록을 아래부터 줄임
   var top = $("h-today"), guard = 10;
   while (!fits() && guard--) { var evs = top.getElementsByClassName("ev"); if (evs.length <= 1) break; evs[evs.length - 1].parentNode.removeChild(evs[evs.length - 1]); }
 }
@@ -1854,7 +1842,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206145411";
+var PAGE_VERSION = "20261206150415";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
