@@ -154,30 +154,16 @@
   .chip-bus { width: 50%; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.35vw 0; }
   .chip-bus:nth-child(odd) { padding-right: 1.4vw; }
   .chip-bus .no { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-width: 5.2vw; text-align: center; font-size: 1.4vw; font-weight: 600; padding: 0.15vw 0.4vw; border-radius: 0.5vw; background: var(--city); color: #fff; }
-  .chip-bus .cm { margin-left: auto; font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-weight: 700; font-size: 2.6vw; line-height: 1; color: var(--foam); }
-  .chip-bus .cm small { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.2vw; font-weight: 500; color: var(--mist); margin-left: 0.15vw; }
-  .chip-bus .cm.soon, .chip-bus .cm.soon small, .chip-bus .cm.now { color: var(--amber); }
-  .chip-bus .cm.now { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.7vw; }
-  .chip-bus .cm.none { color: var(--mist); font-size: 1.8vw; }
   .bcard .bh { font-size: 1.85vw; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bcard .bd { font-size: 1.4vw; color: var(--mist); margin: 0 0 0.4vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bcard .bus { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.3vw 0; }
   .bcard .no { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-width: 5.4vw; text-align: center; font-size: 1.45vw; font-weight: 600; padding: 0.15vw 0.5vw; border-radius: 0.5vw; background: var(--city); color: #fff; margin-right: 1vw; }
   .bcard .no.ma { background: var(--village); min-width: 8.6vw; }
   .bcard .s { -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 1.3vw; line-height: 1.3; color: var(--mist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bcard .m { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-weight: 700; font-size: 3.4vw; line-height: 1; color: var(--foam); text-align: right; min-width: 6vw; }
-  .bcard .m small { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.3vw; font-weight: 500; color: var(--mist); margin-left: 0.2vw; }
-  .bcard .m.soon { color: var(--amber); }
-  .bcard .m.soon small { color: var(--amber); }
-  .bcard .m.now { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 2vw; font-weight: 700; color: var(--amber); }
-  .bcard .m.none { font-size: 2vw; color: var(--mist); }
   .bcard .empty { font-size: 1.5vw; color: var(--mist); opacity: 1; }
   .bus-note { margin: auto; max-width: 60%; text-align: center; font-size: 1.7vw; line-height: 1.6; color: var(--mist); }
   .bus-note b { display: block; font-size: 2vw; color: var(--foam); margin-bottom: 0.6vw; }
   .bcard.commute .chip-bus { width: 100%; padding-right: 0 !important; }
-  .chip-bus .cm em { font-style: normal; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.25vw; font-weight: 500; color: var(--mist); margin-left: 1vw; }
-  .bgh .walk { font-size: 1.25vw; font-weight: 400; color: var(--mist); margin-left: 1vw; }
-  .chip-bus .cm i { font-style: normal; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.15vw; font-weight: 500; color: var(--mist); margin-right: 0.3vw; }
   .bus-upd { float: right; font-size: 1.25vw; font-weight: 400; color: var(--mist); margin-top: 0.4vw; }
 
   /* ---------- 가족 달력 화면 ---------- */
@@ -218,6 +204,27 @@
   #upcoming .day-h b { color: var(--city); margin-left: 0.5vw; }
   #upcoming .ev { font-size: 1.75vw; padding: 0.45vw 0; border-bottom: 0; }
   #upcoming .ev .t { width: 6vw; color: var(--mist); opacity: 1; font-size: 1.5vw; }
+
+  /* ---------- 버스 도착 시간: 세로줄 맞춤 ---------- */
+  .tm { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; margin-left: auto; color: var(--foam); }
+  .tm .q { width: 3vw; text-align: right; padding-right: 0.4vw; font-size: 1.2vw; font-weight: 500; color: var(--mist); }
+  .tm .v { min-width: 3.4vw; text-align: right; font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-weight: 700; font-size: 2.8vw; line-height: 1;
+           font-variant-numeric: tabular-nums; }
+  .tm .u { width: 1.6vw; padding-left: 0.2vw; font-size: 1.25vw; font-weight: 500; color: var(--mist); }
+  .tm.soon .v, .tm.soon .u { color: var(--amber); }
+  .tm.now .v { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.9vw; color: var(--amber); min-width: 0; }
+  .tm.none .v { color: var(--mist); font-size: 2vw; }
+  .bcard .bus .tm { min-width: 9vw; -webkit-justify-content: flex-end; justify-content: flex-end; }
+  .bcard .bus .tm .v { font-size: 2.9vw; }
+  .bcard .bus .tm.now .v { font-size: 1.9vw; }
+  .bcard .bus .tm .u { font-size: 1.35vw; }
+  .chip-bus { -webkit-align-items: center; align-items: center; }
+  .chip-bus.wide { width: 100%; padding-right: 0 !important; }
+  .chip-bus .after { -webkit-flex: 1 1 auto; flex: 1 1 auto; text-align: right; font-size: 1.35vw; color: var(--mist); padding-right: 0.6vw; }
+  .bgh .nm { margin-right: 0.8vw; }
+  .bgh .walk { font-size: 1.35vw; font-weight: 600; color: var(--mist); background: var(--ink); border-radius: 0.8vw; padding: 0.1vw 0.7vw; margin-left: 0; }
+  .bfoot { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.15vw; color: var(--mist); text-align: right; padding-top: 0.6vw; }
+  .bcard .s { font-size: 1.45vw; line-height: 1.3; }
 
   /* 탈 버스 고르기 */
   .pickbtn, .modal, .pb, .mbtn { cursor: pointer; }   /* iOS에서 탭이 클릭으로 전달되게 */
@@ -673,6 +680,13 @@ function schedText(sc) {
   if (!sc.running) return "오늘 운행 끝" + (sc.first ? "<br>첫차 " + sc.first : "");
   return (sc.gap ? "평소 " + sc.gap + "분 간격" : "실시간 정보 없음") + (sc.first && sc.last ? "<br>" + sc.first + "~" + sc.last + " 운행" : "");
 }
+// 도착 시간 한 칸: [다음] [숫자] [분] 을 고정 폭으로 오른쪽 정렬해 세로줄이 맞게
+function timeHtml(min, o) {
+  o = o || {};
+  if (min === null || min === undefined) return "<span class='tm none'><span class='v'>-</span></span>";
+  if (o.nowAt !== undefined && min <= o.nowAt) return "<span class='tm now'><span class='v'>곧 도착</span></span>";
+  return "<span class='tm" + (o.hot ? " soon" : "") + "'><span class='q'>" + (o.q || "") + "</span><span class='v'>" + min + "</span><span class='u'>분</span></span>";
+}
 window.onBus = function (d) {
   if (d && d.error && d.error.indexOf("BUS_KEY") > -1) {   // 버스 인증키를 넣기 전
     showBus(true);
@@ -726,15 +740,15 @@ window.onBus = function (d) {
     else if (!st.arrivals.length) h += "<div class='empty'>도착 예정 버스 없음</div>";
     if (compact && !st.error && st.arrivals.length) {
       h += "<div class='chips'>";
-      for (var c = 0; c < st.arrivals.length && c < 8; c++) {
-        var ca = st.arrivals[c];
-        var go = walk && ca.min1 <= walk + 3;   // 지금 나가면 딱 맞는 버스
-        var pinned = pins.indexOf(ca.line) > -1;
-        var cm = ca.min1 === null ? "<span class='cm none'>-</span>"
-               : (!walk && ca.min1 <= 1) ? "<span class='cm now'>곧</span>"
-               : "<span class='cm" + ((walk ? go : ca.min1 <= 3) ? " soon" : "") + "'>" + (ca.next ? "<i>다음</i>" : "") + ca.min1 + "<small>분</small>" +
-                 (commuteOn && ca.after !== null && ca.after !== undefined ? "<em>그다음 " + ca.after + "분</em>" : "") + "</span>";
-        h += "<div class='chip-bus" + (pinned ? " pin" : "") + "'><span class='no'>" + esc(ca.line) + "</span>" + cm + "</div>";
+      for (var c = 0, slots = 0; c < st.arrivals.length; c++) {   // 칸은 8자리: 넓은 줄(고른 버스)은 2자리
+        var ca = st.arrivals[c], pinned = pins.indexOf(ca.line) > -1, wide = pinned || commuteOn;
+        slots += wide ? 2 : 1;
+        if (slots > 8) break;
+        var hot = walk ? ca.min1 <= walk + 3 : ca.min1 <= 3;   // 걸어가는 정류장: 지금 나가면 딱 맞는 버스
+        var after = (ca.after !== null && ca.after !== undefined) ? ca.after : (!walk && ca.min2 !== null && ca.min2 !== undefined ? ca.min2 : null);
+        h += "<div class='chip-bus" + (pinned ? " pin" : "") + (wide ? " wide" : "") + "'><span class='no'>" + esc(ca.line) + "</span>" +
+             (wide ? "<span class='after'>" + (after !== null ? "그다음 " + after + "분" : "") + "</span>" : "") +
+             timeHtml(ca.min1, { hot: hot, q: ca.next ? "다음" : "", nowAt: walk ? undefined : 1 }) + "</div>";
       }
       h += "</div></div>";
       continue;
@@ -745,11 +759,8 @@ window.onBus = function (d) {
       var l1 = (a.sta1 ? a.sta1 + "정거장 전" : "") + (a.low1 ? (a.sta1 ? " " : "") + "저상" : "");
       var l2 = a.min2 !== null ? "다음 " + a.min2 + "분" : "";
       var tt = a.min1 === null ? ttText(st.name, a.line) : null;
-      var m = tt ? (tt.min === null ? "" : tt.min <= 1 ? "<span class='m now'>곧 도착</span>"
-                 : "<span class='m" + (tt.min <= 3 ? " soon" : "") + "'>" + tt.min + "<small>분</small></span>")
-            : a.min1 === null ? (a.sched ? "" : "<span class='m none'>-</span>")
-            : a.min1 <= 1 ? "<span class='m now'>곧 도착</span>"
-            : "<span class='m" + (a.min1 <= 3 ? " soon" : "") + "'>" + a.min1 + "<small>분</small></span>";
+      var mv = tt ? tt.min : a.min1;
+      var m = (tt && tt.min === null) || (!tt && a.min1 === null && a.sched) ? "<span class='tm'></span>" : timeHtml(mv, { hot: mv !== null && mv <= 3, nowAt: 1 });
       h += "<div class='bus'><span class='no" + (ma ? " ma" : "") + "'>" + esc(String(a.line).replace("부산진구", "진구")) + "</span>" +
            "<span class='s'>" + (tt ? tt.text : a.min1 === null ? schedText(a.sched) : (l1 || "&nbsp;") + (l2 ? "<br>" + l2 : "")) + "</span>" + m + "</div>";
     }
@@ -761,10 +772,12 @@ window.onBus = function (d) {
   for (var c2 = 0; c2 < cards.length; c2 += 2) {
     var name = (cards[c2].match(/data-stop='([^']*)'/) || [])[1] || "";
     var wk2 = +((cards[c2].match(/data-walk='(\d+)'/) || [])[1] || 0);
-    out += "<div class='bgroup'><div class='bgh'>" + name + (wk2 ? "<span class='walk'>걸어서 " + wk2 + "분, 그 전에 오는 버스는 다음 차로</span>" : "") + (name === "송상현광장" ? "<span class='pickbtn no-nav' data-act='open'>" + (pinCount() ? "★ 탈 버스 " + pinCount() : "★ 탈 버스 고르기") + "</span>" : "") + (g === 0 ? "<span class='bus-upd'>" + d.updated + " 기준</span>" + outingHtml() : "") + "</div>" +
+    out += "<div class='bgroup'><div class='bgh'><span class='nm'>" + name + "</span>" + (wk2 ? "<span class='walk'>걸어서 " + wk2 + "분</span>" : "") +
+           (name === "송상현광장" ? "<span class='pickbtn no-nav' data-act='open'>" + (pinCount() ? "★ 탈 버스 " + pinCount() : "★ 탈 버스 고르기") + "</span>" : "") + (g === 0 ? outingHtml() : "") + "</div>" +
            "<div class='bdirs'>" + cards[c2] + (cards[c2 + 1] || "") + "</div></div>";
     g++;
   }
+  out += "<div class='bfoot'>" + d.updated + " 업데이트 · 주황: 지금 나가면 맞춰 탐 · 다음: 걸어가는 동안 떠나 다음 차</div>";
   $("bus-grid").innerHTML = out;
 };
 
@@ -1105,7 +1118,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206133454";
+var PAGE_VERSION = "20261206133745";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
