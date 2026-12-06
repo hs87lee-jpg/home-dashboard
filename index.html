@@ -219,6 +219,30 @@
   #upcoming .ev { font-size: 1.75vw; padding: 0.45vw 0; border-bottom: 0; }
   #upcoming .ev .t { width: 6vw; color: var(--mist); opacity: 1; font-size: 1.5vw; }
 
+  /* 탈 버스 고르기 */
+  .pickbtn, .modal, .pb, .mbtn { cursor: pointer; }   /* iOS에서 탭이 클릭으로 전달되게 */
+  .pickbtn { float: right; font-size: 1.3vw; font-weight: 600; color: var(--city); background: var(--ink); border-radius: 1vw; padding: 0.2vw 0.9vw; margin: 0.1vw 0 0 1vw; }
+  .chip-bus.pin { background: rgba(224,120,0,0.10); border-radius: 0.8vw; margin-left: -0.5vw; padding-left: 0.5vw; padding-right: 0.5vw !important; }
+  .chip-bus.pin .no:before { content: "★ "; }
+  .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(27,36,51,0.45); }
+  .sheet { position: absolute; left: 8vw; right: 8vw; top: 5vw; max-height: 80vh; overflow: auto; -webkit-overflow-scrolling: touch;
+           background: var(--tide); border-radius: 2vw; padding: 2.2vw 2.6vw; }
+  .mh { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; margin-bottom: 1.4vw; }
+  .mh b { font-size: 2.6vw; }
+  .mh-sub { -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 1.4vw; color: var(--mist); margin-left: 1.4vw; }
+  .mbtn { border: 0; border-radius: 1.2vw; padding: 1vw 2.2vw; background: var(--foam); color: #fff; font: 600 1.7vw/1 -apple-system, "Apple SD Gothic Neo", sans-serif; }
+  .mbtn.ghost { background: var(--ink); color: var(--mist); }
+  .pick-q { width: 100%; border: 0; background: var(--ink); border-radius: 1.2vw; padding: 1.3vw 1.6vw; font: 600 2.2vw/1.2 -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--foam); -webkit-appearance: none; }
+  .pick-dir { font-size: 1.5vw; font-weight: 600; color: var(--mist); margin: 1.8vw 0 0.8vw; }
+  .pick-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .pb { border: 0; border-radius: 1.2vw; background: var(--ink); color: var(--foam); font: 700 2.2vw/1 -apple-system, "Apple SD Gothic Neo", sans-serif;
+        padding: 1.1vw 1.6vw; margin: 0 1vw 1vw 0; min-width: 9vw; text-align: left; }
+  .pb small { display: block; font-size: 1.25vw; font-weight: 500; color: var(--mist); margin-top: 0.4vw; }
+  .pb.on { background: var(--amber); color: #fff; }
+  .pb.on small { color: rgba(255,255,255,0.85); }
+  .pick-empty { font-size: 1.6vw; color: var(--mist); padding: 1.4vw 0; }
+  .mf { margin-top: 1.6vw; text-align: right; }
+
   /* 공휴일·기념일 줄 */
   .ev.hol .n, .ev.hol .t, .ev.up.hol .n i { color: #D23F3F !important; }
   .ev.obs .n { color: var(--mist); }
@@ -343,6 +367,16 @@
 
 <div id="pager"></div>
 <div id="night"></div>
+
+<!-- 탈 버스 고르기 (송상현광장) -->
+<div class="modal no-nav" id="pick" style="display:none">
+  <div class="sheet">
+    <div class="mh"><b>탈 버스 고르기</b><span class="mh-sub">고른 버스는 송상현광장 칸 맨 위에 별표로 보여요</span><button class="mbtn" data-act="close">완료</button></div>
+    <input id="pick-q" class="pick-q" type="text" inputmode="numeric" placeholder="버스 번호로 찾기" autocomplete="off">
+    <div id="pick-list"></div>
+    <div class="mf"><button class="mbtn ghost" data-act="clear">모두 해제</button></div>
+  </div>
+</div>
 
 <script>
 /* ===================== 설정 (여기만 고치면 돼요) ===================== */
@@ -647,6 +681,7 @@ window.onBus = function (d) {
     return;
   }
   showBus(true);
+  if (d && d.stops) LAST_BUS = JSON.stringify(d);   // 고르기 창과 다시 그리기용 원본
   if (!d || d.error) { $("bus-grid").innerHTML = "<div class='bcard'><div class='empty'>" + esc(d && d.error ? d.error : "버스 정보 오류") + "</div></div>"; return; }
   var h = "", stops = [], cards = [];
   // 노선이 많은 정류장(송상현광장)을 위, 마을버스 정류장(동의과학대)을 아래로
@@ -679,6 +714,12 @@ window.onBus = function (d) {
       ok.sort(function (x, y) { return x.min1 - y.min1; });
       st.arrivals = ok;
     }
+    var pins = PINS[st.name] || [];
+    if (compact && pins.length) {   // 고른 버스를 맨 위로
+      var top = [], rest = [];
+      for (var p2 = 0; p2 < st.arrivals.length; p2++) (pins.indexOf(st.arrivals[p2].line) > -1 ? top : rest).push(st.arrivals[p2]);
+      st.arrivals = top.concat(rest);
+    }
     if (s > 0) cards.push(h);
     h = "<div class='bcard" + (compact ? " compact" : "") + (commuteOn ? " commute" : "") + "' data-stop='" + esc(nm[0]) + "' data-walk='" + walk + "'><div class='bd'>" + esc(nm[1] || "") + (commuteOn ? " · 출근 버스만" : "") + "</div>";
     if (st.error) h += "<div class='empty'>" + esc(st.error) + "</div>";
@@ -688,11 +729,12 @@ window.onBus = function (d) {
       for (var c = 0; c < st.arrivals.length && c < 8; c++) {
         var ca = st.arrivals[c];
         var go = walk && ca.min1 <= walk + 3;   // 지금 나가면 딱 맞는 버스
+        var pinned = pins.indexOf(ca.line) > -1;
         var cm = ca.min1 === null ? "<span class='cm none'>-</span>"
                : (!walk && ca.min1 <= 1) ? "<span class='cm now'>곧</span>"
                : "<span class='cm" + ((walk ? go : ca.min1 <= 3) ? " soon" : "") + "'>" + (ca.next ? "<i>다음</i>" : "") + ca.min1 + "<small>분</small>" +
                  (commuteOn && ca.after !== null && ca.after !== undefined ? "<em>그다음 " + ca.after + "분</em>" : "") + "</span>";
-        h += "<div class='chip-bus'><span class='no'>" + esc(ca.line) + "</span>" + cm + "</div>";
+        h += "<div class='chip-bus" + (pinned ? " pin" : "") + "'><span class='no'>" + esc(ca.line) + "</span>" + cm + "</div>";
       }
       h += "</div></div>";
       continue;
@@ -719,7 +761,7 @@ window.onBus = function (d) {
   for (var c2 = 0; c2 < cards.length; c2 += 2) {
     var name = (cards[c2].match(/data-stop='([^']*)'/) || [])[1] || "";
     var wk2 = +((cards[c2].match(/data-walk='(\d+)'/) || [])[1] || 0);
-    out += "<div class='bgroup'><div class='bgh'>" + name + (wk2 ? "<span class='walk'>걸어서 " + wk2 + "분, 그 전에 오는 버스는 다음 차로</span>" : "") + (g === 0 ? "<span class='bus-upd'>" + d.updated + " 기준</span>" + outingHtml() : "") + "</div>" +
+    out += "<div class='bgroup'><div class='bgh'>" + name + (wk2 ? "<span class='walk'>걸어서 " + wk2 + "분, 그 전에 오는 버스는 다음 차로</span>" : "") + (name === "송상현광장" ? "<span class='pickbtn no-nav' data-act='open'>" + (pinCount() ? "★ 탈 버스 " + pinCount() : "★ 탈 버스 고르기") + "</span>" : "") + (g === 0 ? "<span class='bus-upd'>" + d.updated + " 기준</span>" + outingHtml() : "") + "</div>" +
            "<div class='bdirs'>" + cards[c2] + (cards[c2 + 1] || "") + "</div></div>";
     g++;
   }
@@ -779,6 +821,53 @@ function playBrief(k) {
   }
   bind("day"); bind("week");
 })();
+
+/* ---------------- 탈 버스 고르기 (송상현광장) ---------------- */
+var LAST_BUS = "", PINS = {};
+try { PINS = JSON.parse(localStorage.getItem("pins") || "{}"); } catch (e) { PINS = {}; }
+function pinCount() { var n = 0; for (var k in PINS) n += PINS[k].length; return n; }
+function savePins() { try { localStorage.setItem("pins", JSON.stringify(PINS)); } catch (e) {} if (LAST_BUS) window.onBus(JSON.parse(LAST_BUS)); }
+function inNoNav(el) { while (el && el !== document) { if (el.className && String(el.className).indexOf("no-nav") > -1) return true; el = el.parentNode; } return false; }
+function renderPick() {
+  var q = $("pick-q").value.replace(/\s/g, ""), h = "", any = false;
+  var d = LAST_BUS ? JSON.parse(LAST_BUS) : null;
+  if (d && d.stops) for (var s = 0; s < d.stops.length; s++) {
+    var st = d.stops[s], nm = String(st.name).split(" · ");
+    if (nm[0] !== "송상현광장") continue;
+    var seen = {}, btns = "", pins = PINS[st.name] || [];
+    var arr = st.arrivals.slice().sort(function (a, b) { return (a.min1 === null ? 999 : a.min1) - (b.min1 === null ? 999 : b.min1); });
+    for (var i = 0; i < arr.length; i++) {
+      var a = arr[i];
+      if (seen[a.line] || a.min1 === null || (q && String(a.line).indexOf(q) < 0)) continue;   // 지금 오고 있는 버스만
+      seen[a.line] = 1; any = true;
+      btns += "<button class='pb" + (pins.indexOf(a.line) > -1 ? " on" : "") + "' data-act='toggle' data-stop='" + esc(st.name) + "' data-line='" + esc(a.line) + "'>" +
+              esc(a.line) + "<small>" + a.min1 + "분 뒤</small></button>";
+    }
+    // 골라 둔 버스가 지금 안 오고 있어도 해제할 수 있게
+    for (var j = 0; j < pins.length; j++) if (!seen[pins[j]] && (!q || pins[j].indexOf(q) > -1))
+      btns += "<button class='pb on' data-act='toggle' data-stop='" + esc(st.name) + "' data-line='" + esc(pins[j]) + "'>" + esc(pins[j]) + "<small>도착 정보 없음</small></button>";
+    h += "<div class='pick-dir'>" + esc(nm[1] || "") + "</div><div class='pick-grid'>" + (btns || "<div class='pick-empty'>해당하는 버스가 없어요</div>") + "</div>";
+  }
+  $("pick-list").innerHTML = h || "<div class='pick-empty'>버스 정보를 불러오는 중이에요</div>";
+}
+function openPick() { $("pick-q").value = ""; renderPick(); $("pick").style.display = ""; }
+function closePick() { $("pick").style.display = "none"; try { $("pick-q").blur(); } catch (e) {} }
+$("pick-q").oninput = renderPick;
+document.addEventListener("click", function (e) {
+  var el = e.target;
+  while (el && el !== document && !(el.getAttribute && el.getAttribute("data-act"))) el = el.parentNode;
+  if (!el || el === document) { if (e.target === $("pick")) closePick(); return; }   // 바깥 어두운 곳을 누르면 닫힘
+  var act = el.getAttribute("data-act");
+  if (act === "open") openPick();
+  else if (act === "close") closePick();
+  else if (act === "clear") { PINS = {}; savePins(); renderPick(); }
+  else if (act === "toggle") {
+    var stop = el.getAttribute("data-stop"), line = el.getAttribute("data-line"), list = PINS[stop] || [], at = list.indexOf(line);
+    if (at > -1) list.splice(at, 1); else list.push(line);
+    if (list.length) PINS[stop] = list; else delete PINS[stop];
+    savePins(); renderPick();
+  }
+}, false);
 
 /* ---------------- 새로고침 버튼: 최신 버전으로 다시 열기 ---------------- */
 (function () {
@@ -994,7 +1083,7 @@ function resetRotate() {
 }
 
 var tx = null;
-document.addEventListener("touchstart", function (e) { tx = e.touches[0].clientX; }, false);
+document.addEventListener("touchstart", function (e) { tx = inNoNav(e.target) ? null : e.touches[0].clientX; }, false);
 document.addEventListener("touchend", function (e) {
   if (tx === null) return;
   var dx = e.changedTouches[0].clientX - tx; tx = null;
@@ -1016,7 +1105,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206131056";
+var PAGE_VERSION = "20261206133454";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
