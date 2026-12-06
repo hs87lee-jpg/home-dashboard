@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="홈 대시보드">
+<title>홈 대시보드</title>
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #0b0b0d; color: #fff; overflow: hidden; }
+  body { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+  * { box-sizing: border-box; }
+
+  /* ---------- 화면 전환 ---------- */
+  .screen { position: fixed; top: 0; left: 0; right: 0; bottom: 0; padding: 1.4vw; opacity: 0; visibility: hidden;
+    -webkit-transition: opacity 0.8s, visibility 0.8s; transition: opacity 0.8s, visibility 0.8s;
+    display: -webkit-flex; display: flex; }
+  .screen.active { opacity: 1; visibility: visible; }
+
+  /* ---------- 분할 레이아웃 (가로: 좌우 / 세로: 위아래) ---------- */
+  .col { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-width: 0; min-height: 0; }
+  .left  { -webkit-flex: 0 0 44%; flex: 0 0 44%; margin-right: 1.4vw; }
+  .right { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+  .panel { background: rgba(255,255,255,0.06); border-radius: 1.6vw; padding: 1.8vw 2vw; margin-bottom: 1.4vw; overflow: hidden; min-height: 0; }
+  .panel:last-child { margin-bottom: 0; }
+  .grow { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+  .fixed { -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+  .row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  .between { -webkit-justify-content: space-between; justify-content: space-between; }
+  .around { -webkit-justify-content: space-around; justify-content: space-around; }
+  .label { font-size: 1.5vw; letter-spacing: 0.15em; opacity: 0.5; margin-bottom: 1.2vw; }
+  .muted { opacity: 0.55; }
+
+  @media (orientation: portrait) {
+    .screen { -webkit-flex-direction: column; flex-direction: column; }
+    .left { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-right: 0; margin-bottom: 1.4vw; }
+    .right { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+  }
+
+  /* ---------- 홈: 시계 ---------- */
+  .time { font-size: 11vw; font-weight: 200; line-height: 1; letter-spacing: -0.02em; }
+  .date { font-size: 2.4vw; margin-top: 0.8vw; opacity: 0.8; }
+  @media (orientation: portrait) { .time { font-size: 18vw; } .date { font-size: 3.6vw; } }
+
+  /* ---------- 일정 목록 ---------- */
+  .ev { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 2vw; padding: 0.7vw 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  .ev:last-child { border-bottom: 0; }
+  .ev .bar { width: 0.45vw; height: 2.4vw; border-radius: 0.3vw; margin-right: 1.2vw; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+  .ev .t { width: 7.5vw; opacity: 0.65; font-size: 1.7vw; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+  .ev .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev.past { opacity: 0.35; }
+  .ev.now .t { color: #7fc4ff; opacity: 1; }
+  .day-h { font-size: 1.6vw; opacity: 0.5; margin: 1.2vw 0 0.3vw; }
+  .day-h:first-child { margin-top: 0; }
+  .empty { font-size: 1.8vw; opacity: 0.45; padding: 0.6vw 0; }
+
+  /* ---------- 날씨 ---------- */
+  .w-now { font-size: 4.6vw; font-weight: 200; line-height: 1; white-space: nowrap; }
+  .w-desc { font-size: 1.6vw; opacity: 0.8; line-height: 1.5; margin-left: 2vw; }
+  .air-mini { margin-left: auto; text-align: right; font-size: 1.6vw; line-height: 1.6; white-space: nowrap; }
+  .air-mini b { font-weight: 500; }
+  .wpanel { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: space-around; justify-content: space-around; }
+  .hours { margin-top: 1.4vw; }
+  .hour { -webkit-flex: 1 1 0; flex: 1 1 0; text-align: center; font-size: 1.6vw; }
+  .hour .ico { display: block; font-size: 2.2vw; margin: 0.2vw 0; }
+  .pop { color: #7fc4ff; font-size: 1.4vw; }
+
+  /* ---------- 미세먼지 ---------- */
+  .air { -webkit-flex: 1 1 0; flex: 1 1 0; text-align: center; }
+  .air .g { font-size: 3vw; font-weight: 300; margin: 0.4vw 0; }
+  .air .v { font-size: 1.5vw; opacity: 0.6; }
+  .g1 { color: #5cb8ff; } .g2 { color: #6fdc8c; } .g3 { color: #ffb85c; } .g4 { color: #ff6b6b; }
+
+  /* ---------- 주간 ---------- */
+  .wd { -webkit-flex: 1 1 0; flex: 1 1 0; text-align: center; font-size: 1.6vw; }
+  .wd .ico { display: block; font-size: 2.8vw; margin: 0.5vw 0; }
+  .wd .lo { opacity: 0.5; }
+
+  /* ---------- 달력 ---------- */
+  .cal-head { font-size: 3vw; font-weight: 300; margin-bottom: 1.4vw; }
+  table.cal { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .cal th { font-size: 1.5vw; opacity: 0.5; font-weight: 400; padding-bottom: 0.8vw; }
+  .cal td { text-align: center; vertical-align: top; font-size: 2vw; font-weight: 300; height: 6.2vw; padding-top: 0.4vw; }
+  @media (orientation: portrait) { .cal td { height: 7vw; } }
+  .cal td span.num { display: inline-block; width: 3.6vw; line-height: 3.6vw; border-radius: 50%; }
+  .cal .sun { color: #ff7b7b; } .cal .sat { color: #7fb4ff; }
+  .cal .today span.num { background: #fff; color: #000; font-weight: 500; }
+  .cal .other { opacity: 0.2; }
+  .dots { height: 1vw; line-height: 1vw; }
+  .dots i { display: inline-block; width: 0.7vw; height: 0.7vw; border-radius: 50%; margin: 0 0.15vw; }
+
+  /* ---------- D-day ---------- */
+  .dd { font-size: 2vw; padding: 0.5vw 0; }
+  .dd b { display: inline-block; min-width: 10vw; font-weight: 500; }
+  .memo { font-size: 1.9vw; opacity: 0.75; margin-top: 1vw; line-height: 1.5; }
+
+  /* ---------- 홈 구조: 본문 + 아래 뉴스 띠 ---------- */
+  #s-home { -webkit-flex-direction: column; flex-direction: column; }
+  .main { display: -webkit-flex; display: flex; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
+  @media (orientation: portrait) { .main { -webkit-flex-direction: column; flex-direction: column; } }
+  .ticker { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-top: 1.4vw; padding: 1.2vw 2vw; border-radius: 1.6vw; background: rgba(255,255,255,0.06);
+    font-size: 1.9vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-transition: opacity 0.6s; transition: opacity 0.6s; }
+  .ticker .src { opacity: 0.5; font-size: 1.6vw; margin-left: 1vw; }
+  .ticker .tag { color: #ffb85c; margin-right: 1.2vw; font-size: 1.6vw; }
+
+  /* ---------- 버스 ---------- */
+  .bus { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.5vw 0; font-size: 1.9vw; }
+  .bus .no { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-width: 7vw; padding: 0.3vw 0.8vw; margin-right: 1.4vw; border-radius: 0.6vw; background: #2f7de1; text-align: center; font-weight: 500; font-size: 1.7vw; }
+  .bus .m { font-size: 2.6vw; font-weight: 300; margin-right: 1vw; }
+  .bus .m.soon { color: #ff9b5c; }
+  .bus .s { opacity: 0.55; font-size: 1.6vw; }
+  .bus .nx { margin-left: auto; opacity: 0.5; font-size: 1.6vw; }
+  #bus-body { -webkit-transition: opacity 0.25s; transition: opacity 0.25s; min-height: 11vw; }
+  .bus-dots { float: right; }
+  .bus-dots i { display: inline-block; width: 0.8vw; height: 0.8vw; border-radius: 50%; background: #fff; opacity: 0.25; margin-left: 0.6vw; }
+  .bus-dots i.on { opacity: 0.85; }
+  .stop-name { font-size: 1.5vw; opacity: 0.5; margin: 0.6vw 0 0.2vw; }
+
+  /* ---------- 경제 뉴스 · 용어 ---------- */
+  .econ { padding: 0.75vw 0; border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 1.85vw; line-height: 1.35; }
+  .econ:last-child { border-bottom: 0; }
+  .econ .n { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip { display: inline-block; font-size: 1.35vw; padding: 0.15vw 0.7vw; border-radius: 0.6vw; background: rgba(255,184,92,0.16); color: #ffc77f; margin: 0.4vw 0.5vw 0 0; }
+  .econ .src { font-size: 1.35vw; opacity: 0.45; }
+  .term-t { font-size: 2.6vw; font-weight: 500; color: #ffc77f; }
+  .term-d { font-size: 1.8vw; line-height: 1.5; margin-top: 0.5vw; }
+  .term-e { font-size: 1.6vw; line-height: 1.5; opacity: 0.6; margin-top: 0.4vw; }
+  .tbox { padding: 1vw 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  .tbox:last-child { border-bottom: 0; }
+  .tbox .term-t { font-size: 2.1vw; }
+  .tbox .term-d { font-size: 1.7vw; }
+
+  /* ---------- 뉴스 화면 ---------- */
+  .news-item { padding: 1vw 0; border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 2vw; line-height: 1.4; }
+  .news-item:last-child { border-bottom: 0; }
+  .news-item .meta { font-size: 1.5vw; opacity: 0.5; margin-top: 0.3vw; }
+
+  /* ---------- 사진 ---------- */
+  #s-photo { padding: 0; background: #000; }
+  .bg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center; opacity: 0; -webkit-transition: opacity 1.5s; transition: opacity 1.5s; }
+  .bg.show { opacity: 1; }
+  .overlay { position: absolute; left: 3vw; bottom: 3vw; text-shadow: 0 0 1.5vw rgba(0,0,0,0.8); }
+  .overlay .t { font-size: 6vw; font-weight: 300; line-height: 1; }
+  .overlay .s { font-size: 2vw; margin-top: 0.6vw; }
+
+  /* ---------- 공통 ---------- */
+  #pager { position: fixed; bottom: 0.5vw; left: 0; right: 0; text-align: center; z-index: 5; }
+  #pager i { display: inline-block; width: 0.7vw; height: 0.7vw; border-radius: 50%; background: #fff; opacity: 0.2; margin: 0 0.4vw; }
+  #pager i.on { opacity: 0.7; }
+  #night { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000; opacity: 0; pointer-events: none; z-index: 10; -webkit-transition: opacity 3s; transition: opacity 3s; }
+  body.night #night { opacity: 0.7; }
+</style>
+</head>
+<body>
+
+<!-- ===== 화면 1: 홈 (분할) ===== -->
+<div class="screen" id="s-home">
+ <div class="main">
+  <div class="col left">
+    <div class="panel fixed">
+      <div class="time" id="h-time">--:--</div>
+      <div class="date" id="h-date"></div>
+    </div>
+    <div class="panel fixed" id="bus-panel" style="display:none">
+      <div class="label" id="bus-label">버스 도착</div>
+      <div id="bus-body"></div>
+    </div>
+    <div class="panel grow">
+      <div class="label">오늘 일정</div>
+      <div id="h-today"><div class="empty">불러오는 중…</div></div>
+      <div class="day-h" id="h-tmr-h">내일</div>
+      <div id="h-tmr"></div>
+    </div>
+  </div>
+  <div class="col right">
+    <div class="panel fixed">
+      <div class="row">
+        <div class="w-now" id="w-now">--°</div>
+        <div class="w-desc" id="w-desc"></div>
+        <div class="air-mini" id="air"></div>
+      </div>
+      <div class="row hours" id="w-hours"></div>
+    </div>
+    <div class="panel grow">
+      <div class="label">경제 뉴스</div>
+      <div id="econ-list"><div class="empty">불러오는 중…</div></div>
+    </div>
+    <div class="panel fixed">
+      <div class="label" id="term-label">오늘의 경제용어</div>
+      <div id="term-today"></div>
+    </div>
+  </div>
+ </div>
+</div>
+
+<!-- ===== 화면: 뉴스 (분할) ===== -->
+<div class="screen" id="s-news">
+  <div class="col left" style="-webkit-flex-basis:54%;flex-basis:54%">
+    <div class="panel grow"><div class="label">경제 뉴스</div><div id="news-l"></div></div>
+  </div>
+  <div class="col right">
+    <div class="panel grow"><div class="label">뉴스 속 경제용어</div><div id="news-terms"></div></div>
+  </div>
+</div>
+
+<!-- ===== 화면 2: 달력 + 다가오는 일정 (분할) ===== -->
+<div class="screen" id="s-calendar">
+  <div class="col left" style="-webkit-flex-basis:52%;flex-basis:52%">
+    <div class="panel grow">
+      <div class="cal-head" id="cal-head"></div>
+      <table class="cal" id="cal-body"></table>
+    </div>
+    <div class="panel fixed">
+      <div class="row" id="w-week"></div>
+    </div>
+  </div>
+  <div class="col right">
+    <div class="panel grow">
+      <div class="label">다가오는 일정</div>
+      <div id="upcoming"></div>
+    </div>
+    <div class="panel fixed" id="dd-panel">
+      <div class="label">D-DAY</div>
+      <div id="dd-body"></div>
+      <div class="memo" id="memo"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 화면 3: 사진 액자 ===== -->
+<div class="screen" id="s-photo">
+  <div class="bg" id="bgA"></div>
+  <div class="bg" id="bgB"></div>
+  <div class="overlay"><div class="t" id="p-time"></div><div class="s" id="p-sub"></div></div>
+</div>
+
+<div id="pager"></div>
+<div id="night"></div>
+
+<script src="terms.js"></script>
+<script>
+/* ===================== 설정 (여기만 고치면 돼요) ===================== */
+var CONFIG = {
+  lat: 35.17, lon: 129.06,          // 날씨 위치 (부산)
+
+  // Apps Script 웹앱 주소와 토큰 (캘린더·버스·뉴스 공통). 비워 두면 해당 칸에 안내만 나와요.
+  // ※ 사이트가 공개 주소라서 주소와 토큰은 파일에 적지 않고, 아이패드에서 처음 열 때 주소 뒤에 붙여요.
+  //    예: https://내사이트/#api=웹앱주소&token=토큰  (한 번 열면 아이패드에 저장돼요)
+  calUrl: "",
+  calToken: "",
+
+  // 버스: 이 시간대에만 홈 화면에 버스 칸을 띄우고 갱신해요 (공공데이터 하루 호출량 절약)
+  bus: true,
+  busHours: [[6, 10], [17, 22]],    // 06~10시, 17~22시
+  busRefreshSec: 60,
+
+  // 경제 뉴스: 홈 오른쪽 칸 + 뉴스 화면
+  news: true,
+
+  // 화면 순서와 머무는 시간(초)
+  screens: [
+    { id: "home",     sec: 60 },
+    { id: "calendar", sec: 25 },
+    { id: "news",     sec: 20 },
+    { id: "photo",    sec: 30 }     // 사진이 없으면 자동으로 건너뜀
+  ],
+
+  ddays: [
+    { name: "크리스마스", date: "2026-12-25" },
+    { name: "새해",       date: "2027-01-01" }
+  ],
+  memos: [
+    "물 주기 잊지 말기 🌱",
+    "오늘도 수고했어요."
+  ],
+
+  // 캘린더에 '대한민국의 휴일'을 구독해 두면 공휴일은 자동으로 빨갛게 표시돼요.
+  // 연결 전에도 쓰이는 기본 공휴일 (MM-DD는 매년, YYYY-MM-DD는 그해만)
+  holidays: ["01-01", "03-01", "05-05", "06-06", "08-15", "10-03", "10-09", "12-25"],
+
+  photos: [
+    // "photos/1.jpg", "photos/2.jpg"
+  ],
+  photoSeconds: 10,
+
+  nightStart: 23, nightEnd: 7,
+  reloadHours: 6
+};
+/* ==================================================================== */
+
+/* 주소 뒤 #api=...&token=... 를 읽어 아이패드에 저장 */
+(function () {
+  function store(k, v) { try { if (v) localStorage.setItem(k, v); return v || localStorage.getItem(k) || ""; } catch (e) { return v || ""; } }
+  var h = {}, parts = location.hash.replace(/^#/, "").split("&");
+  for (var i = 0; i < parts.length; i++) { var kv = parts[i].split("="); if (kv[0]) h[kv[0]] = decodeURIComponent(kv.slice(1).join("=")); }
+  CONFIG.calUrl = CONFIG.calUrl || store("dash_api", h.api);
+  CONFIG.calToken = CONFIG.calToken || store("dash_token", h.token);
+})();
+
+var WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+function $(id) { return document.getElementById(id); }
+function pad(n) { return n < 10 ? "0" + n : "" + n; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function hasClass(el, c) { return (" " + el.className + " ").indexOf(" " + c + " ") > -1; }
+function setClass(el, c, on) {
+  if (on && !hasClass(el, c)) el.className = (el.className + " " + c).replace(/^\s+/, "");
+  if (!on && hasClass(el, c)) el.className = (" " + el.className + " ").replace(" " + c + " ", " ").replace(/^\s+|\s+$/g, "");
+}
+function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function parseLocal(s) { // "2026-12-06T09:30" → Date (옛 Safari 안전)
+  var a = s.split("T"), d = a[0].split("-"), t = (a[1] || "00:00").split(":");
+  return new Date(+d[0], +d[1] - 1, +d[2], +t[0], +t[1]);
+}
+function get(url, cb) {
+  var x = new XMLHttpRequest();
+  x.open("GET", url, true);
+  x.timeout = 15000;
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4 || x.status !== 200) return;
+    try { cb(JSON.parse(x.responseText)); } catch (e) {}
+  };
+  x.send();
+}
+
+/* ---------------- 시계 ---------------- */
+var latest = { temp: null, desc: "" };
+function tick() {
+  var d = new Date();
+  var hm = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  $("h-time").innerHTML = hm;
+  $("p-time").innerHTML = hm;
+  $("h-date").innerHTML = d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일";
+  $("p-sub").innerHTML = (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일" +
+    (latest.temp !== null ? " · " + latest.desc + " " + latest.temp + "°" : "");
+  var h = d.getHours();
+  var night = CONFIG.nightStart > CONFIG.nightEnd ? (h >= CONFIG.nightStart || h < CONFIG.nightEnd)
+                                                  : (h >= CONFIG.nightStart && h < CONFIG.nightEnd);
+  setClass(document.body, "night", night);
+}
+
+/* ---------------- 날씨 ---------------- */
+function wx(code) {
+  if (code === 0) return ["☀️", "맑음"];
+  if (code <= 2) return ["🌤", "구름 조금"];
+  if (code === 3) return ["☁️", "흐림"];
+  if (code === 45 || code === 48) return ["🌫", "안개"];
+  if (code >= 51 && code <= 57) return ["🌦", "이슬비"];
+  if (code >= 61 && code <= 67) return ["🌧", "비"];
+  if (code >= 71 && code <= 77) return ["🌨", "눈"];
+  if (code >= 80 && code <= 82) return ["🌧", "소나기"];
+  if (code >= 85 && code <= 86) return ["🌨", "눈 소나기"];
+  if (code >= 95) return ["⛈", "뇌우"];
+  return ["·", ""];
+}
+function loadWeather() {
+  get("https://api.open-meteo.com/v1/forecast?latitude=" + CONFIG.lat + "&longitude=" + CONFIG.lon +
+      "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code" +
+      "&hourly=temperature_2m,weather_code,precipitation_probability" +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset" +
+      "&timezone=Asia%2FSeoul&forecast_days=6", function (w) {
+    var c = w.current, dl = w.daily, hr = w.hourly, info = wx(c.weather_code);
+    latest.temp = Math.round(c.temperature_2m); latest.desc = info[0];
+
+    $("w-now").innerHTML = info[0] + " " + Math.round(c.temperature_2m) + "°";
+    $("w-desc").innerHTML = info[1] + " · 체감 " + Math.round(c.apparent_temperature) + "°<br>" +
+      "최고 " + Math.round(dl.temperature_2m_max[0]) + "° / 최저 " + Math.round(dl.temperature_2m_min[0]) + "° · ☂ " + (dl.precipitation_probability_max[0] || 0) + "%";
+
+    var now = new Date();
+    var key = ymd(now) + "T" + pad(now.getHours()) + ":00", start = 0;
+    for (var i = 0; i < hr.time.length; i++) { if (hr.time[i] === key) { start = i; break; } }
+    var h = "";
+    for (var k = 0; k < 18; k += 3) {
+      var j = start + k; if (j >= hr.time.length) break;
+      h += "<div class='hour'>" + (k === 0 ? "지금" : hr.time[j].slice(11, 13) + "시") +
+           "<span class='ico'>" + wx(hr.weather_code[j])[0] + "</span>" + Math.round(hr.temperature_2m[j]) + "°" +
+           "<div class='pop'>" + (hr.precipitation_probability[j] || 0) + "%</div></div>";
+    }
+    $("w-hours").innerHTML = h;
+
+    var wk = "";
+    for (var n = 1; n < dl.time.length; n++) {
+      var dd = parseLocal(dl.time[n]);
+      var col = dd.getDay() === 0 ? "color:#ff7b7b" : (dd.getDay() === 6 ? "color:#7fb4ff" : "");
+      wk += "<div class='wd'><div style='" + col + "'>" + WEEK[dd.getDay()] + "</div>" +
+            "<span class='ico'>" + wx(dl.weather_code[n])[0] + "</span>" +
+            Math.round(dl.temperature_2m_max[n]) + "° <span class='lo'>" + Math.round(dl.temperature_2m_min[n]) + "°</span>" +
+            "<div class='pop'>☂ " + (dl.precipitation_probability_max[n] || 0) + "%</div></div>";
+    }
+    $("w-week").innerHTML = wk;
+  });
+}
+
+/* ---------------- 미세먼지 ---------------- */
+function grade(v, cut) {
+  if (v <= cut[0]) return ["좋음", "g1"];
+  if (v <= cut[1]) return ["보통", "g2"];
+  if (v <= cut[2]) return ["나쁨", "g3"];
+  return ["매우 나쁨", "g4"];
+}
+function loadAir() {
+  get("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + CONFIG.lat + "&longitude=" + CONFIG.lon +
+      "&current=pm10,pm2_5&timezone=Asia%2FSeoul", function (a) {
+    var pm10 = Math.round(a.current.pm10), pm25 = Math.round(a.current.pm2_5);
+    var g10 = grade(pm10, [30, 80, 150]), g25 = grade(pm25, [15, 35, 75]);
+    $("air").innerHTML = "미세먼지 <b class='" + g10[1] + "'>" + g10[0] + "</b><br>초미세 <b class='" + g25[1] + "'>" + g25[0] + "</b>";
+  });
+}
+
+/* ---------------- 구글 캘린더 (JSONP) ---------------- */
+var EVENTS = null; // null = 아직 못 받음
+var CAL_MSG = "";
+window.onCal = function (data) {
+  if (!data || data.error) { CAL_MSG = "캘린더 연결 오류 (토큰 확인)"; renderEvents(); return; }
+  CAL_MSG = "";
+  EVENTS = data.events || [];
+  renderEvents();
+  if (idx > -1 && list[idx].id === "calendar") renderCalendar();
+};
+function jsonp(type, cb) {
+  var old = $("jsonp-" + type); if (old) old.parentNode.removeChild(old);
+  var s = document.createElement("script");
+  s.id = "jsonp-" + type;
+  s.src = CONFIG.calUrl + (CONFIG.calUrl.indexOf("?") > -1 ? "&" : "?") + "type=" + type +
+          "&token=" + encodeURIComponent(CONFIG.calToken) + "&callback=" + cb + "&t=" + new Date().getTime();
+  document.body.appendChild(s);
+}
+function loadCalendar() {
+  if (!CONFIG.calUrl) { CAL_MSG = "주소 뒤에 #api=...&token=... 을 붙여 열면 일정이 나와요"; renderEvents(); return; }
+  jsonp("cal", "onCal");
+}
+
+/* ---------------- 버스 ---------------- */
+function inBusHours() {
+  var h = new Date().getHours();
+  for (var i = 0; i < CONFIG.busHours.length; i++) if (h >= CONFIG.busHours[i][0] && h < CONFIG.busHours[i][1]) return true;
+  return false;
+}
+function loadBus() {
+  var on = CONFIG.bus && CONFIG.calUrl && inBusHours();
+  $("bus-panel").style.display = on ? "" : "none";
+  if (on) jsonp("bus", "onBus");
+}
+var BUS = null, busIdx = 0, busPauseUntil = 0;
+window.onBus = function (d) {
+  if (d && d.error && d.error.indexOf("BUS_KEY") > -1) { BUS = null; $("bus-panel").style.display = "none"; return; } // 버스 키 설정 전엔 칸 숨김
+  if (!d || d.error) { BUS = null; $("bus-body").innerHTML = "<div class='empty'>" + esc(d && d.error ? d.error : "버스 정보 오류") + "</div>"; return; }
+  BUS = d;
+  if (busIdx >= d.stops.length) busIdx = 0;
+  renderBus();
+};
+function renderBus() {
+  if (!BUS || !BUS.stops.length) return;
+  var st = BUS.stops[busIdx], h = "";
+  if (!st.arrivals.length) h += "<div class='empty'>도착 예정 버스 없음</div>";
+  for (var i = 0; i < st.arrivals.length && i < 3; i++) {
+    var a = st.arrivals[i];
+    var m = a.min1 === null ? "<span class='m'>-</span><span class='s'>운행 정보 없음</span>"
+          : "<span class='m" + (a.min1 <= 3 ? " soon" : "") + "'>" + (a.min1 <= 1 ? "곧 도착" : a.min1 + "분") + "</span>" +
+            (a.sta1 !== null ? "<span class='s'>" + a.sta1 + "정거장 전" + (a.low1 ? " · 저상" : "") + "</span>" : "");
+    h += "<div class='bus'><span class='no'>" + esc(a.line) + "</span>" + m +
+         (a.min2 !== null ? "<span class='nx'>다음 " + a.min2 + "분</span>" : "") + "</div>";
+  }
+  // 정류장 표시 점
+  var dots = "";
+  if (BUS.stops.length > 1) {
+    dots = "<span class='bus-dots'>";
+    for (var k = 0; k < BUS.stops.length; k++) dots += "<i" + (k === busIdx ? " class='on'" : "") + "></i>";
+    dots += "</span>";
+  }
+  var body = $("bus-body");
+  body.style.opacity = 0;
+  setTimeout(function () {
+    body.innerHTML = h;
+    $("bus-label").innerHTML = esc(st.name) + " <span style='opacity:.6'>· " + BUS.updated + "</span>" + dots;
+    body.style.opacity = 1;
+  }, 250);
+}
+function nextStop(step) {
+  if (!BUS || BUS.stops.length < 2) return;
+  busIdx = (busIdx + step + BUS.stops.length) % BUS.stops.length;
+  renderBus();
+}
+/* 버스 칸 안에서 밀거나 탭하면 정류장 전환 (화면 전체 전환과 분리) */
+(function () {
+  var p = $("bus-panel"), sx = null;
+  p.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; e.stopPropagation(); }, false);
+  p.addEventListener("touchend", function (e) {
+    e.stopPropagation();
+    if (sx === null) return;
+    var dx = e.changedTouches[0].clientX - sx; sx = null;
+    nextStop(dx > 40 ? -1 : 1);
+    busPauseUntil = new Date().getTime() + 30000;   // 직접 넘기면 30초간 자동 전환 멈춤
+    resetRotate();                                  // 버스 보는 동안 화면이 넘어가지 않게
+  }, false);
+})();
+setInterval(function () { if (new Date().getTime() > busPauseUntil) nextStop(1); }, 10000);
+
+/* ---------------- 뉴스 ---------------- */
+var NEWS = [], TICK = [], tickIdx = 0;
+function loadNews() { if (CONFIG.news && CONFIG.calUrl) jsonp("news", "onNews"); }
+
+/* 경제용어: 긴 표기부터 맞춰서 '금리'가 '기준금리'를 가로채지 않게 */
+var TERM_KEYS = [];
+(function () {
+  if (typeof TERMS === "undefined") return;
+  for (var i = 0; i < TERMS.length; i++) {
+    var words = TERMS[i].m ? TERMS[i].m : [TERMS[i].t].concat(TERMS[i].a || []);
+    for (var j = 0; j < words.length; j++) TERM_KEYS.push({ w: words[j], i: i });
+  }
+  TERM_KEYS.sort(function (a, b) { return b.w.length - a.w.length; });
+})();
+function termsIn(title) {
+  var found = [], seen = {};
+  for (var k = 0; k < TERM_KEYS.length; k++) {
+    var key = TERM_KEYS[k];
+    if (!seen[key.i] && title.toUpperCase().indexOf(key.w.toUpperCase()) > -1) { seen[key.i] = 1; found.push(key.i); }
+  }
+  return found;
+}
+function termHtml(i, cls) {
+  var t = TERMS[i];
+  return "<div class='" + (cls || "") + "'><div class='term-t'>" + esc(t.t) + "</div><div class='term-d'>" + esc(t.d) + "</div>" +
+         (t.e ? "<div class='term-e'>예) " + esc(t.e) + "</div>" : "") + "</div>";
+}
+/* 메인의 '오늘의 경제용어'는 딱 하나: 오늘 뉴스에 나온 용어 중 하나(날짜마다 바뀜), 없으면 사전에서 하나 */
+function renderTermToday() {
+  if (typeof TERMS === "undefined" || !TERMS.length) return;
+  var d = new Date(), day = Math.floor((d - new Date(d.getFullYear(), 0, 1)) / 86400000);
+  var pick = TICK.length ? TICK[day % TICK.length] : day % TERMS.length;
+  $("term-today").innerHTML = termHtml(pick);
+  $("term-label").innerHTML = TICK.length ? "오늘 뉴스 속 경제용어" : "오늘의 경제용어";
+}
+
+window.onNews = function (d) {
+  if (!d || d.error || !d.feeds) return;
+  NEWS = [];
+  var seenTitle = {};
+  for (var f = 0; f < d.feeds.length; f++) {
+    for (var i = 0; i < d.feeds[f].items.length; i++) {
+      var it = d.feeds[f].items[i];
+      if (seenTitle[it.title]) continue; // 피드끼리 겹치는 기사 제거
+      seenTitle[it.title] = 1;
+      it.terms = termsIn(it.title);
+      NEWS.push(it);
+    }
+  }
+  function item(it, chips) {
+    var c = "";
+    for (var k = 0; k < it.terms.length && k < chips; k++) c += "<span class='chip'>" + esc(TERMS[it.terms[k]].t) + "</span>";
+    return "<div class='econ'><span class='n'>" + esc(it.title) + "</span>" + c +
+           "<span class='src'>" + esc(it.source) + (it.time ? " · " + it.time : "") + "</span></div>";
+  }
+  var home = "", full = "", used = {}, termList = "", n = 0;
+  TICK = [];
+  for (var j = 0; j < NEWS.length; j++) {
+    if (j < 4) home += item(NEWS[j], 0);
+    if (j < 9) full += item(NEWS[j], 3);
+    for (var t = 0; t < NEWS[j].terms.length; t++) {
+      var ti = NEWS[j].terms[t];
+      if (used[ti]) continue;
+      used[ti] = 1;
+      TICK.push(ti);
+      if (n < 4) { termList += termHtml(ti, "tbox"); n++; }
+    }
+  }
+  $("econ-list").innerHTML = home || "<div class='empty'>뉴스 없음</div>";
+  $("news-l").innerHTML = full || "<div class='empty'>뉴스 없음</div>";
+  $("news-terms").innerHTML = termList || "<div class='empty'>오늘 뉴스에서 찾은 용어가 없어요</div>";
+  renderTermToday();
+};
+function eventsOn(day) { // 해당 날짜에 걸친 일정 (공휴일 제외)
+  var out = [], d0 = new Date(day.getFullYear(), day.getMonth(), day.getDate()), d1 = new Date(d0.getTime() + 86400000);
+  if (!EVENTS) return out;
+  for (var i = 0; i < EVENTS.length; i++) {
+    var e = EVENTS[i], s = parseLocal(e.start), en = parseLocal(e.end);
+    if (s < d1 && en > d0) out.push(e);
+  }
+  return out;
+}
+function isHolidayDay(day) {
+  var md = pad(day.getMonth() + 1) + "-" + pad(day.getDate()), full = day.getFullYear() + "-" + md;
+  for (var i = 0; i < CONFIG.holidays.length; i++) if (CONFIG.holidays[i] === md || CONFIG.holidays[i] === full) return true;
+  var evs = eventsOn(day);
+  for (var j = 0; j < evs.length; j++) if (evs[j].holiday) return true;
+  return false;
+}
+function evRow(e, now) {
+  var s = parseLocal(e.start), en = parseLocal(e.end);
+  var cls = "ev";
+  if (now && en <= now) cls += " past";
+  else if (now && !e.allDay && s <= now && en > now) cls += " now";
+  var t = e.allDay ? "종일" : pad(s.getHours()) + ":" + pad(s.getMinutes());
+  return "<div class='" + cls + "'><span class='bar' style='background:" + (e.color || "#7fc4ff") + "'></span>" +
+         "<span class='t'>" + t + "</span><span class='n'>" + esc(e.title) + "</span></div>";
+}
+function listFor(day, max, now) {
+  var evs = eventsOn(day), h = "", n = 0;
+  for (var i = 0; i < evs.length && n < max; i++) { h += evRow(evs[i], now); n++; }
+  if (evs.length > max) h += "<div class='empty'>외 " + (evs.length - max) + "개</div>";
+  return h;
+}
+function renderEvents() {
+  var msg = CAL_MSG;
+  if (msg) { $("h-today").innerHTML = "<div class='empty'>" + msg + "</div>"; $("h-tmr").innerHTML = ""; $("upcoming").innerHTML = "<div class='empty'>" + msg + "</div>"; return; }
+  if (!EVENTS) return;
+  var now = new Date(), tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  $("h-today").innerHTML = listFor(now, 6, now) || "<div class='empty'>오늘 일정 없음</div>";
+  $("h-tmr-h").innerHTML = "내일 · " + (tmr.getMonth() + 1) + "/" + tmr.getDate() + " " + WEEK[tmr.getDay()];
+  $("h-tmr").innerHTML = listFor(tmr, 3, null) || "<div class='empty'>일정 없음</div>";
+
+  // 다가오는 7일
+  var up = "", shown = 0;
+  for (var k = 0; k < 7 && shown < 9; k++) {
+    var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k);
+    var evs = eventsOn(day), dayHtml = "";
+    for (var i = 0; i < evs.length && shown < 9; i++) { if (!evs[i].holiday) { dayHtml += evRow(evs[i], k === 0 ? now : null); shown++; } }
+    if (dayHtml) up += "<div class='day-h'>" + (k === 0 ? "오늘" : k === 1 ? "내일" : (day.getMonth() + 1) + "/" + day.getDate() + " " + WEEK[day.getDay()]) + "</div>" + dayHtml;
+  }
+  $("upcoming").innerHTML = up || "<div class='empty'>7일 안에 일정 없음</div>";
+}
+
+/* ---------------- 달력 ---------------- */
+function renderCalendar() {
+  var t = new Date(), y = t.getFullYear(), m = t.getMonth();
+  $("cal-head").innerHTML = y + "년 " + (m + 1) + "월";
+  var first = new Date(y, m, 1).getDay();
+  var html = "<tr>";
+  for (var w = 0; w < 7; w++) html += "<th class='" + (w === 0 ? "sun" : w === 6 ? "sat" : "") + "'>" + WEEK[w] + "</th>";
+  html += "</tr>";
+  var cur = new Date(y, m, 1 - first);
+  for (var r = 0; r < 6; r++) {
+    if (r > 3 && cur.getMonth() !== m) break;
+    html += "<tr>";
+    for (var c = 0; c < 7; c++) {
+      var cls = [];
+      var inMonth = cur.getMonth() === m;
+      if (!inMonth) cls.push("other");
+      if (c === 0 || isHolidayDay(cur)) cls.push("sun"); else if (c === 6) cls.push("sat");
+      if (inMonth && cur.getDate() === t.getDate()) cls.push("today");
+      var dots = "";
+      if (inMonth) {
+        var evs = eventsOn(cur), cnt = 0;
+        for (var i = 0; i < evs.length && cnt < 3; i++) { if (!evs[i].holiday) { dots += "<i style='background:" + (evs[i].color || "#7fc4ff") + "'></i>"; cnt++; } }
+      }
+      html += "<td class='" + cls.join(" ") + "'><span class='num'>" + cur.getDate() + "</span><div class='dots'>" + dots + "</div></td>";
+      cur.setDate(cur.getDate() + 1);
+    }
+    html += "</tr>";
+  }
+  $("cal-body").innerHTML = html;
+}
+
+/* ---------------- D-day ---------------- */
+var memoIdx = 0;
+function renderDday() {
+  if (!CONFIG.ddays.length && !CONFIG.memos.length) { $("dd-panel").style.display = "none"; return; }
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var html = "";
+  for (var i = 0; i < CONFIG.ddays.length; i++) {
+    var diff = Math.round((parseLocal(CONFIG.ddays[i].date) - today) / 86400000);
+    if (diff < -7) continue; // 지난 지 일주일 넘은 건 숨김
+    html += "<div class='dd'><b>" + (diff === 0 ? "D-DAY" : diff > 0 ? "D-" + diff : "D+" + (-diff)) + "</b>" + esc(CONFIG.ddays[i].name) + "</div>";
+  }
+  $("dd-body").innerHTML = html;
+  $("memo").innerHTML = CONFIG.memos.length ? esc(CONFIG.memos[memoIdx++ % CONFIG.memos.length]) : "";
+}
+
+/* ---------------- 사진 ---------------- */
+var photoIdx = 0, useA = true, photoTimer = null;
+function nextPhoto() {
+  if (!CONFIG.photos.length) return;
+  var src = CONFIG.photos[photoIdx++ % CONFIG.photos.length];
+  var img = new Image();
+  img.onload = function () {
+    var on = useA ? $("bgA") : $("bgB"), off = useA ? $("bgB") : $("bgA");
+    on.style.backgroundImage = "url('" + src + "')";
+    setClass(on, "show", true); setClass(off, "show", false);
+    useA = !useA;
+  };
+  img.src = src;
+}
+
+/* ---------------- 화면 순환 ---------------- */
+var list = [];
+for (var s = 0; s < CONFIG.screens.length; s++) {
+  if (CONFIG.screens[s].id === "photo" && !CONFIG.photos.length) continue;
+  if (CONFIG.screens[s].id === "news" && !(CONFIG.news && CONFIG.calUrl)) continue;
+  list.push(CONFIG.screens[s]);
+}
+var idx = -1, rotateTimer = null;
+function show(i) {
+  idx = (i + list.length) % list.length;
+  var id = list[idx].id;
+  for (var k = 0; k < CONFIG.screens.length; k++) {
+    var el = $("s-" + CONFIG.screens[k].id);
+    if (el) setClass(el, "active", CONFIG.screens[k].id === id);
+  }
+  if (id === "home") renderEvents();
+  if (id === "calendar") { renderCalendar(); renderEvents(); renderDday(); }
+  if (photoTimer) { clearInterval(photoTimer); photoTimer = null; }
+  if (id === "photo") { nextPhoto(); photoTimer = setInterval(nextPhoto, CONFIG.photoSeconds * 1000); }
+
+  var p = "";
+  if (list.length > 1) for (var d = 0; d < list.length; d++) p += "<i" + (d === idx ? " class='on'" : "") + "></i>";
+  $("pager").innerHTML = p;
+
+  resetRotate();
+}
+function resetRotate() {
+  if (rotateTimer) clearTimeout(rotateTimer);
+  if (list.length > 1) rotateTimer = setTimeout(function () { show(idx + 1); }, list[idx].sec * 1000);
+}
+
+var tx = null;
+document.addEventListener("touchstart", function (e) { tx = e.touches[0].clientX; }, false);
+document.addEventListener("touchend", function (e) {
+  if (tx === null) return;
+  var dx = e.changedTouches[0].clientX - tx; tx = null;
+  if (dx > 40) show(idx - 1); else show(idx + 1);
+}, false);
+
+/* ---------------- 시작 ---------------- */
+tick();                setInterval(tick, 5000);
+loadWeather();         setInterval(loadWeather, 30 * 60 * 1000);
+loadAir();             setInterval(loadAir, 60 * 60 * 1000);
+loadCalendar();        setInterval(loadCalendar, 10 * 60 * 1000);
+loadBus();             setInterval(loadBus, CONFIG.busRefreshSec * 1000);
+loadNews();            setInterval(loadNews, 15 * 60 * 1000);
+setInterval(function () { renderEvents(); }, 60 * 1000); // 지난 일정 흐리게 갱신
+renderTermToday();      setInterval(renderTermToday, 60 * 60 * 1000);
+show(0);
+setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000);
+</script>
+</body>
+</html>

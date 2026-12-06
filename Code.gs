@@ -1,0 +1,189 @@
+/**
+ * 아이패드 홈 대시보드용 중계 스크립트 (캘린더 · 버스 · 뉴스)
+ * 대시보드가 ?type=cal | bus | news 로 요청하면 결과를 돌려줍니다.
+ */
+
+/* ===================== 설정 ===================== */
+var TOKEN = 'change-me-1234';     // 대시보드 calToken과 똑같이. 꼭 바꾸세요.
+
+// 캘린더
+var DAYS_AHEAD = 14;
+var EXCLUDE_CALENDARS = [];       // 빼고 싶은 캘린더 이름
+
+// 버스: 공공데이터포털 '부산광역시_부산버스정보시스템' 활용신청 후 받은 일반 인증키(Decoding)
+var BUS_KEY = '';
+// 정류소 번호(정류장 표지판에 있는 5자리 숫자)와, 보고 싶은 노선(비우면 전체)
+var BUS_STOPS = [
+  // { ars: '05710', name: '집 앞 (시내 방면)', lines: [] },
+  // { ars: '05711', name: '길 건너 (반대 방면)', lines: [] }
+];
+
+// 뉴스: Google 뉴스 RSS (한국어 경제). 검색어 피드도 추가할 수 있어요.
+var NEWS_FEEDS = [
+  { name: '경제', url: 'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=ko&gl=KR&ceid=KR:ko' },
+  { name: '경제 검색', url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('경제 when:1d') + '&hl=ko&gl=KR&ceid=KR:ko' }
+];
+var NEWS_PER_FEED = 10;
+/* =============================================== */
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  var cb = /^[A-Za-z_][A-Za-z0-9_]*$/.test(p.callback || '') ? p.callback : 'onData';
+  if (p.token !== TOKEN) return out(cb, { error: 'unauthorized' });
+  try {
+    if (p.type === 'bus') return out(cb, getBus());
+    if (p.type === 'news') return out(cb, getNews());
+    return out(cb, getCalendar());
+  } catch (err) {
+    return out(cb, { error: String(err) });
+  }
+}
+
+function out(cb, data) {
+  return ContentService.createTextOutput(cb + '(' + JSON.stringify(data) + ');')
+    .setMimeType(ContentService.MimeType.JAVASCRIPT);
+}
+
+/* ---------------- 캘린더 ---------------- */
+function getCalendar() {
+  var tz = 'Asia/Seoul', now = new Date();
+  var start = new Date(now.getFullYear(), now.getMonth(), 1);
+  var monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  var ahead = new Date(now.getTime() + DAYS_AHEAD * 86400000);
+  var end = monthEnd > ahead ? monthEnd : ahead;
+  var events = [], cals = CalendarApp.getAllCalendars();
+  for (var i = 0; i < cals.length; i++) {
+    var cal = cals[i], name = cal.getName();
+    if (EXCLUDE_CALENDARS.indexOf(name) > -1 || cal.isHidden()) continue;
+    var isHoliday = /휴일|공휴일|Holiday/i.test(name);
+    var list = cal.getEvents(start, end);
+    for (var j = 0; j < list.length; j++) {
+      var ev = list[j];
+      var allDay = ev.isAllDayEvent(), stz = Session.getScriptTimeZone();
+      events.push({
+        title: ev.getTitle(),
+        // 종일 일정은 프로젝트 시간대 기준 자정으로 오므로 그 시간대로 날짜만 읽음
+        start: allDay ? Utilities.formatDate(ev.getAllDayStartDate(), stz, "yyyy-MM-dd'T'00:00")
+                      : Utilities.formatDate(ev.getStartTime(), tz, "yyyy-MM-dd'T'HH:mm"),
+        end: allDay ? Utilities.formatDate(ev.getAllDayEndDate(), stz, "yyyy-MM-dd'T'00:00")
+                    : Utilities.formatDate(ev.getEndTime(), tz, "yyyy-MM-dd'T'HH:mm"),
+        allDay: ev.isAllDayEvent(), holiday: isHoliday, color: cal.getColor()
+      });
+    }
+  }
+  events.sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : 0; });
+  return { updated: Utilities.formatDate(now, tz, 'HH:mm'), events: events };
+}
+
+/* ---------------- 버스 (부산 BIMS) ---------------- */
+var BIMS = 'https://apis.data.go.kr/6260000/BusanBIMS/';
+
+// XML 응답의 <item>들을 {태그명: 값} 객체 배열로 변환
+function bimsItems(op, params) {
+  var q = 'serviceKey=' + encodeURIComponent(BUS_KEY);
+  for (var k in params) q += '&' + k + '=' + encodeURIComponent(params[k]);
+  var res = UrlFetchApp.fetch(BIMS + op + '?' + q, { muteHttpExceptions: true });
+  var text = res.getContentText();
+  if (res.getResponseCode() !== 200 || text.indexOf('<') < 0) {
+    throw new Error('버스 API 오류: ' + text.slice(0, 120));
+  }
+  var root = XmlService.parse(text).getRootElement();
+  if (root.getName() === 'OpenAPI_ServiceResponse') {   // 인증키 오류 등
+    var h = root.getChild('cmmMsgHeader');
+    throw new Error('버스 API: ' + (h ? h.getChildText('returnAuthMsg') || h.getChildText('errMsg') : text.slice(0, 120)));
+  }
+  var header = root.getChild('header');
+  if (header && header.getChildText('resultCode') && header.getChildText('resultCode') !== '00') {
+    throw new Error('버스 API: ' + header.getChildText('resultMsg'));
+  }
+  var body = root.getChild('body');
+  var items = body && body.getChild('items') ? body.getChild('items').getChildren('item') : [];
+  var arr = [];
+  for (var i = 0; i < items.length; i++) {
+    var o = {}, kids = items[i].getChildren();
+    for (var j = 0; j < kids.length; j++) o[kids[j].getName()] = kids[j].getText();
+    arr.push(o);
+  }
+  return arr;
+}
+
+// 정류소 번호(ARS) → 내부 정류소 ID (한 번 찾으면 저장해 둠)
+function bstopIdFor(ars) {
+  var props = PropertiesService.getScriptProperties();
+  var saved = props.getProperty('bstop_' + ars);
+  if (saved) return saved;
+  var list = bimsItems('busStopList', { arsno: ars, pageNo: 1, numOfRows: 10 });
+  if (!list.length) throw new Error('정류소 번호 ' + ars + '를 찾지 못했어요');
+  props.setProperty('bstop_' + ars, list[0].bstopid);
+  return list[0].bstopid;
+}
+
+function getBus() {
+  if (!BUS_KEY || !BUS_STOPS.length) return { error: 'Code.gs의 BUS_KEY와 BUS_STOPS를 채워 주세요' };
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('bus');
+  if (hit) return JSON.parse(hit);
+
+  var stops = [];
+  for (var s = 0; s < BUS_STOPS.length; s++) {
+    var cfg = BUS_STOPS[s];
+    var items = bimsItems('stopArrByBstopid', { bstopid: bstopIdFor(cfg.ars) });
+    var arr = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (cfg.lines && cfg.lines.length && cfg.lines.indexOf(it.lineno) < 0) continue;
+      arr.push({
+        line: it.lineno,
+        min1: it.min1 ? +it.min1 : null, sta1: it.station1 ? +it.station1 : null,
+        min2: it.min2 ? +it.min2 : null, sta2: it.station2 ? +it.station2 : null,
+        low1: it.lowplate1 === '1'
+      });
+    }
+    arr.sort(function (a, b) {
+      var x = a.min1 === null ? 999 : a.min1, y = b.min1 === null ? 999 : b.min1;
+      return x - y;
+    });
+    stops.push({ name: cfg.name || cfg.ars, arrivals: arr });
+  }
+  var result = { updated: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm'), stops: stops };
+  cache.put('bus', JSON.stringify(result), 30);   // 30초 캐시
+  return result;
+}
+
+/* ---------------- 뉴스 (RSS) ---------------- */
+function getNews() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('news');
+  if (hit) return JSON.parse(hit);
+
+  var feeds = [];
+  for (var f = 0; f < NEWS_FEEDS.length; f++) {
+    var items = [];
+    try {
+      var xml = UrlFetchApp.fetch(NEWS_FEEDS[f].url, { muteHttpExceptions: true }).getContentText();
+      var channel = XmlService.parse(xml).getRootElement().getChild('channel');
+      var list = channel.getChildren('item');
+      for (var i = 0; i < list.length && items.length < NEWS_PER_FEED; i++) {
+        var title = list[i].getChildText('title') || '';
+        var source = list[i].getChildText('source') || '';
+        // Google 뉴스 제목 끝의 " - 언론사" 떼기
+        if (source && title.slice(-(source.length + 3)) === ' - ' + source) title = title.slice(0, -(source.length + 3));
+        var pub = list[i].getChildText('pubDate');
+        items.push({
+          title: title, source: source,
+          time: pub ? Utilities.formatDate(new Date(pub), 'Asia/Seoul', 'HH:mm') : ''
+        });
+      }
+    } catch (err) { /* 피드 하나가 실패해도 나머지는 보여 줌 */ }
+    feeds.push({ name: NEWS_FEEDS[f].name, items: items });
+  }
+  var result = { feeds: feeds };
+  cache.put('news', JSON.stringify(result), 600);  // 10분 캐시
+  return result;
+}
+
+/* 설정 확인용: 편집기에서 이 함수를 실행하면 로그에 결과가 나와요 */
+function testAll() {
+  Logger.log(JSON.stringify(getBus()).slice(0, 1500));
+  Logger.log(JSON.stringify(getNews()).slice(0, 800));
+}
