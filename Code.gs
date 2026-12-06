@@ -39,6 +39,7 @@ var NEWS_PER_FEED = 10;
 function doGet(e) {
   var p = (e && e.parameter) || {};
   var cb = /^[A-Za-z_][A-Za-z0-9_]*$/.test(p.callback || '') ? p.callback : 'onData';
+  if (p.type === 'memo') return p.token === TOKEN ? noticePage(p.token) : ContentService.createTextOutput('주소가 올바르지 않아요');
   if (p.token !== TOKEN) return out(cb, { error: 'unauthorized' });
   try {
     if (p.type === 'bus') return out(cb, getBus());
@@ -47,6 +48,7 @@ function doGet(e) {
     if (p.type === 'brief') return out(cb, getBrief());
     if (p.type === 'briefaudio') return out(cb, getBriefAudio(p.kind));
     if (p.type === 'learned') return out(cb, getLearned());
+    if (p.type === 'notice') return out(cb, getNotices());
     return out(cb, getCalendar());
   } catch (err) {
     return out(cb, { error: String(err) });
@@ -353,6 +355,83 @@ function getLearned() {
   cache.put('learned', JSON.stringify(result), 3600);   // 1시간 캐시
   return result;
 }
+
+/* ---------------- 가족 공지 (휴대폰에서 보내면 대시보드 맨 위에 표시) ----------------
+ * 휴대폰에서 ?type=memo&token=... 주소를 열면 보내기 화면이 나옵니다. (홈 화면에 추가해 두면 편해요)
+ * 공지는 최대 3개, 각자 정한 기간이 지나면 저절로 사라집니다. */
+var NOTICE_MAX = 3;
+
+function noticeList() {
+  var raw = PropertiesService.getScriptProperties().getProperty('notices'), now = Date.now();
+  var list = raw ? JSON.parse(raw) : [];
+  return list.filter(function (n) { return !n.until || n.until > now; });
+}
+function saveNotices(list) { PropertiesService.getScriptProperties().setProperty('notices', JSON.stringify(list.slice(0, NOTICE_MAX))); }
+
+// 대시보드용
+function getNotices() { return { notices: noticeList() }; }
+
+// 보내기 화면에서 호출 (토큰 확인)
+function addNotice(token, text, who, days) {
+  if (token !== TOKEN) throw new Error('권한이 없어요');
+  text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!text) throw new Error('내용을 적어 주세요');
+  var now = new Date(), until = 0;
+  if (days > 0) {   // 오늘까지(1) / N일 동안: 그날 밤 12시에 끝남
+    var end = new Date(Utilities.formatDate(now, 'Asia/Seoul', "yyyy-MM-dd'T'00:00:00") + '+09:00');
+    until = end.getTime() + days * 86400000;
+  }
+  var list = noticeList();
+  list.unshift({ id: String(now.getTime()), text: text, who: String(who || '').trim().slice(0, 10),
+                 at: Utilities.formatDate(now, 'Asia/Seoul', 'M/d HH:mm'), until: until });
+  saveNotices(list);
+  return noticeList();
+}
+function removeNotice(token, id) {
+  if (token !== TOKEN) throw new Error('권한이 없어요');
+  saveNotices(noticeList().filter(function (n) { return n.id !== id; }));
+  return noticeList();
+}
+function listNotices(token) { if (token !== TOKEN) throw new Error('권한이 없어요'); return noticeList(); }
+
+function noticePage(token) {
+  var html = HtmlService.createHtmlOutput(NOTICE_HTML.replace('__TOKEN__', JSON.stringify(token)))
+    .setTitle('대시보드 공지 보내기');
+  html.addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  return html;
+}
+
+var NOTICE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
+  'body{margin:0;padding:20px 18px 40px;background:#EDF1F6;color:#1B2433;font:16px/1.5 -apple-system,"Apple SD Gothic Neo",sans-serif}' +
+  'h1{font-size:22px;margin:4px 0 4px}p.sub{margin:0 0 18px;color:#5E6A7D;font-size:14px}' +
+  '.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:16px}' +
+  'textarea,input{width:100%;box-sizing:border-box;border:0;background:#EDF1F6;border-radius:10px;padding:12px;font:inherit;color:inherit}' +
+  'textarea{height:84px;resize:none}label{display:block;font-size:13px;color:#5E6A7D;margin:12px 0 6px}' +
+  '.days{display:flex;gap:8px}.days button{flex:1;border:0;border-radius:10px;padding:10px 0;background:#EDF1F6;font:inherit;color:#1B2433}' +
+  '.days button.on{background:#1B2433;color:#fff}' +
+  '.send{width:100%;margin-top:16px;border:0;border-radius:12px;padding:14px;background:#2F6FE0;color:#fff;font:600 17px/1 inherit}' +
+  '.n{display:flex;align-items:center;padding:10px 0}.n+.n{border-top:1px solid rgba(27,36,51,.08)}' +
+  '.n div{flex:1}.n small{display:block;color:#5E6A7D;font-size:12px}.n button{border:0;background:none;color:#D23F3F;font:inherit;padding:6px}' +
+  '.msg{color:#5E6A7D;font-size:14px;min-height:20px;margin-top:10px}.cnt{float:right;color:#5E6A7D}' +
+  '</style></head><body>' +
+  '<h1>대시보드 공지 보내기</h1><p class="sub">보내면 거실 아이패드 맨 위에 바로 떠요.</p>' +
+  '<div class="card"><textarea id="t" maxlength="60" placeholder="예: 오늘 저녁은 외식해요"></textarea>' +
+  '<label>보내는 사람 <span class="cnt" id="c">0/60</span></label><input id="w" maxlength="10" placeholder="예: 엄마">' +
+  '<label>보여 줄 기간</label><div class="days"><button data-d="1" class="on">오늘만</button><button data-d="3">3일</button><button data-d="7">일주일</button><button data-d="0">지울 때까지</button></div>' +
+  '<button class="send" id="s">보내기</button><div class="msg" id="m"></div></div>' +
+  '<div class="card"><b>지금 떠 있는 공지</b><div id="l"></div></div>' +
+  '<script>var TOKEN=__TOKEN__,days=1;' +
+  'var w=document.getElementById("w");try{w.value=localStorage.getItem("who")||""}catch(e){}' +
+  'document.getElementById("t").oninput=function(){document.getElementById("c").textContent=this.value.length+"/60"};' +
+  '[].forEach.call(document.querySelectorAll(".days button"),function(b){b.onclick=function(){[].forEach.call(document.querySelectorAll(".days button"),function(x){x.className=""});b.className="on";days=+b.getAttribute("data-d")}});' +
+  'function esc(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}' +
+  'function show(list){var h="";list.forEach(function(n){h+="<div class=n><div>"+esc(n.text)+"<small>"+(n.who?esc(n.who)+" · ":"")+n.at+(n.until?"":" · 지울 때까지")+"</small></div><button data-id=\\""+n.id+"\\">지우기</button></div>"});' +
+  'var l=document.getElementById("l");l.innerHTML=h||"<div class=msg>없어요</div>";[].forEach.call(l.querySelectorAll("button"),function(b){b.onclick=function(){google.script.run.withSuccessHandler(show).removeNotice(TOKEN,b.getAttribute("data-id"))}})}' +
+  'document.getElementById("s").onclick=function(){var t=document.getElementById("t"),m=document.getElementById("m");if(!t.value.trim()){m.textContent="내용을 적어 주세요";return}' +
+  'try{localStorage.setItem("who",w.value)}catch(e){}m.textContent="보내는 중…";' +
+  'google.script.run.withSuccessHandler(function(list){t.value="";document.getElementById("c").textContent="0/60";m.textContent="보냈어요. 1분 안에 아이패드에 떠요.";show(list)})' +
+  '.withFailureHandler(function(e){m.textContent="보내지 못했어요: "+e.message}).addNotice(TOKEN,t.value,w.value,days)};' +
+  'google.script.run.withSuccessHandler(show).listNotices(TOKEN);</script></body></html>';
 
 /* ---------------- 뉴스 (RSS) ---------------- */
 function getNews() {

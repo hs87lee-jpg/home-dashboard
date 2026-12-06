@@ -178,6 +178,23 @@
   .chip-bus .cm i { font-style: normal; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.15vw; font-weight: 500; color: var(--mist); margin-right: 0.3vw; }
   .bus-upd { float: right; font-size: 1.25vw; font-weight: 400; color: var(--mist); margin-top: 0.4vw; }
 
+  /* 가족 공지 (휴대폰에서 보냄) */
+  .notice { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    margin: -0.6vw 0 1.4vw; padding: 0.9vw 1.6vw; border-radius: 1.2vw; background: rgba(224,120,0,0.12); font-size: 2vw; color: var(--foam); }
+  #s-home.has-notice .h-clock .time { font-size: 10.4vw; }
+  #s-home.has-notice .h-top { padding-bottom: 1.2vw; }
+  #s-home.has-notice .wx-week .hour .lo { display: inline; margin-left: 0.3vw; }
+  #s-home.has-notice .bcard .bus { padding: 0; }
+  #s-home.has-notice .bgroup + .bgroup { margin-top: 0.8vw; }
+  #s-home.has-notice .board { padding-top: 1vw; padding-bottom: 0.4vw; }
+  .notice .tag { font-size: 1.5vw; font-weight: 700; color: var(--amber); margin-right: 1.2vw; }
+  .notice .tx { -webkit-flex: 1 1 auto; flex: 1 1 auto; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .notice .by { font-size: 1.4vw; color: var(--mist); margin-left: 1.2vw; white-space: nowrap; }
+  /* 외출 준비 */
+  .outing { float: right; margin-right: 1.2vw; }
+  .outing span { display: inline-block; font-size: 1.3vw; font-weight: 600; padding: 0.15vw 0.8vw; border-radius: 1vw; background: var(--ink); margin-left: 0.5vw; }
+  .outing .rain { color: var(--city); } .outing .dust { color: #D23F3F; } .outing .cold { color: var(--mist); }
+
   /* 아랫줄: 경제 두 줄 */
   .h-econ { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding: 1.2vw 0.4vw 0; }
   .eb-line { font-size: 1.75vw; line-height: 1.65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--foam); -webkit-transition: opacity 0.5s; transition: opacity 0.5s; }
@@ -267,6 +284,7 @@
 
 <!-- ===== 화면 1: 홈 (분할) ===== -->
 <div class="screen" id="s-home">
+  <div class="notice" id="notice" style="display:none"></div>
   <div class="h-top">
     <div class="h-clock">
       <div class="time" id="h-time">--:--</div>
@@ -353,7 +371,9 @@
 /* ===================== 설정 (여기만 고치면 돼요) ===================== */
 var CONFIG = {
   lat: 35.17, lon: 129.06,          // 날씨 위치 (부산)
-  walkMin: { "송상현광장": 5 },      // 집에서 정류장까지 걸어가는 시간(분): 이보다 일찍 오는 버스는 못 타므로 다음 차로 보여 줌
+  walkMin: { "송상현광장": 5 },
+  // 평일 출근 시간에는 자주 타는 버스만 보여 줘요. 번호를 넣으면 켜져요. 예: "송상현광장": ["99", "10", "54"]
+  commute: { days: [1, 2, 3, 4, 5], from: 7, to: 9, lines: { "송상현광장": [] } },      // 집에서 정류장까지 걸어가는 시간(분): 이보다 일찍 오는 버스는 못 타므로 다음 차로 보여 줌
 
   // Apps Script 웹앱 주소와 토큰 (캘린더·버스·뉴스 공통). 비워 두면 해당 칸에 안내만 나와요.
   // ※ 사이트가 공개 주소라서 주소와 토큰은 파일에 적지 않고, 아이패드에서 처음 열 때 주소 뒤에 붙여요.
@@ -437,6 +457,11 @@ function get(url, cb) {
 
 /* ---------------- 시계 ---------------- */
 var latest = { temp: null, desc: "" };
+var OUT = { rain: false, dust: false, cold: false };   // 외출 준비 표시
+function outingHtml() {
+  var h = (OUT.rain ? "<span class='rain'>☂ 우산</span>" : "") + (OUT.dust ? "<span class='dust'>😷 마스크</span>" : "") + (OUT.cold ? "<span class='cold'>🧣 따뜻하게</span>" : "");
+  return h ? "<span class='outing'>" + h + "</span>" : "";
+}
 function tick() {
   var d = new Date();
   var hm = pad(d.getHours()) + ":" + pad(d.getMinutes());
@@ -481,6 +506,10 @@ function loadWeather() {
     var now = new Date();
     var key = ymd(now) + "T" + pad(now.getHours()) + ":00", start = 0;
     for (var i = 0; i < hr.time.length; i++) { if (hr.time[i] === key) { start = i; break; } }
+    // 외출 준비: 지금부터 밤 10시까지 비 확률, 지금 체감 온도
+    var popMax = 0;
+    for (var pi = start; pi < hr.time.length && hr.time[pi].slice(0, 10) === ymd(now) && +hr.time[pi].slice(11, 13) <= 22; pi++) popMax = Math.max(popMax, hr.precipitation_probability[pi] || 0);
+    OUT.rain = popMax >= 50; OUT.cold = c.apparent_temperature <= 2;
     var h = "";
     for (var k = 0; k < 12; k += 3) {
       var j = start + k; if (j >= hr.time.length) break;
@@ -526,6 +555,7 @@ function loadAir() {
       "&current=pm10,pm2_5&timezone=Asia%2FSeoul", function (a) {
     var pm10 = Math.round(a.current.pm10), pm25 = Math.round(a.current.pm2_5);
     var g10 = grade(pm10, [30, 80, 150]), g25 = grade(pm25, [15, 35, 75]);
+    OUT.dust = pm10 > 80 || pm25 > 35;
     $("air").innerHTML = "미세먼지 <b class='" + g10[1] + "'>" + g10[0] + "</b><br>초미세 <b class='" + g25[1] + "'>" + g25[0] + "</b>";
   });
 }
@@ -682,6 +712,13 @@ window.onBus = function (d) {
     if (coming.length && !st.showAll) st.arrivals = coming;   // 마을버스 정류장은 시간표 안내를 위해 모두 표시
     var compact = !st.showAll;   // 노선 많은 정류장: 번호와 분만, 2열로 8대까지
     var walk = CONFIG.walkMin[nm[0]] || 0;
+    var cm2 = CONFIG.commute, cl = cm2 && cm2.lines[nm[0]], nowD = new Date();
+    var commuteOn = cl && cl.length && cm2.days.indexOf(nowD.getDay()) > -1 && nowD.getHours() >= cm2.from && nowD.getHours() < cm2.to && !isHolidayDay(nowD);
+    if (commuteOn) {   // 출근 시간: 자주 타는 버스만
+      var only = [];
+      for (var c3 = 0; c3 < st.arrivals.length; c3++) if (cl.indexOf(st.arrivals[c3].line) > -1) only.push(st.arrivals[c3]);
+      st.arrivals = only;
+    }
     if (walk) {
       // 걸어가는 동안 떠나는 버스는 다음 차로 바꾸고, 다음 차도 못 타면 뺌
       var ok = [];
@@ -733,7 +770,7 @@ window.onBus = function (d) {
   for (var c2 = 0; c2 < cards.length; c2 += 2) {
     var name = (cards[c2].match(/data-stop='([^']*)'/) || [])[1] || "";
     var wk2 = +((cards[c2].match(/data-walk='(\d+)'/) || [])[1] || 0);
-    out += "<div class='bgroup'><div class='bgh'>" + name + (wk2 ? "<span class='walk'>걸어서 " + wk2 + "분 · 그 전에 오는 버스는 다음 차로 표시</span>" : "") + (g === 0 ? "<span class='bus-upd'>" + d.updated + " 기준</span>" : "") + "</div>" +
+    out += "<div class='bgroup'><div class='bgh'>" + name + (wk2 ? "<span class='walk'>걸어서 " + wk2 + "분, 그 전에 오는 버스는 다음 차로</span>" : "") + (g === 0 ? "<span class='bus-upd'>" + d.updated + " 기준</span>" + outingHtml() : "") + "</div>" +
            "<div class='bdirs'>" + cards[c2] + (cards[c2 + 1] || "") + "</div></div>";
     g++;
   }
@@ -793,6 +830,26 @@ function playBrief(k) {
   }
   bind("day"); bind("week");
 })();
+
+/* ---------------- 가족 공지 ---------------- */
+var NOTICES = [], noticeIdx = 0;
+function loadNotice() { if (CONFIG.calUrl) jsonp("notice", "onNotice"); }
+window.onNotice = function (d) {
+  if (!d || !d.notices) return;
+  var had = NOTICES.length > 0;
+  NOTICES = d.notices;
+  showNotice();
+  if (had !== (NOTICES.length > 0)) renderEvents();   // 공지가 생기거나 사라지면 일정 칸 높이를 다시 맞춤
+};
+function showNotice() {
+  var el = $("notice");
+  setClass($("s-home"), "has-notice", NOTICES.length > 0);
+  if (!NOTICES.length) { el.style.display = "none"; return; }
+  var n = NOTICES[noticeIdx % NOTICES.length];
+  el.innerHTML = "<span class='tag'>공지" + (NOTICES.length > 1 ? " " + (noticeIdx % NOTICES.length + 1) + "/" + NOTICES.length : "") + "</span>" +
+                 "<span class='tx'>" + esc(n.text) + "</span><span class='by'>" + (n.who ? esc(n.who) + " · " : "") + esc(n.at) + "</span>";
+  el.style.display = "";
+}
 
 /* ---------------- 뉴스 ---------------- */
 var NEWS = [], TICK = [], tickIdx = 0;
@@ -1067,6 +1124,8 @@ loadAir();             setInterval(loadAir, 60 * 60 * 1000);
 loadCalendar();        setInterval(loadCalendar, 10 * 60 * 1000);
 loadBus();             setInterval(loadBus, CONFIG.busRefreshSec * 1000);
 loadNews();            setInterval(loadNews, 15 * 60 * 1000);
+loadNotice();          setInterval(loadNotice, 60 * 1000);
+setInterval(function () { if (NOTICES.length > 1) { noticeIdx++; showNotice(); } }, 8000);
 loadBrief();           setInterval(loadBrief, 30 * 60 * 1000);
 loadLearned();         setInterval(loadLearned, 60 * 60 * 1000);
 setInterval(function () { renderEvents(); }, 60 * 1000); // 지난 일정 흐리게 갱신
@@ -1076,7 +1135,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206121817";
+var PAGE_VERSION = "20261206123524";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
