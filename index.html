@@ -253,6 +253,12 @@
   .chip-bus .nx { -webkit-flex: 0 0 3.9vw; flex: 0 0 3.9vw; width: 3.9vw; padding: 0 0 0 0.2vw; letter-spacing: -0.04em; white-space: nowrap; }
   /* 마을버스 줄을 낮게: 세 노선이 늘 들어가게 */
   .bcard .bus { padding: 0.15vw 0; }
+  /* 마을버스 줄: [노선][정거장·다음 차 ...][도착 시각][분] */
+  .bcard .no.ma { min-width: 5.4vw; }
+  .bcard .bus .at { -webkit-flex: 0 0 4.7vw; flex: 0 0 4.7vw; text-align: right; font-size: 1.56vw; font-weight: 600; color: var(--mist); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bcard .bus .s { min-width: 0; }
+  .bcard .bus .tm { min-width: 6.6vw; }
+  .bcard .bus .tm .q { display: none; }
   .bcard .bus .tm .v { font-size: 2.5vw; }
   .bcard .bd { margin-bottom: 0.2vw; }
   .gobar { padding: 0.45vw 1.2vw; margin-bottom: 0.8vw; }
@@ -265,6 +271,7 @@
   .bcard .no.ma { min-width: 5vw; font-size: 1.56vw; margin-right: 0.8vw; }
   .bcard .bus .s { font-size: 1.37vw; letter-spacing: -0.01em; }
   .bcard .bus .tm { min-width: 6.6vw; }
+  .bcard .bus .tm .q { display: none; }
   .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(27,36,51,0.45); }
   .sheet { position: absolute; left: 8vw; right: 8vw; top: 5vw; max-height: 80vh; overflow: auto; -webkit-overflow-scrolling: touch;
            background: var(--tide); border-radius: 2vw; padding: 2.2vw 2.6vw; }
@@ -1201,6 +1208,11 @@ function schedText(sc) {
   return (sc.gap ? "평소 " + sc.gap + "분 간격" : "실시간 정보 없음") + (sc.first && sc.last ? "<br>" + sc.first + "~" + sc.last + " 운행" : "");
 }
 // 도착 시간 한 칸: [다음] [숫자] [분] 을 고정 폭으로 오른쪽 정렬해 세로줄이 맞게
+// 도착 예상 시각 'HH:MM' — 실시간은 정보를 받은 시각 기준, 시간표는 지금 기준
+function arrClock(min, live) {
+  var t = new Date((live && BUS_AT ? BUS_AT : Date.now()) + min * 60000);
+  return t.getHours() + ":" + ("0" + t.getMinutes()).slice(-2);
+}
 function timeHtml(min, o) {
   o = o || {};
   if (min === null || min === undefined) return "<span class='tm none'><span class='v'>-</span></span>";
@@ -1298,7 +1310,8 @@ window.onBus = function (d, again) {   // again: 저장된 정보로 다시 그�
       var mv = tt ? tt.min : a.min1;
       var m = (tt && tt.min === null) || (!tt && a.min1 === null && a.sched) ? "<span class='tm'></span>" : timeHtml(mv, { hot: mv !== null && mv <= 3, nowAt: 1 });
       h += "<div class='bus'><span class='no" + (ma ? " ma" : "") + "'>" + esc(String(a.line).replace("부산진구", "")) + "</span>" +
-           "<span class='s'>" + (tt ? tt.short : a.min1 === null ? schedText(a.sched).replace("<br>", " · ") : (l1 && l2 ? l1 + " · " + l2 : l1 || l2 || "&nbsp;")) + "</span>" + m + "</div>";
+           "<span class='s'>" + (tt ? tt.short : a.min1 === null ? schedText(a.sched).replace("<br>", " · ") : (l1 && l2 ? l1 + " · " + l2 : l1 || l2 || "&nbsp;")) + "</span>" +
+           "<span class='at'>" + (mv !== null && mv !== undefined ? arrClock(mv, !tt) : "") + "</span>" + m + "</div>";
     }
     h += "</div>";
   }
@@ -2221,7 +2234,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206214343";
+var PAGE_VERSION = "20261206221018";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
