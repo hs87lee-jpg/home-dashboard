@@ -908,19 +908,21 @@ function addPushSub(endpoint, who) {
 function delPushSub(endpoint) { var l = pushSubs().filter(function (s) { return s.endpoint !== endpoint; }); savePushSubs(l); return { n: l.length }; }
 // 내용 없는 푸시 보내기 (only: 이 주소에만). 없어진 구독(404·410)은 지움
 function sendPush(only) {
-  var l = pushSubs(), keep = [], res = [];
+  var l = pushSubs(), keep = [], res = [], why = [];
   for (var i = 0; i < l.length; i++) {
     if (only && l[i].endpoint !== only) { keep.push(l[i]); continue; }
-    var code = 0;
+    var code = 0, rs;
     try {
-      code = UrlFetchApp.fetch(l[i].endpoint, { method: 'post', payload: '', contentType: 'application/octet-stream', muteHttpExceptions: true,
-        headers: { Authorization: vapidHeader(l[i].endpoint), TTL: '43200', Urgency: 'high' } }).getResponseCode();
-    } catch (e) { code = -1; }
+      rs = UrlFetchApp.fetch(l[i].endpoint, { method: 'post', payload: '', contentType: 'application/octet-stream', muteHttpExceptions: true,
+        headers: { Authorization: vapidHeader(l[i].endpoint), TTL: '43200', Urgency: 'high' } });
+      code = rs.getResponseCode();
+      if (code >= 300) why.push(rs.getContentText().slice(0, 120));
+    } catch (e) { code = -1; why.push(String(e).slice(0, 120)); }
     res.push(code);
     if (code !== 404 && code !== 410) keep.push(l[i]);
   }
   savePushSubs(keep);
-  return { sent: res };
+  return { sent: res, why: why };
 }
 // 휴대폰이 알림을 받으면 불러가는 내용: 공지 + 오늘 일정 + 지안이 준비물
 function pushMsg() {

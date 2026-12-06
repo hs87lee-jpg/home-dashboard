@@ -248,7 +248,7 @@ if (!API || !TOKEN) {
       puShow("<span class='none'>테스트 알림을 보내는 중…</span>");
       call("type=pushtest&ep=" + encodeURIComponent(SUB.endpoint), function (d) {
         var ok = d && d.sent && d.sent[0] >= 200 && d.sent[0] < 300;
-        puState(ok ? "보냈어요. 몇 초 안에 알림이 와요." : "보내지 못했어요 (" + (d && d.sent ? d.sent[0] : d && d.error) + ")");
+        puState(ok ? "보냈어요. 몇 초 안에 알림이 와요." : "보내지 못했어요 (" + (d && d.sent ? d.sent[0] + " " + ((d.why || [])[0] || "") : d && d.error) + ")");
       });
     }
   };
@@ -267,7 +267,7 @@ if (!API || !TOKEN) {
       SUB = sub;
       if (sub && Notification.permission === "granted") puShow("켜져 있어요 · 매일 아침 8시<small>" + esc(extra || "공지와 오늘 일정, 지안이 준비물을 알려 줘요") + "</small>", "<button data-a='test'>테스트 알림</button><button data-a='off'>끄기</button>");
       else puShow("꺼져 있어요<small>" + esc(extra || "켜면 매일 아침 8시에 공지·오늘 일정·준비물이 와요") + "</small>", PUB ? "<button data-a='on' class='on'>알림 켜기</button>" : "");
-    });
+    }).catch(function () { puShow("이 화면에서는 알림을 켤 수 없어요<small>홈 화면에 추가한 아이콘으로 열어 주세요</small>"); });
   }
   call("type=vapid", function (d) { if (d && d.pub) PUB = d.pub; puState(); });
   /* ---------- 가정통신문: 사진 → 읽기 → 확인·고치기 → 저장 ---------- */
