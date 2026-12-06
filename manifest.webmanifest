@@ -1,0 +1,8 @@
+{
+  "name": "우리집 공지",
+  "short_name": "공지 보내기",
+  "display": "standalone",
+  "background_color": "#EDF1F6",
+  "theme_color": "#EDF1F6",
+  "icons": [{ "src": "notice-icon.png", "sizes": "180x180", "type": "image/png" }]
+}

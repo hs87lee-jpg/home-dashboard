@@ -43,6 +43,9 @@ function doGet(e) {
     if (p.type === 'learned') return out(cb, getLearned());
     if (p.type === 'notice') return out(cb, { notices: noticeList(), away: getAway(), prep: prepList() });
     if (p.type === 'delprep') return out(cb, { prep: delPrep(p.id) });
+    if (p.type === 'vapid') return out(cb, { pub: vapidKeys().pub, n: pushSubs().length });
+    if (p.type === 'pushmsg') return out(cb, pushMsg());
+    if (p.type === 'pushtest') return out(cb, sendPush(p.ep));
     if (p.type === 'setaway') return out(cb, { notices: noticeList(), away: setAway(p) });
     if (p.type === 'addnotice') return out(cb, { notices: addNotice(p.token, p.text, p.who, +p.days || 0) });
     if (p.type === 'delnotice') return out(cb, { notices: removeNotice(p.token, p.id) });
@@ -306,6 +309,7 @@ function dayNo() { return Math.floor((Date.now() + 9 * 3600000) / 86400000); }
  * 1분마다 실행(setupLearnTrigger로 한 번 설정). 아이패드가 최근 2분 안에 버스 정보를 불렀으면 건너뜀(중복 방지).
  * 마을버스가 다니지 않는 새벽(0~5시)에는 쉼. 동의과학대 두 정류장만 확인해서 가볍게. */
 function learnTick() {
+  try { morningPush(); } catch (e) {}   // 아침 8시 알림
   var h = +Utilities.formatDate(new Date(), 'Asia/Seoul', 'H');
   if (h < 5) return;
   var cache = CacheService.getScriptCache(), last = +(cache.get('busCalled') || 0);
@@ -753,6 +757,8 @@ function doPost(e) {
   if (p.token !== TOKEN) return jsonOut({ error: 'unauthorized' });
   try {
     if (p.type === 'readletter') return jsonOut(readLetter(p.image, p.mime));
+    if (p.type === 'subscribe') return jsonOut(addPushSub(p.endpoint, p.who));
+    if (p.type === 'unsubscribe') return jsonOut(delPushSub(p.endpoint));
     if (p.type === 'saveprep') { var sv = savePrep(p.items || []); return jsonOut({ prep: sv.prep, cal: sv.cal }); }
     return jsonOut({ error: '알 수 없는 요청' });
   } catch (err) { return jsonOut({ error: String(err) }); }
@@ -836,4 +842,108 @@ function delPrep(id) {
   list = list.filter(function (x) { return x.id !== id; });
   PropertiesService.getScriptProperties().setProperty('kidprep', JSON.stringify(list));
   return prepList();
+}
+
+/* ---------------- 아침 8시 알림 (웹 푸시) ----------------
+ * 휴대폰 홈 화면에 추가한 '공지 보내기' 앱에서 알림을 켜면 구독 주소가 저장됨.
+ * 매일 8시(learnTick이 1분마다 확인)에 내용 없는 푸시를 보내면, 휴대폰이 type=pushmsg로 오늘 공지·일정·준비물을 받아 알림으로 띄움.
+ * VAPID 서명(ES256, P-256)은 Apps Script에 없어서 아래에서 직접 계산. 키는 처음 한 번 만들어 스크립트 속성에 저장. */
+var PUSH_HOUR = 8, PUSH_SUB = 'mailto:hs87lee@gmail.com';
+var EC = (function () {
+  var B = BigInt, p = B('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+      n = B('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'), Z = B(0), O = B(1), T = B(2), TH = B(3),
+      G = [B('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), B('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')];
+  function md(a, m) { a = a % m; return a < Z ? a + m : a; }
+  function inv(a, m) { var lm = O, hm = Z, lo = md(a, m), hi = m; while (lo > O) { var r = hi / lo, nm = hm - lm * r, nw = hi - lo * r; hm = lm; hi = lo; lm = nm; lo = nw; } return md(lm, m); }
+  function add(P, Q) {
+    if (!P) return Q; if (!Q) return P;
+    var l;
+    if (P[0] === Q[0]) { if (md(P[1] + Q[1], p) === Z) return null; l = md((TH * P[0] * P[0] - TH) * inv(T * P[1], p), p); }
+    else l = md((Q[1] - P[1]) * inv(Q[0] - P[0], p), p);
+    var x = md(l * l - P[0] - Q[0], p);
+    return [x, md(l * (P[0] - x) - P[1], p)];
+  }
+  function mul(k, P) { var R = null; while (k > Z) { if (k & O) R = add(R, P); P = add(P, P); k >>= O; } return R; }
+  function toBig(bytes) { var h = '0x0'; for (var i = 0; i < bytes.length; i++) h += ('0' + (bytes[i] & 255).toString(16)).slice(-2); return B(h); }
+  function toBytes(x) { var h = x.toString(16); while (h.length < 64) h = '0' + h; var o = []; for (var i = 0; i < 64; i += 2) o.push(parseInt(h.substr(i, 2), 16)); return o; }
+  function randBig() { var b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid() + Date.now()); return md(toBig(b), n - O) + O; }
+  return {
+    gen: function () { var d = randBig(), Q = mul(d, G); return { d: d.toString(16), pub: [4].concat(toBytes(Q[0]), toBytes(Q[1])) }; },
+    sign: function (hash, dHex) {
+      var d = B('0x' + dHex), e = toBig(hash);
+      while (true) {
+        var k = randBig(), R = mul(k, G), r = md(R[0], n);
+        if (r === Z) continue;
+        var s = md(inv(k, n) * (e + r * d), n);
+        if (s === Z) continue;
+        return toBytes(r).concat(toBytes(s));
+      }
+    }
+  };
+})();
+function b64u(bytes) { return Utilities.base64EncodeWebSafe(bytes.map(function (x) { return x > 127 ? x - 256 : x; })).replace(/=+$/, ''); }
+function vapidKeys() {
+  var props = PropertiesService.getScriptProperties(), raw = props.getProperty('vapid');
+  if (raw) return JSON.parse(raw);
+  var k = EC.gen(), v = { d: k.d, pub: b64u(k.pub) };
+  props.setProperty('vapid', JSON.stringify(v));
+  return v;
+}
+function vapidHeader(endpoint) {
+  var v = vapidKeys(), aud = endpoint.match(/^https:\/\/[^\/]+/)[0];
+  var enc = function (o) { return Utilities.base64EncodeWebSafe(JSON.stringify(o), Utilities.Charset.UTF_8).replace(/=+$/, ''); };
+  var input = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: PUSH_SUB });
+  var sig = EC.sign(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, input, Utilities.Charset.UTF_8), v.d);
+  return 'vapid t=' + input + '.' + b64u(sig) + ', k=' + v.pub;
+}
+function pushSubs() { var raw = PropertiesService.getScriptProperties().getProperty('pushsubs'); return raw ? JSON.parse(raw) : []; }
+function savePushSubs(l) { PropertiesService.getScriptProperties().setProperty('pushsubs', JSON.stringify(l.slice(-20))); }
+function addPushSub(endpoint, who) {
+  if (!/^https:\/\//.test(endpoint || '')) throw new Error('구독 주소가 올바르지 않아요');
+  var l = pushSubs().filter(function (s) { return s.endpoint !== endpoint; });
+  l.push({ endpoint: endpoint, who: String(who || '').slice(0, 10), at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm') });
+  savePushSubs(l);
+  return { n: l.length };
+}
+function delPushSub(endpoint) { var l = pushSubs().filter(function (s) { return s.endpoint !== endpoint; }); savePushSubs(l); return { n: l.length }; }
+// 내용 없는 푸시 보내기 (only: 이 주소에만). 없어진 구독(404·410)은 지움
+function sendPush(only) {
+  var l = pushSubs(), keep = [], res = [];
+  for (var i = 0; i < l.length; i++) {
+    if (only && l[i].endpoint !== only) { keep.push(l[i]); continue; }
+    var code = 0;
+    try {
+      code = UrlFetchApp.fetch(l[i].endpoint, { method: 'post', payload: '', contentType: 'application/octet-stream', muteHttpExceptions: true,
+        headers: { Authorization: vapidHeader(l[i].endpoint), TTL: '43200', Urgency: 'high' } }).getResponseCode();
+    } catch (e) { code = -1; }
+    res.push(code);
+    if (code !== 404 && code !== 410) keep.push(l[i]);
+  }
+  savePushSubs(keep);
+  return { sent: res };
+}
+// 휴대폰이 알림을 받으면 불러가는 내용: 공지 + 오늘 일정 + 지안이 준비물
+function pushMsg() {
+  var tz = 'Asia/Seoul', now = new Date(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), L = [];
+  var nt = noticeList();
+  L.push(nt.length ? '📢 ' + nt[0].text + (nt[0].who ? ' (' + nt[0].who + ')' : '') : '📢 오늘 공지는 없어요');
+  try {
+    var cal = famCal(), evs = cal.getEventsForDay(now), parts = [];
+    for (var i = 0; i < evs.length && parts.length < 3; i++)
+      parts.push((evs[i].isAllDayEvent() ? '' : Utilities.formatDate(evs[i].getStartTime(), tz, 'HH:mm') + ' ') + evs[i].getTitle());
+    L.push(parts.length ? '📅 ' + parts.join(', ') + (evs.length > 3 ? ' 외 ' + (evs.length - 3) + '개' : '') : '📅 오늘 가족 일정 없음');
+  } catch (e) {}
+  var pr = prepList().filter(function (x) { return x.date === today; });
+  if (pr.length) L.push('🎒 지안: ' + pr.map(function (x) { return x.title + (x.prep.length ? '(' + x.prep.join(', ') + ')' : ''); }).join(' / '));
+  var wd = ['일', '월', '화', '수', '목', '금', '토'][+Utilities.formatDate(now, tz, 'u') % 7];
+  return { title: Utilities.formatDate(now, tz, 'M월 d일') + ' ' + wd + '요일 아침 알림', body: L.join('\n') };
+}
+// learnTick에서 1분마다: 8시 정각(8:00~8:09 사이 첫 실행)에 하루 한 번
+function morningPush() {
+  var tz = 'Asia/Seoul', now = new Date(), h = +Utilities.formatDate(now, tz, 'H'), m = +Utilities.formatDate(now, tz, 'm');
+  if (h !== PUSH_HOUR || m > 9) return;
+  var props = PropertiesService.getScriptProperties(), day = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  if (props.getProperty('pushday') === day) return;
+  props.setProperty('pushday', day);
+  if (pushSubs().length) sendPush();
 }

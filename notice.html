@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="공지 보내기">
 <meta name="theme-color" content="#EDF1F6">
 <title>공지 보내기</title>
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="notice-icon.png">
 <link rel="icon" href="notice-icon.png">
 <style>
@@ -99,6 +100,11 @@
     <div id="rv"></div>
     <div class="now-h" style="margin-top:14px">아이패드에 보이는 준비물</div>
     <div id="pl"><div class="none">불러오는 중…</div></div>
+  </div>
+  <div class="card">
+    <div class="now-h">아침 8시 알림 <span style="font-size:12px">(공지 · 오늘 가족 일정 · 지안이 준비물)</span></div>
+    <div class="aw-st" id="pu"><span class="none">확인하는 중…</span></div>
+    <div class="aw-b" id="pu-b"></div>
   </div>
   <div class="card">
     <div class="now-h">아이패드 절전모드 <span style="font-size:12px">(어두운 큰 시계 화면으로 바꾸고 불러오기를 멈춰 배터리·발열을 줄여요)</span></div>
@@ -209,6 +215,61 @@ if (!API || !TOKEN) {
       else $("aw").innerHTML = "<span class='none'>바꾸지 못했어요. 다시 눌러 주세요.</span>";
     });
   };
+  /* ---------- 아침 8시 알림: 홈 화면에 추가한 앱에서만 (아이폰 iOS 16.4 이상) ---------- */
+  var PUB = "", SUB = null;
+  function b64ToU8(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var r = atob(s), u = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u; }
+  function puShow(st, btns) {
+    $("pu").innerHTML = st; $("pu-b").innerHTML = btns || "";
+    var bs = $("pu-b").getElementsByTagName("button");
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = PU_ACT[bs[i].getAttribute("data-a")];
+  }
+  var PU_ACT = {
+    on: function () {
+      puShow("<span class='none'>알림을 켜는 중…</span>");
+      Notification.requestPermission().then(function (perm) {
+        if (perm !== "granted") throw new Error("알림을 허용하지 않았어요. 설정 → 알림에서 '공지 보내기'를 켜 주세요");
+        return navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; });
+      }).then(function (reg) {
+        return caches.open("hd-cfg").then(function (c) { return c.put("cfg", new Response(JSON.stringify({ api: API, token: TOKEN }))); })
+          .then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(PUB) }); });
+      }).then(function (sub) {
+        SUB = sub;
+        return postP({ type: "subscribe", endpoint: sub.endpoint, who: $("w").value || "휴대폰" });
+      }).then(function (d) {
+        if (d && d.error) throw new Error(d.error);
+        puState();
+      }).catch(function (e) { puShow("<span style='color:var(--red)'>" + esc(e.message || e) + "</span>", "<button data-a='on'>다시 켜기</button>"); });
+    },
+    off: function () {
+      var ep = SUB.endpoint;
+      SUB.unsubscribe().then(function () { return postP({ type: "unsubscribe", endpoint: ep }); }).then(function () { SUB = null; puState(); });
+    },
+    test: function () {
+      puShow("<span class='none'>테스트 알림을 보내는 중…</span>");
+      call("type=pushtest&ep=" + encodeURIComponent(SUB.endpoint), function (d) {
+        var ok = d && d.sent && d.sent[0] >= 200 && d.sent[0] < 300;
+        puState(ok ? "보냈어요. 몇 초 안에 알림이 와요." : "보내지 못했어요 (" + (d && d.sent ? d.sent[0] : d && d.error) + ")");
+      });
+    }
+  };
+  function postP(body) {   // 공지 서버에 POST (구독 저장), Promise
+    body.token = TOKEN;
+    return fetch(API, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain;charset=utf-8" } }).then(function (r) { return r.json(); });
+  }
+  function puState(extra) {
+    var app = window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !window.Notification) {
+      puShow(app ? "이 휴대폰은 알림을 받을 수 없어요<small>아이폰은 iOS 16.4 이상이 필요해요</small>"
+                 : "홈 화면에 추가한 앱에서 켤 수 있어요<small>사파리 공유 버튼 → '홈 화면에 추가' → 그 아이콘으로 열고 여기서 '알림 켜기'</small>");
+      return;
+    }
+    navigator.serviceWorker.getRegistration().then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; }).then(function (sub) {
+      SUB = sub;
+      if (sub && Notification.permission === "granted") puShow("켜져 있어요 · 매일 아침 8시<small>" + esc(extra || "공지와 오늘 일정, 지안이 준비물을 알려 줘요") + "</small>", "<button data-a='test'>테스트 알림</button><button data-a='off'>끄기</button>");
+      else puShow("꺼져 있어요<small>" + esc(extra || "켜면 매일 아침 8시에 공지·오늘 일정·준비물이 와요") + "</small>", PUB ? "<button data-a='on' class='on'>알림 켜기</button>" : "");
+    });
+  }
+  call("type=vapid", function (d) { if (d && d.pub) PUB = d.pub; puState(); });
   /* ---------- 가정통신문: 사진 → 읽기 → 확인·고치기 → 저장 ---------- */
   var RV = [];
   function md(dt) { var p = dt.split("-"); var d = new Date(+p[0], +p[1] - 1, +p[2]); return (+p[1]) + "/" + (+p[2]) + " " + WK[d.getDay()]; }
