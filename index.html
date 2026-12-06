@@ -174,6 +174,8 @@
   .bcard .empty { font-size: 1.5vw; color: var(--mist); opacity: 1; }
   .bus-note { margin: auto; max-width: 60%; text-align: center; font-size: 1.7vw; line-height: 1.6; color: var(--mist); }
   .bus-note b { display: block; font-size: 2vw; color: var(--foam); margin-bottom: 0.6vw; }
+  .bcard.commute .chip-bus { width: 100%; padding-right: 0 !important; }
+  .chip-bus .cm em { font-style: normal; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.25vw; font-weight: 500; color: var(--mist); margin-left: 1vw; }
   .bgh .walk { font-size: 1.25vw; font-weight: 400; color: var(--mist); margin-left: 1vw; }
   .chip-bus .cm i { font-style: normal; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.15vw; font-weight: 500; color: var(--mist); margin-right: 0.3vw; }
   .bus-upd { float: right; font-size: 1.25vw; font-weight: 400; color: var(--mist); margin-top: 0.4vw; }
@@ -372,8 +374,8 @@
 var CONFIG = {
   lat: 35.17, lon: 129.06,          // 날씨 위치 (부산)
   walkMin: { "송상현광장": 5 },
-  // 평일 출근 시간에는 자주 타는 버스만 보여 줘요. 번호를 넣으면 켜져요. 예: "송상현광장": ["99", "10", "54"]
-  commute: { days: [1, 2, 3, 4, 5], from: 7, to: 9, lines: { "송상현광장": [] } },      // 집에서 정류장까지 걸어가는 시간(분): 이보다 일찍 오는 버스는 못 타므로 다음 차로 보여 줌
+  // 평일 출근 시간에는 그 방면에서 자주 타는 버스만, 다음 차까지 보여 줘요 (공휴일 제외)
+  commute: { days: [1, 2, 3, 4, 5], from: 7, to: 9, lines: { "송상현광장 · 양정역 방면": ["29", "52", "141"] } },      // 집에서 정류장까지 걸어가는 시간(분): 이보다 일찍 오는 버스는 못 타므로 다음 차로 보여 줌
 
   // Apps Script 웹앱 주소와 토큰 (캘린더·버스·뉴스 공통). 비워 두면 해당 칸에 안내만 나와요.
   // ※ 사이트가 공개 주소라서 주소와 토큰은 파일에 적지 않고, 아이패드에서 처음 열 때 주소 뒤에 붙여요.
@@ -712,7 +714,7 @@ window.onBus = function (d) {
     if (coming.length && !st.showAll) st.arrivals = coming;   // 마을버스 정류장은 시간표 안내를 위해 모두 표시
     var compact = !st.showAll;   // 노선 많은 정류장: 번호와 분만, 2열로 8대까지
     var walk = CONFIG.walkMin[nm[0]] || 0;
-    var cm2 = CONFIG.commute, cl = cm2 && cm2.lines[nm[0]], nowD = new Date();
+    var cm2 = CONFIG.commute, cl = cm2 && cm2.lines[st.name], nowD = new Date();
     var commuteOn = cl && cl.length && cm2.days.indexOf(nowD.getDay()) > -1 && nowD.getHours() >= cm2.from && nowD.getHours() < cm2.to && !isHolidayDay(nowD);
     if (commuteOn) {   // 출근 시간: 자주 타는 버스만
       var only = [];
@@ -723,16 +725,16 @@ window.onBus = function (d) {
       // 걸어가는 동안 떠나는 버스는 다음 차로 바꾸고, 다음 차도 못 타면 뺌
       var ok = [];
       for (var w2 = 0; w2 < st.arrivals.length; w2++) {
-        var b2 = st.arrivals[w2], eff = b2.min1, nx = false;
-        if (eff !== null && eff < walk) { eff = (b2.min2 !== null && b2.min2 >= walk) ? b2.min2 : null; nx = true; }
+        var b2 = st.arrivals[w2], eff = b2.min1, nx = false, after = b2.min2;
+        if (eff !== null && eff < walk) { eff = (b2.min2 !== null && b2.min2 >= walk) ? b2.min2 : null; nx = true; after = null; }
         if (eff === null) continue;
-        ok.push({ line: b2.line, min1: eff, next: nx });
+        ok.push({ line: b2.line, min1: eff, next: nx, after: after });
       }
       ok.sort(function (x, y) { return x.min1 - y.min1; });
       st.arrivals = ok;
     }
     if (s > 0) cards.push(h);
-    h = "<div class='bcard" + (compact ? " compact" : "") + "' data-stop='" + esc(nm[0]) + "' data-walk='" + walk + "'><div class='bd'>" + esc(nm[1] || "") + "</div>";
+    h = "<div class='bcard" + (compact ? " compact" : "") + (commuteOn ? " commute" : "") + "' data-stop='" + esc(nm[0]) + "' data-walk='" + walk + "'><div class='bd'>" + esc(nm[1] || "") + (commuteOn ? " · 출근 버스만" : "") + "</div>";
     if (st.error) h += "<div class='empty'>" + esc(st.error) + "</div>";
     else if (!st.arrivals.length) h += "<div class='empty'>도착 예정 버스 없음</div>";
     if (compact && !st.error && st.arrivals.length) {
@@ -742,7 +744,8 @@ window.onBus = function (d) {
         var go = walk && ca.min1 <= walk + 3;   // 지금 나가면 딱 맞는 버스
         var cm = ca.min1 === null ? "<span class='cm none'>-</span>"
                : (!walk && ca.min1 <= 1) ? "<span class='cm now'>곧</span>"
-               : "<span class='cm" + ((walk ? go : ca.min1 <= 3) ? " soon" : "") + "'>" + (ca.next ? "<i>다음</i>" : "") + ca.min1 + "<small>분</small></span>";
+               : "<span class='cm" + ((walk ? go : ca.min1 <= 3) ? " soon" : "") + "'>" + (ca.next ? "<i>다음</i>" : "") + ca.min1 + "<small>분</small>" +
+                 (commuteOn && ca.after !== null && ca.after !== undefined ? "<em>그다음 " + ca.after + "분</em>" : "") + "</span>";
         h += "<div class='chip-bus'><span class='no'>" + esc(ca.line) + "</span>" + cm + "</div>";
       }
       h += "</div></div>";
@@ -1135,7 +1138,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206123524";
+var PAGE_VERSION = "20261206125208";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
