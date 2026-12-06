@@ -207,6 +207,7 @@
   .m-cell.today .d { background: var(--foam); color: #fff; }
   .m-ev { font-size: 1.25vw; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 0.5vw; border-left: 0.3vw solid; margin-bottom: 0.15vw; }
   .m-ev.hol { border-left-color: transparent; padding-left: 0; font-weight: 600; }
+  .m-ev.obs { border-left-color: transparent; padding-left: 0; color: var(--mist); }
   .m-more { font-size: 1.05vw; color: var(--mist); padding-left: 0.8vw; }
   .c-up { -webkit-flex: 1 1 0; flex: 1 1 0; background: var(--tide); border-radius: 1.4vw; padding: 1.6vw 1.8vw; min-width: 0; overflow: hidden;
           display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
@@ -217,6 +218,10 @@
   #upcoming .day-h b { color: var(--city); margin-left: 0.5vw; }
   #upcoming .ev { font-size: 1.75vw; padding: 0.45vw 0; border-bottom: 0; }
   #upcoming .ev .t { width: 6vw; color: var(--mist); opacity: 1; font-size: 1.5vw; }
+
+  /* 공휴일·기념일 줄 */
+  .ev.hol .n, .ev.hol .t, .ev.up.hol .n i { color: #D23F3F !important; }
+  .ev.obs .n { color: var(--mist); }
 
   /* 가족 공지 (휴대폰에서 보냄) */
   .notice { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
@@ -818,7 +823,7 @@ function isHolidayDay(day) {
   var md = pad(day.getMonth() + 1) + "-" + pad(day.getDate()), full = day.getFullYear() + "-" + md;
   for (var i = 0; i < CONFIG.holidays.length; i++) if (CONFIG.holidays[i] === md || CONFIG.holidays[i] === full) return true;
   var evs = eventsOn(day);
-  for (var j = 0; j < evs.length; j++) if (evs[j].holiday) return true;
+  for (var j = 0; j < evs.length; j++) if (evs[j].holiday && evs[j].pub !== false) return true;   // 기념일(이브 등)은 빨간 날 아님
   return false;
 }
 function evRow(e, now) {
@@ -826,8 +831,9 @@ function evRow(e, now) {
   var cls = "ev";
   if (now && en <= now) cls += " past";
   else if (now && !e.allDay && s <= now && en > now) cls += " now";
-  var t = e.allDay ? "종일" : pad(s.getHours()) + ":" + pad(s.getMinutes());
-  return "<div class='" + cls + "'><span class='bar' style='background:" + (e.color || "#7fc4ff") + "'></span>" +
+  var t = e.holiday ? (e.pub !== false ? "공휴일" : "기념일") : e.allDay ? "종일" : pad(s.getHours()) + ":" + pad(s.getMinutes());
+  if (e.holiday) cls += e.pub !== false ? " hol" : " obs";
+  return "<div class='" + cls + "'><span class='bar' style='background:" + (e.holiday ? (e.pub !== false ? "#D23F3F" : "#B7C0CC") : (e.color || "#7fc4ff")) + "'></span>" +
          "<span class='t'>" + t + "</span><span class='n'>" + esc(e.title) + "</span></div>";
 }
 function listFor(day, max, now) {
@@ -864,11 +870,10 @@ function renderEvents() {
   for (var u = 1; u <= 14; u++) {
     var du = new Date(now.getFullYear(), now.getMonth(), now.getDate() + u), eu = eventsOn(du), first = true;
     for (var w = 0; w < eu.length; w++) {
-      if (eu[w].holiday) continue;
-      var su = parseLocal(eu[w].start);
-      items.push("<div class='ev up'><span class='bar' style='background:" + (eu[w].color || "#7fc4ff") + "'></span>" +
+      var su = parseLocal(eu[w].start), hl = eu[w].holiday, pb = hl && eu[w].pub !== false;
+      items.push("<div class='ev up" + (hl ? (pb ? " hol" : " obs") : "") + "'><span class='bar' style='background:" + (hl ? (pb ? "#D23F3F" : "#B7C0CC") : (eu[w].color || "#7fc4ff")) + "'></span>" +
         "<span class='d'>" + (first ? (u === 1 ? "내일" : (du.getMonth() + 1) + "/" + du.getDate() + " " + WEEK[du.getDay()]) : "") + "</span>" +
-        "<span class='n'>" + (eu[w].allDay ? "" : "<i>" + pad(su.getHours()) + ":" + pad(su.getMinutes()) + "</i>") + esc(eu[w].title) + "</span></div>");
+        "<span class='n'>" + (hl ? "<i>" + (pb ? "공휴일" : "기념일") + "</i>" : eu[w].allDay ? "" : "<i>" + pad(su.getHours()) + ":" + pad(su.getMinutes()) + "</i>") + esc(eu[w].title) + "</span></div>");
       first = false;
     }
   }
@@ -879,7 +884,7 @@ function renderEvents() {
   var parts = [], total = 0;
   for (var k = 0; k < 14; k++) {
     var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), evs = eventsOn(day), rows = [];
-    for (var i = 0; i < evs.length; i++) if (!evs[i].holiday) rows.push(evRow(evs[i], k === 0 ? now : null));
+    for (var i = 0; i < evs.length; i++) rows.push(evRow(evs[i], k === 0 ? now : null));   // 공휴일·기념일도 함께
     if (!rows.length) continue;
     var lab = (k === 0 ? "오늘" : k === 1 ? "내일" : (day.getMonth() + 1) + "/" + day.getDate() + " " + WEEK[day.getDay()]) + (k > 1 ? "<b>D-" + k + "</b>" : "");
     for (var r = 0; r < rows.length; r++) { parts.push((r === 0 ? "<div class='day-h'>" + lab + "</div>" : "") + rows[r]); total++; }
@@ -889,7 +894,7 @@ function renderEvents() {
   var uh = "", c = 0;
   for (var q = 2; q < 12 && c < 8; q++) {
     var dq = new Date(now.getFullYear(), now.getMonth(), now.getDate() + q), eq = eventsOn(dq), hq = "";
-    for (var z = 0; z < eq.length && c < 8; z++) { if (!eq[z].holiday) { hq += evRow(eq[z], null); c++; } }
+    for (var z = 0; z < eq.length && c < 8; z++) { hq += evRow(eq[z], null); c++; }
     if (hq) uh += "<div class='day-h'>" + (dq.getMonth() + 1) + "/" + dq.getDate() + " " + WEEK[dq.getDay()] + "</div>" + hq;
   }
   $("upcoming-home").innerHTML = uh || "<div class='empty'>모레부터 열흘간 일정 없음</div>";
@@ -910,7 +915,11 @@ function renderCalendar() {
     for (var c = 0; c < 7; c++) {
       var cls = ["m-cell"], inMonth = cur.getMonth() === m, evs = eventsOn(cur), hol = "", body = "", cnt = 0, extra = 0;
       for (var i = 0; i < evs.length; i++) {
-        if (evs[i].holiday) { if (!hol) hol = evs[i].title; continue; }
+        if (evs[i].holiday) {
+          if (evs[i].pub !== false) { if (!hol) hol = evs[i].title; }
+          else body += "<div class='m-ev obs'>" + esc(evs[i].title) + "</div>";   // 기념일은 회색으로
+          continue;
+        }
         if (cnt < maxEv) { body += "<div class='m-ev' style='border-left-color:" + (evs[i].color || "#7fc4ff") + "'>" + esc(evs[i].title) + "</div>"; cnt++; } else extra++;
       }
       if (!inMonth) cls.push("other");
@@ -1007,7 +1016,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206130758";
+var PAGE_VERSION = "20261206131056";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

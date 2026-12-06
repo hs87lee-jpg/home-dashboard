@@ -78,7 +78,9 @@ function getCalendar() {
                       : Utilities.formatDate(ev.getStartTime(), tz, "yyyy-MM-dd'T'HH:mm"),
         end: allDay ? Utilities.formatDate(ev.getAllDayEndDate(), stz, "yyyy-MM-dd'T'00:00")
                     : Utilities.formatDate(ev.getEndTime(), tz, "yyyy-MM-dd'T'HH:mm"),
-        allDay: ev.isAllDayEvent(), holiday: isHoliday, color: cal.getColor()
+        allDay: ev.isAllDayEvent(), holiday: isHoliday, color: cal.getColor(),
+        // 구글 '대한민국의 휴일' 캘린더 설명에 '기념일'이라고 적힌 날(크리스마스 이브 등)은 쉬는 날이 아님
+        pub: isHoliday ? !/기념일|Observance/i.test(ev.getDescription() || '') : false
       });
     }
   }
