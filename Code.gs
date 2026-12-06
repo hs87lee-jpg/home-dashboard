@@ -684,7 +684,10 @@ function briefFolder() {
 // 원고 → 음성 → 드라이브 저장 (같은 종류의 지난 파일은 휴지통으로: 늘 종류별 1개만 남음)
 function makeBriefing(kind) {
   var b = kind === 'week' ? weekBriefingText() : dayBriefingText(), props = PropertiesService.getScriptProperties();
-  var info = { kind: b.kind, title: b.title, text: b.text, updated: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm'), id: '', model: '', error: '' };
+  var info = { kind: b.kind, title: b.title, text: b.text, updated: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm'),
+               date: Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd'), id: '', model: '', error: '' };
+  // 음성 만들기가 오래 걸리거나 멈춰도 원고는 먼저 최신으로 (아이패드는 음성이 없으면 기본 음성으로 읽음)
+  props.setProperty('brief_info_' + b.kind, JSON.stringify(info));
   try {
     var audio = ttsWav(b.text);
     var old = props.getProperty('brief_id_' + b.kind);
@@ -699,14 +702,18 @@ function makeBriefing(kind) {
 }
 
 // 낮 12시·저녁 6시: 오늘 브리핑만 최신 예보로 다시 (화면 날씨와 어긋나지 않게)
-function refreshDayBriefing() { return makeBriefing('day'); }
+function refreshDayBriefing() { try { return makeBriefing('day'); } catch (e) { briefErr('day', e); } }
+function briefErr(kind, e) { PropertiesService.getScriptProperties().setProperty('brief_err', Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm') + ' ' + kind + ' ' + String(e && e.message || e).slice(0, 300)); }
 
 // 매일 아침 실행: 오늘 + 이번 주 브리핑 새로 만들기
 function makeDailyBriefings() {
   // 예전 주간 전용 파일 정리 (처음 한 번)
   var props = PropertiesService.getScriptProperties(), oldId = props.getProperty('brief_id');
   if (oldId) { try { DriveApp.getFileById(oldId).setTrashed(true); } catch (e) {} props.deleteProperty('brief_id'); props.deleteProperty('brief_info'); }
-  return { day: makeBriefing('day'), week: makeBriefing('week') };
+  var out = {};
+  try { out.day = makeBriefing('day'); } catch (e) { briefErr('day', e); }   // 하나가 실패해도 다른 하나는 만들기
+  try { out.week = makeBriefing('week'); } catch (e) { briefErr('week', e); }
+  return out;
 }
 
 // 음성 파일을 base64로 (드라이브 링크는 브라우저에서 바로 재생되지 않아서)
@@ -716,10 +723,22 @@ function getBriefAudio(kind) {
   return { kind: kind, id: id, data: Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes()) };
 }
 
+// 저장된 브리핑이 오늘 것이 아니면(예약 실행이 실패한 날) 원고만 바로 만들어 줌 → 지난 날 브리핑을 읽는 일이 없게
 function getBrief() {
-  var props = PropertiesService.getScriptProperties();
-  var d = props.getProperty('brief_info_day'), w = props.getProperty('brief_info_week');
-  return { day: d ? JSON.parse(d) : null, week: w ? JSON.parse(w) : null };
+  var props = PropertiesService.getScriptProperties(), today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd'), out = {};
+  ['day', 'week'].forEach(function (k) {
+    var raw = props.getProperty('brief_info_' + k), info = raw ? JSON.parse(raw) : null;
+    if (info && (info.date === today || (!info.date && String(info.updated).split(' ')[0] === Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d')))) { out[k] = info; return; }
+    var cache = CacheService.getScriptCache(), hit = cache.get('brief_tmp_' + k + today);
+    if (hit) { out[k] = JSON.parse(hit); return; }
+    try {
+      var b = k === 'week' ? weekBriefingText() : dayBriefingText();
+      out[k] = { kind: b.kind, title: b.title, text: b.text, updated: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm'), date: today, id: '', model: '', error: 'text only' };
+      cache.put('brief_tmp_' + k + today, JSON.stringify(out[k]), 600);
+    } catch (e) { out[k] = null; }
+  });
+  out.err = props.getProperty('brief_err') || '';
+  return out;
 }
 
 // 편집기에서 테스트용: 오늘 브리핑만 다시 만들기

@@ -1674,7 +1674,8 @@ window.onBrief = function (d) {
     if (!info || !info.text) continue;
     BR[k].info = info;
     $("brief-btn-" + k).style.display = "";
-    // 음성은 새로 만들어졌을 때만 미리 받아 둠 (누르는 순간 바로 재생되도록)
+    // 음성은 새로 만들어졌을 때만 미리 받아 둠 (누르는 순간 바로 재생되도록). 원고가 바뀌었는데 음성이 아직이면 예전 음성은 버리고 기본 음성으로 읽음
+    if (info.id !== BR[k].id) { BR[k].src = ""; BR[k].id = ""; }
     if (info.id && info.id !== BR[k].id) jsonp("briefaudio&kind=" + k, "onBriefAudio_" + k);
   }
 };
@@ -2370,7 +2371,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261207012020";
+var PAGE_VERSION = "20261207080736";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
