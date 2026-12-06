@@ -1355,6 +1355,21 @@ document.addEventListener("touchend", function (e) {
   $("nightview").addEventListener("click", peek, false);
 })();
 
+/* 화면 크기가 바뀌거나(회전) 글꼴을 늦게 받으면 칸 높이를 다시 맞춤 */
+var refitTimer = null;
+function refit() {
+  if (refitTimer) clearTimeout(refitTimer);
+  refitTimer = setTimeout(function () {
+    renderEvents();
+    if (LAST_BUS) window.onBus(JSON.parse(LAST_BUS), true);
+    if (idx > -1 && list[idx].id === "calendar") renderCalendar();
+  }, 300);
+}
+window.addEventListener("resize", refit, false);
+window.addEventListener("orientationchange", refit, false);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+setTimeout(refit, 3000);
+
 /* ---------------- 시작 ---------------- */
 tick();                setInterval(tick, 5000);
 loadWeather();         setInterval(loadWeather, 30 * 60 * 1000);
@@ -1370,7 +1385,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206140847";
+var PAGE_VERSION = "20261206141023";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
