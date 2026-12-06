@@ -241,6 +241,16 @@
   .chip-bus .nx { -webkit-flex: 0 0 4.3vw; flex: 0 0 4.3vw; padding: 0 0 0 0.35vw; font-size: 1.37vw; font-weight: 600; letter-spacing: -0.03em; text-align: left; overflow: hidden; }
   .chip-bus:nth-child(odd) { padding-right: 0.6vw; }
   .chips .chip-bus .no { min-width: 3.9vw; }
+  /* 아이패드 미니 3(1024px) 기준 고정 칸: [번호 4.5][›0.9][분 2.5+1.5][›그다음 3.9] — 번호 길이(29·1002·110-1)와 상관없이 같은 자리 */
+  .chips .chip-bus { -webkit-justify-content: flex-start; justify-content: flex-start; white-space: nowrap; }
+  .chips .chip-bus:not(.wide) { padding-right: 0 !important; }
+  .chips .chip-bus:not(.wide) .no { -webkit-flex: 0 0 4.5vw; flex: 0 0 4.5vw; width: 4.5vw; min-width: 0; padding: 0.15vw 0.1vw; letter-spacing: -0.04em; overflow: hidden; margin-right: 0.5vw; -webkit-box-sizing: border-box; box-sizing: border-box; }
+  .chips .chip-bus:not(.wide) .tm { margin-left: 0; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+  .chips .chip-bus .tm .q { width: 0.9vw; padding-right: 0; text-align: center; }
+  .chips .chip-bus .tm .v { font-size: 2.4vw; min-width: 2.5vw; width: 2.5vw; }
+  .chips .chip-bus .tm .u { width: 1.5vw; padding-left: 0.1vw; }
+  .chips .chip-bus .tm.now .v, .chips .chip-bus .tm.none .v { width: auto; min-width: 4vw; font-size: 1.56vw; text-align: right; }
+  .chip-bus .nx { -webkit-flex: 0 0 3.9vw; flex: 0 0 3.9vw; width: 3.9vw; padding: 0 0 0 0.2vw; letter-spacing: -0.04em; white-space: nowrap; }
   /* 마을버스 줄을 낮게: 세 노선이 늘 들어가게 */
   .bcard .bus { padding: 0.15vw 0; }
   .bcard .bus .tm .v { font-size: 2.5vw; }
@@ -2211,7 +2221,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206211852";
+var PAGE_VERSION = "20261206214343";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
