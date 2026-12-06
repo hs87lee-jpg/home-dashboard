@@ -12,7 +12,7 @@
 <style>
   :root { --ink: #EDF1F6; --tide: #FFFFFF; --line: rgba(27,36,51,0.10); --foam: #1B2433; --mist: #5E6A7D; --amber: #E07800; --city: #2F6FE0; --village: #1C9467; }
   html, body { margin: 0; padding: 0; height: 100%; background: #EDF1F6; background: var(--ink); color: #1B2433; color: var(--foam); overflow: hidden; }
-  body { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+  body { word-break: keep-all; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
   * { box-sizing: border-box; }
 
   /* ---------- 화면 전환 ---------- */
@@ -60,8 +60,8 @@
 
   /* ---------- 날씨 ---------- */
   .w-now { font-size: 4.6vw; font-weight: 200; line-height: 1; white-space: nowrap; }
-  .w-desc { font-size: 1.6vw; opacity: 0.8; line-height: 1.5; margin-left: 2vw; }
-  .air-mini { margin-left: auto; text-align: right; font-size: 1.6vw; line-height: 1.6; white-space: nowrap; }
+  .w-desc { font-size: 1.6vw; opacity: 0.8; line-height: 1.5; margin-left: 2vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .air-mini { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding-left: 1.4vw; margin-left: auto; text-align: right; font-size: 1.6vw; line-height: 1.6; white-space: nowrap; }
   .air-mini b { font-weight: 500; }
   .wpanel { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: space-around; justify-content: space-around; }
   .hours { margin-top: 1.4vw; }
@@ -258,7 +258,7 @@
   .notice { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
     margin: -0.6vw 0 1.6vw; padding: 1.4vw 2.2vw; border-radius: 1.4vw; background: rgba(224,120,0,0.13); color: var(--foam); }
   .notice .tag { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.7vw; font-weight: 700; color: #fff; background: var(--amber); border-radius: 0.8vw; padding: 0.3vw 0.9vw; margin-right: 1.6vw; }
-  .notice .tx { -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 2.9vw; font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .notice .tx { word-break: keep-all; -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 2.9vw; font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .notice .by { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.5vw; color: var(--mist); margin-left: 1.6vw; text-align: right; line-height: 1.5; }
   /* 공지가 있을 때 */
   #s-home.has-notice .h-mid { margin-bottom: 0; }
@@ -309,22 +309,93 @@
   #pager { position: fixed; bottom: 0.5vw; left: 0; right: 0; text-align: center; z-index: 5; }
   #pager i { display: inline-block; width: 0.7vw; height: 0.7vw; border-radius: 50%; background: #1B2433; opacity: 0.2; margin: 0 0.4vw; }
   #pager i.on { opacity: 0.7; }
-  .refresh { display: inline-block; vertical-align: middle; margin-left: 1.4vw; font-size: 1.35vw; font-weight: 600; color: var(--mist);
+  .refresh { cursor: pointer; display: inline-block; vertical-align: middle; margin-left: 1.4vw; font-size: 1.35vw; font-weight: 600; color: var(--mist);
     background: var(--tide); border-radius: 1.4vw; padding: 0.45vw 1.1vw; }
   .refresh.on { color: var(--city); }
-  #night { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000; opacity: 0; pointer-events: none; z-index: 10; -webkit-transition: opacity 3s; transition: opacity 3s; }
-  body.night #night { opacity: 0.55; }
+
+  /* ---------- 손가락으로 누르기 쉬운 크기 (보이는 모양은 그대로, 누르는 영역만 44px 이상) ---------- */
+  .hit { position: relative; }
+  .hit:after { content: ""; position: absolute; top: -1.3vw; bottom: -1.3vw; left: -0.8vw; right: -0.8vw; }
+  .go, .cbtn, .ackbtn, #nightview { cursor: pointer; }
+
+  /* ---------- 버스 칸: 넘치면 겹치지 않고 줄여서 보여 줌 ---------- */
+  .bgroup { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; overflow: hidden; }
+  .bgroup .bgh { -webkit-flex: 0 0 auto; flex: 0 0 auto; white-space: nowrap; }
+  .bgroup .bdirs { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
+
+  /* 출발 안내: 걷는 시간을 빼고 '몇 분 안에 나가면 되는지' */
+  .gobar { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    background: rgba(224,120,0,0.13); border-radius: 1vw; padding: 0.7vw 1.4vw; margin-bottom: 1.1vw; white-space: nowrap; }
+  .gobar.calm { background: var(--ink); }
+  .gobar .gk { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.35vw; font-weight: 700; color: #fff; background: var(--amber); border-radius: 0.6vw; padding: 0.2vw 0.7vw; margin-right: 1.2vw; }
+  .gobar.calm .gk { background: var(--mist); }
+  .gobar .gm { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 2vw; font-weight: 700; }
+  .gobar .gm .num { font-size: 3.1vw; line-height: 1; color: var(--amber); margin-right: 0.15vw; }
+  .gobar.calm .gm .num { color: var(--foam); }
+  .gobar .gl { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.9vw; font-weight: 700; color: #fff; background: var(--city); border-radius: 0.6vw; padding: 0.15vw 0.8vw; margin: 0 0.5vw 0 1vw; }
+  .gobar .gt { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 2vw; font-weight: 700; }
+  .gobar .gx { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; text-align: right; font-size: 1.45vw; color: var(--mist); overflow: hidden; text-overflow: ellipsis; padding-left: 1.4vw; }
+  .gobar .gx b { color: var(--foam); }
+
+  /* 연결이 끊겨 오래된 정보 */
+  .board.stale .tm .v, .board.stale .tm .u, .board.stale .tm .q, .board.stale .chip-bus .after { color: #A3ACB9 !important; }
+  .board.stale .no { opacity: 0.45; }
+  .board.stale .gobar { display: none; }
+  .bfoot .stale { color: #D23F3F; font-weight: 700; }
+
+  /* 일정 칸 머리: 달력 열기 */
+  .sec-h .go { float: right; font-size: 1.4vw; font-weight: 600; color: var(--city); background: var(--ink); border-radius: 1vw; padding: 0.25vw 0.9vw; margin-top: 0.1vw; }
+  .tmr-wx { font-size: 1.55vw; color: var(--mist); margin: 0.1vw 0 0.3vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tmr-wx b { color: var(--foam); font-weight: 600; }
+
+  /* 공지 확인 */
+  .notice .ackbtn { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 1.6vw; font-size: 1.7vw; font-weight: 700; color: #fff; background: var(--amber); border-radius: 1vw; padding: 0.9vw 1.8vw; }
+  .notice.acked { background: rgba(27,36,51,0.06); }
+  .notice.acked .tag { background: var(--mist); }
+  .notice.acked { padding: 0.9vw 2.2vw; }
+  .notice.acked .tx { font-size: 2vw; -webkit-line-clamp: 1; }   /* 확인한 공지는 한 줄로 줄여 자리를 비워 줌 */
+  .notice.acked .tag { font-size: 1.4vw; }
+  .notice .by .ok { color: #1C9467; font-weight: 700; }
+
+  /* 달력 넘기기 */
+  .c-top { -webkit-align-items: center; align-items: center; }
+  .cnav { margin-left: 2vw; white-space: nowrap; }
+  .cbtn { display: inline-block; vertical-align: middle; font-size: 1.6vw; font-weight: 700; color: var(--foam); background: var(--tide); border-radius: 1.2vw;
+          padding: 0.7vw 1.4vw; margin-left: 0.6vw; min-width: 4.6vw; text-align: center; }
+  .cbtn.off { opacity: 0.3; }
+  .cbtn.now { color: var(--city); }
+  .cbtn.home { color: var(--mist); margin-left: 2vw; }
+  .c-dday { white-space: nowrap; }
+  .c-month.other-month .m-cell.past .d { color: inherit; }
+
+  /* ---------- 밤 화면 (23시~6시): 어둡게, 시계와 다음 날만 ---------- */
+  #nightview { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 15; background: #0E131B; color: #7D8796; display: none;
+    -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; -webkit-align-items: center; align-items: center; text-align: center; }
+  body.night #nightview { display: -webkit-flex; display: flex; }
+  #nightview .nt { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 22vw; font-weight: 500; line-height: 0.9; color: #8F99A8; }
+  #nightview .nd { font-size: 2.4vw; margin-top: 1.2vw; }
+  #nightview .nx { margin-top: 4vw; font-size: 2.2vw; line-height: 1.8; max-width: 70vw; }
+  #nightview .nx .nl { font-size: 1.7vw; font-weight: 700; letter-spacing: 0.02em; }
+  #nightview .nx b { color: #C2CAD5; font-weight: 600; margin-right: 0.8vw; }
+  #nightview .nx div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #nightview .nn { color: #C98A3E; }
+  #nightview .nh { position: absolute; bottom: 2.4vw; left: 0; right: 0; font-size: 1.4vw; color: #4A5462; }
+
+  /* 탈 버스 고르기: 2개까지 */
+  .pb.full { opacity: 0.35; }
+  .pick-msg { font-size: 1.6vw; font-weight: 600; color: #D23F3F; min-height: 2.4vw; margin-top: 1vw; }
+  .mbtn { padding: 1.4vw 2.4vw; }
 </style>
 </head>
 <body>
 
 <!-- ===== 화면 1: 홈 (분할) ===== -->
 <div class="screen" id="s-home">
-  <div class="notice" id="notice" style="display:none"></div>
+  <div class="notice no-nav" id="notice" style="display:none"></div>
   <div class="h-top">
     <div class="h-clock">
       <div class="time" id="h-time">--:--</div>
-      <div class="date"><span id="h-date"></span><span class="refresh" id="refresh">↻ 새로고침</span></div>
+      <div class="date"><span id="h-date"></span><span class="refresh hit" id="refresh">↻ 새로고침</span></div>
     </div>
     <div class="h-wx">
       <div class="wx-now">
@@ -333,15 +404,17 @@
         <div class="air-mini" id="air"></div>
       </div>
       <div class="wx-split">
-        <div class="wx-today"><div class="wx-h">오늘<span class="brief-btn" id="brief-btn-day" style="display:none">▶ 오늘 브리핑</span></div><div class="hours" id="w-hours"></div></div>
-        <div class="wx-week"><div class="wx-h">앞으로 7일<span class="brief-btn" id="brief-btn-week" style="display:none">▶ 주간 브리핑</span></div><div class="hours" id="w-week-home"></div></div>
+        <div class="wx-today"><div class="wx-h">오늘<span class="brief-btn hit" id="brief-btn-day" style="display:none">▶ 오늘 브리핑</span></div><div class="hours" id="w-hours"></div></div>
+        <div class="wx-week"><div class="wx-h">앞으로 7일<span class="brief-btn hit" id="brief-btn-week" style="display:none">▶ 주간 브리핑</span></div><div class="hours" id="w-week-home"></div></div>
       </div>
     </div>
   </div>
   <div class="h-mid">
     <div class="h-sched">
-      <div class="sec-h">오늘</div>
+      <div class="sec-h"><span class="go hit no-nav" data-act="cal">달력 ›</span><span id="h-a-h">오늘</span></div>
       <div id="h-today"><div class="empty">불러오는 중…</div></div>
+      <div class="sec-h sub" id="h-mid-h" style="display:none">오늘 남은 일정</div>
+      <div id="h-mid2"></div>
       <div class="sec-h sub" id="h-tmr-h">다가오는 일정</div>
       <div id="h-tmr"></div>
     </div>
@@ -355,12 +428,13 @@
 
 <!-- ===== 화면 2: 가족 달력 ===== -->
 <div class="screen" id="s-calendar">
-  <div class="c-top">
-    <div class="c-title"><span id="cal-head"></span><span class="c-year" id="cal-year"></span></div>
+  <div class="c-top no-nav">
+    <div class="c-title"><span id="cal-head"></span><span class="c-year" id="cal-year"></span><span class="cnav"><span class="cbtn hit" id="cal-prev" data-act="calprev">‹ 전 달</span><span class="cbtn now hit" id="cal-now" data-act="calnow">이번 달</span><span class="cbtn hit" id="cal-next" data-act="calnext">다음 달 ›</span></span></div>
     <div class="c-dday" id="dd-body"></div>
+    <span class="cbtn home hit" data-act="home">메인으로</span>
   </div>
   <div class="c-body">
-    <div class="c-month"><div class="m-wk" id="cal-wk"></div><div class="m-grid" id="cal-body"></div></div>
+    <div class="c-month" id="c-month"><div class="m-wk" id="cal-wk"></div><div class="m-grid" id="cal-body"></div></div>
     <div class="c-up"><div class="c-up-h">다가오는 2주</div><div id="upcoming"></div></div>
   </div>
 </div>
@@ -373,13 +447,14 @@
 </div>
 
 <div id="pager"></div>
-<div id="night"></div>
+<div id="nightview" class="no-nav"></div>
 
 <!-- 탈 버스 고르기 (송상현광장) -->
 <div class="modal no-nav" id="pick" style="display:none">
   <div class="sheet">
-    <div class="mh"><b>탈 버스 고르기</b><span class="mh-sub">고른 버스는 송상현광장 칸 맨 위에 별표로 보여요</span><button class="mbtn" data-act="close">완료</button></div>
+    <div class="mh"><b>탈 버스 고르기</b><span class="mh-sub" id="pick-sub">2개까지 · 고른 버스는 맨 위에 이번 차와 다음 차를 함께 보여요</span><button class="mbtn" data-act="close">완료</button></div>
     <input id="pick-q" class="pick-q" type="text" inputmode="numeric" placeholder="버스 번호로 찾기" autocomplete="off">
+    <div class="pick-msg" id="pick-msg"></div>
     <div id="pick-list"></div>
     <div class="mf"><button class="mbtn ghost" data-act="clear">모두 해제</button></div>
   </div>
@@ -404,8 +479,12 @@ var CONFIG = {
   busHours: [[0, 24]],              // 하루 종일 표시
   busRefreshSec: 60,                // 정류장 4곳 × 1분마다 = 하루 약 5,800번 호출 (한도 1만 번)
 
-  // 화면 순서 (메인 화면에서 누를 때마다 다음 화면으로)
-  returnHomeSec: 60,                // 다른 화면에서 이 시간(초)이 지나면 메인으로 돌아옴
+  // 화면: 메인에 고정. 달력은 일정 칸의 '달력 ›' 버튼으로 열기
+  returnHomeSec: 90,                // 달력 화면을 안 만지고 이 시간(초)이 지나면 메인으로 돌아옴
+  maxPins: 2,                       // '탈 버스'는 2개까지
+  eveningFrom: 18,                  // 이 시각부터 일정 칸 맨 위에 '내일'
+  morning: [5, 11],                 // 이 시간대 첫 터치에 오늘 브리핑을 한 번 들려줌
+  staleMin: 3,                      // 버스 정보가 이 시간(분) 넘게 안 오면 '연결 끊김' 표시
   screens: [
     { id: "home",     sec: 60 },
     { id: "calendar", sec: 25 },
@@ -430,7 +509,7 @@ var CONFIG = {
   ],
   photoSeconds: 10,
 
-  nightStart: 23, nightEnd: 7,
+  nightStart: 23, nightEnd: 6,      // 밤 화면(어둡게, 시계와 다음 날만). 누르면 1분 동안 전체 화면
   reloadHours: 6
 };
 /* ==================================================================== */
@@ -470,7 +549,7 @@ function get(url, cb) {
 }
 
 /* ---------------- 시계 ---------------- */
-var latest = { temp: null, desc: "" };
+var latest = { temp: null, desc: "" }, WX = null;   // WX: 날짜별 날씨
 var OUT = { rain: false, dust: false, cold: false };   // 외출 준비 표시
 function outingHtml() {
   var h = (OUT.rain ? "<span class='rain'>☂ 우산</span>" : "") + (OUT.dust ? "<span class='dust'>😷 마스크</span>" : "") + (OUT.cold ? "<span class='cold'>🧣 따뜻하게</span>" : "");
@@ -484,10 +563,43 @@ function tick() {
   $("h-date").innerHTML = (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일";
   $("p-sub").innerHTML = (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일" +
     (latest.temp !== null ? "   " + latest.desc + " " + latest.temp + "°" : "");
-  var h = d.getHours();
-  var night = CONFIG.nightStart > CONFIG.nightEnd ? (h >= CONFIG.nightStart || h < CONFIG.nightEnd)
-                                                  : (h >= CONFIG.nightStart && h < CONFIG.nightEnd);
+  var night = isNight() && Date.now() > PEEK_UNTIL;
   setClass(document.body, "night", night);
+  if (night) renderNight();
+  checkStale();
+}
+var PEEK_UNTIL = 0;
+function isNight() {
+  var h = new Date().getHours();
+  return CONFIG.nightStart > CONFIG.nightEnd ? (h >= CONFIG.nightStart || h < CONFIG.nightEnd) : (h >= CONFIG.nightStart && h < CONFIG.nightEnd);
+}
+/* 밤 화면: 시계, 다음 날(자정 전엔 내일, 자정 지나면 오늘) 날씨와 일정 */
+function renderNight() {
+  var d = new Date(), late = d.getHours() >= 12, t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (late ? 1 : 0));
+  var lab = (late ? "내일 " : "오늘 ") + (t.getMonth() + 1) + "월 " + t.getDate() + "일 " + WEEK[t.getDay()] + "요일";
+  var h = "<div class='nl'>" + lab + "</div>";
+  if (WX) { var i = late ? 1 : 0; h += "<div>" + wx(WX.weather_code[i])[0] + " " + Math.round(WX.temperature_2m_min[i]) + "° / " + Math.round(WX.temperature_2m_max[i]) + "° · 비 " + (WX.precipitation_probability_max[i] || 0) + "%</div>"; }
+  var evs = eventsOn(t), n = 0;
+  for (var k = 0; k < evs.length && n < 3; k++) {
+    var e = evs[k];
+    if (e.holiday && e.pub === false) continue;
+    h += "<div><b>" + (e.holiday ? "공휴일" : e.allDay ? "종일" : e.start.slice(11, 16)) + "</b>" + esc(e.title) + "</div>"; n++;
+  }
+  if (!n && EVENTS) h += "<div>일정 없음</div>";
+  if (NOTICES.length && !NOTICES[0].ack) h += "<div class='nn'>공지 · " + esc(NOTICES[0].text) + "</div>";
+  $("nightview").innerHTML = "<div class='nt'>" + pad(d.getHours()) + ":" + pad(d.getMinutes()) + "</div>" +
+    "<div class='nd'>" + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일</div><div class='nx'>" + h + "</div>" +
+    "<div class='nh'>화면을 누르면 1분 동안 전체 화면이 보여요</div>";
+}
+/* 버스 정보가 오래되면 회색으로, 출발 안내는 숨김 */
+var BUS_AT = 0, BUS_UPD = "";
+var BUS_LEGEND = "주황: 지금 나가면 맞춰 탐 · 다음: 걸어가는 동안 떠나 다음 차";
+function checkStale() {
+  var b = $("bus-grid"), f = $("bfoot");
+  if (!BUS_AT || !b) return;
+  var age = Math.floor((Date.now() - BUS_AT) / 60000), stale = age >= CONFIG.staleMin;
+  setClass(b, "stale", stale);
+  if (f) f.innerHTML = stale ? "<span class='stale'>⚠ 연결 끊김 · " + age + "분 전(" + BUS_UPD + ") 정보예요</span>" : BUS_UPD + " 업데이트 · " + BUS_LEGEND;
 }
 
 /* ---------------- 날씨 ---------------- */
@@ -511,6 +623,7 @@ function loadWeather() {
       "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset" +
       "&timezone=Asia%2FSeoul&forecast_days=8", function (w) {
     var c = w.current, dl = w.daily, hr = w.hourly, info = wx(c.weather_code);
+    WX = dl;
     latest.temp = Math.round(c.temperature_2m); latest.desc = info[0];
 
     $("w-now").innerHTML = info[0] + " " + Math.round(c.temperature_2m) + "°";
@@ -554,6 +667,8 @@ function loadWeather() {
             "<div class='pop'>☂ " + (dl.precipitation_probability_max[n] || 0) + "%</div></div>";
     }
     if ($("w-week")) $("w-week").innerHTML = wk;
+    renderEvents();   // 저녁에 '내일' 날씨 줄
+    if (isNight()) tick();
   });
 }
 
@@ -586,6 +701,7 @@ window.onCal = function (data) {
   COUNTS = data.counts || null;
   renderEvents();
   if (idx > -1 && list[idx].id === "calendar") renderCalendar();
+  if (isNight()) tick();
 };
 function jsonp(type, cb) {
   var old = $("jsonp-" + type); if (old) old.parentNode.removeChild(old);
@@ -687,7 +803,7 @@ function timeHtml(min, o) {
   if (o.nowAt !== undefined && min <= o.nowAt) return "<span class='tm now'><span class='v'>곧 도착</span></span>";
   return "<span class='tm" + (o.hot ? " soon" : "") + "'><span class='q'>" + (o.q || "") + "</span><span class='v'>" + min + "</span><span class='u'>분</span></span>";
 }
-window.onBus = function (d) {
+window.onBus = function (d, again) {   // again: 저장된 정보로 다시 그리기 (새 정보 아님)
   if (d && d.error && d.error.indexOf("BUS_KEY") > -1) {   // 버스 인증키를 넣기 전
     showBus(true);
     $("bus-grid").innerHTML = "<div class='bus-note'><b>버스 도착 정보를 기다리는 중이에요</b>" +
@@ -695,9 +811,9 @@ window.onBus = function (d) {
     return;
   }
   showBus(true);
-  if (d && d.stops) LAST_BUS = JSON.stringify(d);   // 고르기 창과 다시 그리기용 원본
+  if (d && d.stops) { LAST_BUS = JSON.stringify(d); if (!again) { BUS_AT = Date.now(); BUS_UPD = d.updated; } }   // 고르기 창과 다시 그리기용 원본
   if (!d || d.error) { $("bus-grid").innerHTML = "<div class='bcard'><div class='empty'>" + esc(d && d.error ? d.error : "버스 정보 오류") + "</div></div>"; return; }
-  var h = "", stops = [], cards = [];
+  var h = "", stops = [], cards = [], GO = [];
   // 노선이 많은 정류장(송상현광장)을 위, 마을버스 정류장(동의과학대)을 아래로
   for (var o = 0; o < d.stops.length; o++) if (!d.stops[o].showAll) stops.push(d.stops[o]);
   for (var o2 = 0; o2 < d.stops.length; o2++) if (d.stops[o2].showAll) stops.push(d.stops[o2]);
@@ -711,6 +827,15 @@ window.onBus = function (d) {
     var walk = CONFIG.walkMin[nm[0]] || 0;
     var cm2 = CONFIG.commute, cl = cm2 && cm2.lines[st.name], nowD = new Date();
     var commuteOn = cl && cl.length && cm2.days.indexOf(nowD.getDay()) > -1 && nowD.getHours() >= cm2.from && nowD.getHours() < cm2.to && !isHolidayDay(nowD);
+    // 출발 안내 후보: 출근 시간엔 출근 버스, 그 밖엔 골라 둔 버스. 걸어가는 시간을 빼서 '몇 분 안에 나가면 되는지'
+    var goSet = commuteOn ? cl : (compact ? (PINS[st.name] || []) : []);
+    for (var g1 = 0; g1 < st.arrivals.length; g1++) {
+      var ga = st.arrivals[g1];
+      if (goSet.indexOf(ga.line) < 0) continue;
+      var ms = [ga.min1, ga.min2];
+      for (var g2 = 0; g2 < 2; g2++) if (ms[g2] !== null && ms[g2] !== undefined && ms[g2] >= walk) GO.push({ line: ga.line, leave: ms[g2] - walk, dir: nm[1] || "", commute: !!commuteOn });
+    }
+    if (commuteOn) GO.commute = true;
     if (commuteOn) {   // 출근 시간: 자주 타는 버스만
       var only = [];
       for (var c3 = 0; c3 < st.arrivals.length; c3++) if (cl.indexOf(st.arrivals[c3].line) > -1) only.push(st.arrivals[c3]);
@@ -753,6 +878,9 @@ window.onBus = function (d) {
       h += "</div></div>";
       continue;
     }
+    // 마을버스: 곧 오는 차부터 (칸이 모자라 줄일 때 먼 차가 빠지도록)
+    for (var v1 = 0; v1 < st.arrivals.length; v1++) { var av = st.arrivals[v1], tv = av.min1 === null ? ttText(st.name, av.line) : null; av._k = av.min1 !== null ? av.min1 : (tv && tv.min !== null ? tv.min : 999); }
+    st.arrivals.sort(function (x, y) { return x._k - y._k; });
     for (var i = 0; i < st.arrivals.length && i < 3; i++) {
       var a = st.arrivals[i], ma = /마을/.test(a.type || "") || /[가-힣]/.test(a.line);  // '부산진구11' 같은 마을버스
       // 안내판 한 줄: [노선] 정거장·다음 차 ........ 큰 분
@@ -773,13 +901,67 @@ window.onBus = function (d) {
     var name = (cards[c2].match(/data-stop='([^']*)'/) || [])[1] || "";
     var wk2 = +((cards[c2].match(/data-walk='(\d+)'/) || [])[1] || 0);
     out += "<div class='bgroup'><div class='bgh'><span class='nm'>" + name + "</span>" + (wk2 ? "<span class='walk'>걸어서 " + wk2 + "분</span>" : "") +
-           (name === "송상현광장" ? "<span class='pickbtn no-nav' data-act='open'>" + (pinCount() ? "★ 탈 버스 " + pinCount() : "★ 탈 버스 고르기") + "</span>" : "") + (g === 0 ? outingHtml() : "") + "</div>" +
+           (name === "송상현광장" ? "<span class='pickbtn hit no-nav' data-act='open'>" + (pinCount() ? "★ 탈 버스 " + pinCount() : "★ 탈 버스 고르기") + "</span>" : "") + (g === 0 ? outingHtml() : "") + "</div>" +
            "<div class='bdirs'>" + cards[c2] + (cards[c2 + 1] || "") + "</div></div>";
     g++;
   }
-  out += "<div class='bfoot'>" + d.updated + " 업데이트 · 주황: 지금 나가면 맞춰 탐 · 다음: 걸어가는 동안 떠나 다음 차</div>";
-  $("bus-grid").innerHTML = out;
+  out += "<div class='bfoot' id='bfoot'>" + d.updated + " 업데이트 · " + BUS_LEGEND + "</div>";
+  $("bus-grid").innerHTML = goHtml(GO) + out;
+  fitBoard();
+  checkStale();
 };
+function goHtml(GO) {
+  if (GO.commute) { var only = []; for (var i = 0; i < GO.length; i++) if (GO[i].commute) only.push(GO[i]); only.commute = true; GO = only; }
+  if (!GO.length) return GO.commute ? "<div class='gobar calm'><span class='gk'>출근</span><span class='gm'>지금은 맞춰 탈 출근 버스 정보가 없어요</span></div>" : "";
+  GO.sort(function (a, b) { return a.leave - b.leave; });
+  var dirs = {}, nd = 0;
+  for (var k = 0; k < GO.length; k++) if (!dirs[GO[k].dir]) { dirs[GO[k].dir] = 1; nd++; }
+  var a = GO[0], b2 = GO[1];
+  var when = a.leave === 0 ? "지금 바로 나가면" : "<span class='num'>" + a.leave + "</span>분 안에 나가면";
+  return "<div class='gobar" + (a.leave <= 2 ? "" : " calm") + "'><span class='gk'>" + (GO.commute ? "출근" : "★ 탈 버스") + "</span>" +
+    "<span class='gm'>" + when + "</span><span class='gl'>" + esc(a.line) + "</span><span class='gt'>" + (nd > 1 ? esc(a.dir) : "탈 수 있어요") + "</span>" +
+    (b2 ? "<span class='gx'>그다음 <b>" + esc(b2.line) + "번</b>은 " + (b2.leave === 0 ? "바로" : b2.leave + "분 안에") + "</span>" : "") + "</div>";
+}
+/* 묶음 안에서 줄마다 아래 끝 위치(묶음 위쪽 기준). need(k): k줄까지 보이려면 필요한 높이 */
+function lineBottoms(g) {
+  var top = g.getBoundingClientRect().top, cs = g.getElementsByClassName("bcard"), per = [], n = 0;
+  for (var c = 0; c < cs.length; c++) {
+    var rows = cs[c].querySelectorAll(".chip-bus, .bus, .empty"), b = [];
+    for (var r = 0; r < rows.length; r++) { var y = Math.ceil(rows[r].getBoundingClientRect().bottom - top); if (!b.length || y > b[b.length - 1] + 2) b.push(y); }
+    if (!b.length && cs[c].lastElementChild) b.push(Math.ceil(cs[c].lastElementChild.getBoundingClientRect().bottom - top));
+    per.push(b); n = Math.max(n, b.length);
+  }
+  return { n: Math.max(1, n), need: function (k) { var m = 0; for (var c = 0; c < per.length; c++) if (per[c].length) m = Math.max(m, per[c][Math.min(k, per[c].length) - 1]); return m + 2; } };
+}
+/* 칸보다 내용이 많으면 겹치지 않게 아래쪽 버스부터 줄임 */
+function fitBoard() {
+  // 1) 두 정류장 묶음에 높이를 나눔: 보이는 줄 수가 가장 많아지게 (줄이 잘리지 않게)
+  var gs = $("bus-grid").getElementsByClassName("bgroup"), tot = 0, L = [], i;
+  for (i = 0; i < gs.length; i++) { gs[i].style.webkitFlex = gs[i].style.flex = ""; tot += gs[i].offsetHeight; }
+  for (i = 0; i < gs.length; i++) L.push(lineBottoms(gs[i]));
+  if (gs.length === 2) {
+    var best = null;
+    for (var ka = 1; ka <= L[0].n; ka++) for (var kb = 1; kb <= L[1].n; kb++) {
+      var ha = L[0].need(ka), hb = L[1].need(kb);
+      if (ha + hb > tot) continue;
+      var sc = (ka + kb) * 100 + Math.min(ka, kb);
+      if (!best || sc > best.sc) best = { sc: sc, ha: ha, hb: hb };
+    }
+    var h0 = best ? best.ha + Math.floor((tot - best.ha - best.hb) / 2) : Math.floor(tot / 2);
+    gs[0].style.webkitFlex = gs[0].style.flex = "0 0 " + h0 + "px";
+    gs[1].style.webkitFlex = gs[1].style.flex = "0 0 " + (tot - h0) + "px";
+  }
+  // 2) 그래도 넘치면 아래쪽 버스부터 줄임
+  var cards = $("bus-grid").getElementsByClassName("bcard");
+  for (var i = 0; i < cards.length; i++) {
+    var c = cards[i], guard = 20;
+    while (c.scrollHeight > c.clientHeight + 1 && guard--) {
+      var rows = c.querySelectorAll(".chip-bus, .bus");
+      if (rows.length <= 1) break;
+      rows[rows.length - 1].parentNode.removeChild(rows[rows.length - 1]);
+    }
+  }
+}
 
 /* ---------------- 날씨 음성 브리핑 (오늘 / 이번 주) ---------------- */
 var BR = { day: { info: null, src: "", id: "", label: "▶ 오늘 브리핑" }, week: { info: null, src: "", id: "", label: "▶ 주간 브리핑" } };
@@ -838,11 +1020,16 @@ function playBrief(k) {
 /* ---------------- 탈 버스 고르기 (송상현광장) ---------------- */
 var LAST_BUS = "", PINS = {};
 try { PINS = JSON.parse(localStorage.getItem("pins") || "{}"); } catch (e) { PINS = {}; }
+(function () {   // 예전에 3개 이상 골라 뒀으면 앞의 2개만 남김
+  var left = CONFIG.maxPins;
+  for (var k in PINS) { PINS[k] = PINS[k].slice(0, Math.max(0, left)); left -= PINS[k].length; if (!PINS[k].length) delete PINS[k]; }
+})();
 function pinCount() { var n = 0; for (var k in PINS) n += PINS[k].length; return n; }
-function savePins() { try { localStorage.setItem("pins", JSON.stringify(PINS)); } catch (e) {} if (LAST_BUS) window.onBus(JSON.parse(LAST_BUS)); }
+function savePins() { try { localStorage.setItem("pins", JSON.stringify(PINS)); } catch (e) {} if (LAST_BUS) window.onBus(JSON.parse(LAST_BUS), true); }
 function inNoNav(el) { while (el && el !== document) { if (el.className && String(el.className).indexOf("no-nav") > -1) return true; el = el.parentNode; } return false; }
 function renderPick() {
-  var q = $("pick-q").value.replace(/\s/g, ""), h = "", any = false;
+  var q = $("pick-q").value.replace(/\s/g, ""), h = "", any = false, full = pinCount() >= CONFIG.maxPins;
+  $("pick-sub").innerHTML = "최대 " + CONFIG.maxPins + "개 · 지금 " + pinCount() + "개 골랐어요";
   var d = LAST_BUS ? JSON.parse(LAST_BUS) : null;
   if (d && d.stops) for (var s = 0; s < d.stops.length; s++) {
     var st = d.stops[s], nm = String(st.name).split(" · ");
@@ -853,7 +1040,7 @@ function renderPick() {
       var a = arr[i];
       if (seen[a.line] || a.min1 === null || (q && String(a.line).indexOf(q) < 0)) continue;   // 지금 오고 있는 버스만
       seen[a.line] = 1; any = true;
-      btns += "<button class='pb" + (pins.indexOf(a.line) > -1 ? " on" : "") + "' data-act='toggle' data-stop='" + esc(st.name) + "' data-line='" + esc(a.line) + "'>" +
+      btns += "<button class='pb" + (pins.indexOf(a.line) > -1 ? " on" : full ? " full" : "") + "' data-act='toggle' data-stop='" + esc(st.name) + "' data-line='" + esc(a.line) + "'>" +
               esc(a.line) + "<small>" + a.min1 + "분 뒤</small></button>";
     }
     // 골라 둔 버스가 지금 안 오고 있어도 해제할 수 있게
@@ -863,7 +1050,8 @@ function renderPick() {
   }
   $("pick-list").innerHTML = h || "<div class='pick-empty'>버스 정보를 불러오는 중이에요</div>";
 }
-function openPick() { $("pick-q").value = ""; renderPick(); $("pick").style.display = ""; }
+function pickMsg(t) { $("pick-msg").innerHTML = t || ""; }
+function openPick() { $("pick-q").value = ""; pickMsg(""); renderPick(); $("pick").style.display = ""; }
 function closePick() { $("pick").style.display = "none"; try { $("pick-q").blur(); } catch (e) {} }
 $("pick-q").oninput = renderPick;
 document.addEventListener("click", function (e) {
@@ -873,9 +1061,19 @@ document.addEventListener("click", function (e) {
   var act = el.getAttribute("data-act");
   if (act === "open") openPick();
   else if (act === "close") closePick();
-  else if (act === "clear") { PINS = {}; savePins(); renderPick(); }
+  else if (act === "clear") { PINS = {}; pickMsg(""); savePins(); renderPick(); }
+  else if (act === "cal") show(1);
+  else if (act === "home") show(0);
+  else if (act === "calprev" || act === "calnext" || act === "calnow") {
+    var nx = act === "calnow" ? 0 : CAL_OFF + (act === "calnext" ? 1 : -1);
+    if (nx >= CAL_MIN && nx <= CAL_MAX) { CAL_OFF = nx; renderCalendar(); }
+    resetRotate();
+  }
+  else if (act === "ack") ackNotice(el.getAttribute("data-id"));
   else if (act === "toggle") {
     var stop = el.getAttribute("data-stop"), line = el.getAttribute("data-line"), list = PINS[stop] || [], at = list.indexOf(line);
+    if (at < 0 && pinCount() >= CONFIG.maxPins) { pickMsg("탈 버스는 " + CONFIG.maxPins + "개까지 고를 수 있어요. 고른 버스를 하나 해제한 뒤 골라 주세요."); return; }
+    pickMsg("");
     if (at > -1) list.splice(at, 1); else list.push(line);
     if (list.length) PINS[stop] = list; else delete PINS[stop];
     savePins(); renderPick();
@@ -900,18 +1098,29 @@ window.onNotice = function (d) {
   var had = NOTICES.length > 0;
   NOTICES = d.notices;
   showNotice();
-  if (had !== (NOTICES.length > 0)) renderEvents();   // 공지가 생기거나 사라지면 일정 칸 높이를 다시 맞춤
+  if (isNight()) tick();
+  if (had !== (NOTICES.length > 0)) { renderEvents(); if (LAST_BUS) window.onBus(JSON.parse(LAST_BUS), true); }   // 공지가 생기거나 사라지면 칸 높이를 다시 맞춤
 };
 function showNotice() {
   var el = $("notice");
   setClass($("s-home"), "has-notice", NOTICES.length > 0);
   if (!NOTICES.length) { el.style.display = "none"; return; }
   var n = NOTICES[0];   // 공지는 1건만 (가장 최근)
-  el.innerHTML = "<span class='tag'>공지</span><span class='tx'>" + esc(n.text) + "</span>" +
-                 "<span class='by'>" + (n.who ? esc(n.who) + "<br>" : "") + esc(n.at) + "</span>";
+  var was = hasClass(el, "acked");
+  setClass(el, "acked", !!n.ack);
+  if (was !== !!n.ack && LAST_BUS) setTimeout(function () { renderEvents(); window.onBus(JSON.parse(LAST_BUS), true); }, 0);   // 공지 높이가 바뀌면 칸을 다시 맞춤
+  el.innerHTML = "<span class='tag'>" + (n.ack ? "확인함" : "공지") + "</span><span class='tx'>" + esc(n.text) + "</span>" +
+                 "<span class='by'>" + (n.who ? esc(n.who) + " · " : "") + esc(n.at) + (n.ack ? "<br><span class='ok'>✓ " + esc(n.ack) + " 확인</span>" : "") + "</span>" +
+                 (n.ack ? "" : "<span class='ackbtn hit' data-act='ack' data-id='" + esc(n.id) + "'>확인</span>");
   el.style.display = "";
 }
 
+// 아이패드에서 '확인': 보낸 사람 휴대폰에 확인 시각이 보임
+function ackNotice(id) {
+  for (var i = 0; i < NOTICES.length; i++) if (NOTICES[i].id === id) { var d = new Date(); NOTICES[i].ack = pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  showNotice();
+  if (CONFIG.calUrl && id) jsonp("acknotice&id=" + encodeURIComponent(id), "onNotice");
+}
 function eventsOn(day) { // 해당 날짜에 걸친 일정 (공휴일 제외)
   var out = [], d0 = new Date(day.getFullYear(), day.getMonth(), day.getDate()), d1 = new Date(d0.getTime() + 86400000);
   if (!EVENTS) return out;
@@ -966,10 +1175,22 @@ function renderEvents() {
   if (msg) { $("h-today").innerHTML = "<div class='empty'>" + msg + "</div>"; $("h-tmr").innerHTML = ""; $("upcoming").innerHTML = $("upcoming-home").innerHTML = "<div class='empty'>" + msg + "</div>"; return; }
   if (!EVENTS) return;
   var now = new Date(), tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  $("h-today").innerHTML = listFor(now, 4, now) || "<div class='empty'>오늘 일정 없음</div>";
-  // 다가오는 일정: 내일부터 2주. 한 줄에 [날짜] 시간 제목, 칸에 들어가는 만큼만 보이고 나머지는 개수로
+  var eve = now.getHours() >= CONFIG.eveningFrom;   // 저녁: 맨 위에 내일 (날씨와 일정), 그 아래 오늘 남은 일정
+  if (eve) {
+    $("h-a-h").innerHTML = "내일 " + WEEK[tmr.getDay()] + "요일";
+    var tw = WX ? "<div class='tmr-wx'>" + wx(WX.weather_code[1])[0] + " <b>" + Math.round(WX.temperature_2m_min[1]) + "° / " + Math.round(WX.temperature_2m_max[1]) + "°</b> · 비 " + (WX.precipitation_probability_max[1] || 0) + "%</div>" : "";
+    $("h-today").innerHTML = tw + (listFor(tmr, 3, null) || "<div class='empty'>내일 일정 없음</div>");
+    var left = eventsOn(now), lh = "", ln = 0;
+    for (var li = 0; li < left.length && ln < 2; li++) if (parseLocal(left[li].end) > now && !left[li].holiday) { lh += evRow(left[li], now); ln++; }
+    $("h-mid2").innerHTML = lh; $("h-mid-h").style.display = lh ? "" : "none";
+  } else {
+    $("h-a-h").innerHTML = "오늘";
+    $("h-today").innerHTML = listFor(now, 4, now) || "<div class='empty'>오늘 일정 없음</div>";
+    $("h-mid2").innerHTML = ""; $("h-mid-h").style.display = "none";
+  }
+  // 다가오는 일정: 내일(저녁엔 모레)부터 2주. 한 줄에 [날짜] 시간 제목, 칸에 들어가는 만큼만 보이고 나머지는 개수로
   var items = [];
-  for (var u = 1; u <= 14; u++) {
+  for (var u = eve ? 2 : 1; u <= 14; u++) {
     var du = new Date(now.getFullYear(), now.getMonth(), now.getDate() + u), eu = eventsOn(du), first = true;
     for (var w = 0; w < eu.length; w++) {
       var su = parseLocal(eu[w].start), hl = eu[w].holiday, pb = hl && eu[w].pub !== false;
@@ -1003,15 +1224,19 @@ function renderEvents() {
 }
 
 /* ---------------- 달력 (칸마다 일정 제목) ---------------- */
+var CAL_OFF = 0, CAL_MIN = -1, CAL_MAX = 2;   // 지난달 ~ 두 달 뒤 (일정을 받아 오는 범위)
 function renderCalendar() {
-  var t = new Date(), y = t.getFullYear(), m = t.getMonth(), today0 = new Date(y, m, t.getDate());
+  var t = new Date(), base = new Date(t.getFullYear(), t.getMonth() + CAL_OFF, 1), y = base.getFullYear(), m = base.getMonth(), today0 = new Date(t.getFullYear(), t.getMonth(), t.getDate());
   $("cal-head").innerHTML = (m + 1) + "<small>월</small>";
   $("cal-year").innerHTML = y + "년";
+  setClass($("cal-prev"), "off", CAL_OFF <= CAL_MIN);
+  setClass($("cal-next"), "off", CAL_OFF >= CAL_MAX);
+  setClass($("cal-now"), "off", !CAL_OFF);
   var wk = "";
   for (var w = 0; w < 7; w++) wk += "<div class='" + (w === 0 ? "sun" : w === 6 ? "sat" : "") + "'>" + WEEK[w] + "</div>";
   $("cal-wk").innerHTML = wk;
   var first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), rowsN = Math.ceil((first + days) / 7);
-  var cur = new Date(y, m, 1 - first), html = "", maxEv = rowsN > 5 ? 2 : 3;
+  var cur = new Date(y, m, 1 - first), html = "", maxEv = 9;   // 칸에 들어가는 만큼만 남기고 '+N' (fitCells)
   for (var r = 0; r < rowsN; r++) {
     html += "<div class='m-row'>";
     for (var c = 0; c < 7; c++) {
@@ -1034,6 +1259,21 @@ function renderCalendar() {
     html += "</div>";
   }
   $("cal-body").innerHTML = html;
+  fitCells();
+}
+function fitCells() {
+  var cells = $("cal-body").getElementsByClassName("m-cell");
+  for (var i = 0; i < cells.length; i++) {
+    var c = cells[i], cut = 0, mm = c.getElementsByClassName("m-more")[0], base = mm ? +mm.innerHTML.replace("+", "") : 0, guard = 12;
+    while (c.scrollHeight > c.clientHeight + 1 && guard--) {
+      var evs = c.getElementsByClassName("m-ev"), last = null;
+      for (var j = evs.length - 1; j >= 0; j--) if (!hasClass(evs[j], "hol")) { last = evs[j]; break; }
+      if (!last) break;
+      last.parentNode.removeChild(last); cut++;
+      if (!mm) { mm = document.createElement("div"); mm.className = "m-more"; c.appendChild(mm); }
+      mm.innerHTML = "+" + (base + cut);
+    }
+  }
 }
 
 /* ---------------- D-day ---------------- */
@@ -1073,6 +1313,7 @@ for (var s = 0; s < CONFIG.screens.length; s++) {
 var idx = -1, rotateTimer = null;
 function show(i) {
   idx = (i + list.length) % list.length;
+  if (idx === 0) CAL_OFF = 0;   // 메인으로 오면 달력은 이번 달로
   var id = list[idx].id;
   for (var k = 0; k < CONFIG.screens.length; k++) {
     var el = $("s-" + CONFIG.screens[k].id);
@@ -1089,19 +1330,30 @@ function show(i) {
 
   resetRotate();
 }
-/* 메인 화면은 고정. 화면을 누르면 다음 화면으로, 다른 화면은 잠시 뒤 메인으로 돌아옴 */
+/* 메인 화면에 고정. 달력은 버튼으로만 열고, 안 만지면 잠시 뒤 메인으로 돌아옴 */
 function resetRotate() {
   if (rotateTimer) clearTimeout(rotateTimer);
   if (idx !== 0) rotateTimer = setTimeout(function () { show(0); }, CONFIG.returnHomeSec * 1000);
 }
 
-var tx = null;
-document.addEventListener("touchstart", function (e) { tx = inNoNav(e.target) ? null : e.touches[0].clientX; }, false);
+document.addEventListener("touchstart", function () { if (idx !== 0) resetRotate(); }, false);
+// 아침 첫 터치: 오늘 브리핑을 하루 한 번 들려줌 (아이패드는 터치 없이 소리를 못 틀어서)
+function maybeAutoBrief() {
+  var d = new Date(), h = d.getHours();
+  if (h < CONFIG.morning[0] || h >= CONFIG.morning[1] || !BR.day.info || briefOn) return;
+  try { if (localStorage.getItem("autobrief") === ymd(d)) return; localStorage.setItem("autobrief", ymd(d)); } catch (e) { return; }
+  playBrief("day");
+}
 document.addEventListener("touchend", function (e) {
-  if (tx === null) return;
-  var dx = e.changedTouches[0].clientX - tx; tx = null;
-  if (dx > 40) show(idx - 1); else show(idx + 1);
+  if (hasClass(document.body, "night") || inNoNav(e.target)) return;
+  maybeAutoBrief();
 }, false);
+// 밤 화면을 누르면 1분 동안 전체 화면
+(function () {
+  function peek(e) { if (e) { e.preventDefault(); e.stopPropagation(); } PEEK_UNTIL = Date.now() + 60000; tick(); }
+  $("nightview").addEventListener("touchend", peek, false);
+  $("nightview").addEventListener("click", peek, false);
+})();
 
 /* ---------------- 시작 ---------------- */
 tick();                setInterval(tick, 5000);
@@ -1118,7 +1370,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206133745";
+var PAGE_VERSION = "20261206140847";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

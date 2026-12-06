@@ -35,6 +35,12 @@
   .now small { display: block; font-size: 13px; font-weight: 400; color: var(--mist); margin-top: 2px; }
   .now button { border: 0; background: var(--ink); color: var(--red); border-radius: 10px; padding: 9px 14px; font: 600 15px/1 inherit; }
   .none { color: var(--mist); font-size: 15px; }
+  .quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  .quick button { border: 0; border-radius: 999px; padding: 10px 14px; min-height: 44px; background: var(--ink); color: var(--foam); font: 600 15px/1 inherit; }
+  .quick button:active { background: #dfe5ee; }
+  .ack { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--mist); }
+  .ack.ok { color: #1C9467; }
+  .now button { min-height: 44px; }
   .setup { text-align: center; color: var(--mist); padding: 40px 10px; }
 </style>
 </head>
@@ -44,6 +50,9 @@
 
 <div id="app">
   <div class="card">
+    <div class="quick" id="quick">
+      <button>늦어요</button><button>저녁 먹고 와요</button><button>택배 왔어요</button><button>곧 도착해요</button><button>장 보고 올게요</button><button>오늘 외식해요</button>
+    </div>
     <textarea id="t" maxlength="60" placeholder="예: 오늘 저녁은 외식해요"></textarea>
     <div class="lab"><span>보내는 사람</span><span id="c">0/60</span></div>
     <input id="w" maxlength="10" placeholder="예: 엄마">
@@ -84,7 +93,8 @@ function show(list) {
   if (!list || !list.length) { $("l").innerHTML = "<div class='none'>없어요</div>"; return; }
   var n = list[0];
   $("l").innerHTML = "<div class='now'><div class='tx'>" + esc(n.text) + "<small>" + (n.who ? esc(n.who) + " · " : "") + esc(n.at) +
-                     (n.until ? "" : " · 계속") + "</small></div><button id='del'>내리기</button></div>";
+                     (n.until ? "" : " · 계속") + "</small>" +
+                     (n.ack ? "<span class='ack ok'>✓ 아이패드에서 확인 " + esc(n.ack) + "</span>" : "<span class='ack'>아직 확인 전</span>") + "</div><button id='del'>내리기</button></div>";
   $("del").onclick = function () {
     $("del").disabled = true;
     call("type=delnotice&id=" + encodeURIComponent(n.id), function (d) { show(d.notices); });
@@ -113,7 +123,12 @@ if (!API || !TOKEN) {
       show(d.notices);
     });
   };
-  call("type=notice", function (d) { show(d && d.notices); });
+  // 빠른 문구: 누르면 내용 칸에 채움 (보내기는 직접)
+  var qb = $("quick").getElementsByTagName("button");
+  for (var k = 0; k < qb.length; k++) qb[k].onclick = function () { $("t").value = this.textContent; $("c").textContent = this.textContent.length + "/60"; };
+  function refresh() { call("type=notice", function (d) { if (d && !d.error) show(d.notices); }); }
+  refresh();
+  setInterval(refresh, 30000);   // 아이패드에서 '확인'을 누르면 여기서도 보이게
 }
 </script>
 </body>

@@ -1,6 +1,6 @@
 /**
  * 아이패드 홈 대시보드용 중계 스크립트 (캘린더 · 버스 · 날씨 브리핑 · 가족 공지)
- * 대시보드가 ?type=cal | bus | brief | notice 등으로 요청하면 결과를 돌려줍니다.
+ * 대시보드가 ?type=cal | bus | brief | notice | acknotice 등으로 요청하면 결과를 돌려줍니다.
  */
 
 /* ===================== 설정 ===================== */
@@ -44,6 +44,7 @@ function doGet(e) {
     if (p.type === 'notice') return out(cb, getNotices());
     if (p.type === 'addnotice') return out(cb, { notices: addNotice(p.token, p.text, p.who, +p.days || 0) });
     if (p.type === 'delnotice') return out(cb, { notices: removeNotice(p.token, p.id) });
+    if (p.type === 'acknotice') return out(cb, { notices: ackNotice(p.id) });
     return out(cb, getCalendar());
   } catch (err) {
     return out(cb, { error: String(err) });
@@ -58,8 +59,9 @@ function out(cb, data) {
 /* ---------------- 캘린더 ---------------- */
 function getCalendar() {
   var tz = 'Asia/Seoul', now = new Date();
-  var start = new Date(now.getFullYear(), now.getMonth(), 1);
-  var monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  // 달력에서 지난달~두 달 뒤까지 넘겨 볼 수 있게
+  var start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  var monthEnd = new Date(now.getFullYear(), now.getMonth() + 3, 1);
   var ahead = new Date(now.getTime() + DAYS_AHEAD * 86400000);
   var end = monthEnd > ahead ? monthEnd : ahead;
   var events = [], cals = CalendarApp.getAllCalendars();
@@ -402,6 +404,13 @@ function addNotice(token, text, who, days) {
 function removeNotice(token, id) {
   if (token !== TOKEN) throw new Error('권한이 없어요');
   saveNotices(noticeList().filter(function (n) { return n.id !== id; }));
+  return noticeList();
+}
+// 아이패드에서 '확인'을 누르면 확인한 시각을 남김 (보낸 사람 휴대폰에 표시)
+function ackNotice(id) {
+  var list = noticeList();
+  for (var i = 0; i < list.length; i++) if (list[i].id === id && !list[i].ack) list[i].ack = Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm');
+  saveNotices(list);
   return noticeList();
 }
 function listNotices(token) { if (token !== TOKEN) throw new Error('권한이 없어요'); return noticeList(); }
