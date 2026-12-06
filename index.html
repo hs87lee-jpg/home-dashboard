@@ -427,7 +427,9 @@
   .metro .mq { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.56vw; color: var(--mist); margin-right: 0.6vw; }
   .metro .marr { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 3vw; font-weight: 700; color: var(--amber); line-height: 1; margin-right: 1vw; font-variant-numeric: tabular-nums; }
   .metro .mx { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; font-size: 1.37vw; color: var(--mist); overflow: hidden; text-overflow: ellipsis; }
-  .metro .mpick { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: auto; padding-left: 0.8vw; font-size: 1.56vw; font-weight: 600; color: var(--city); cursor: pointer; }
+  .metro .mpick { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 1vw; font-size: 1.56vw; font-weight: 700; color: #fff; background: var(--city); border-radius: 0.9vw; padding: 0.75vw 1.3vw; cursor: pointer; }
+  .stn { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: inline-block; width: 3.6vw; height: 3.6vw; border-radius: 50%; padding: 0.42vw; margin-right: 0.8vw; }
+  .stn span { display: block; width: 100%; height: 100%; border-radius: 50%; background: #fff; text-align: center; line-height: 2.76vw; font-size: 1.25vw; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
   .metro .mgo { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 0.7vw; font-size: 1.37vw; font-weight: 600; color: var(--city); background: var(--tide); border-radius: 0.8vw; padding: 0.25vw 0.8vw; }
   .metro .mn[data-act] { cursor: pointer; }
 
@@ -1427,6 +1429,8 @@ function metroPlan(d, from, n) {
   }
   return out;
 }
+// 역 번호 표지: 노선 색 바깥 원 + 흰 안쪽 원에 역 번호 (부산 도시철도 역명판처럼, 예: 1호선 부전 120)
+function stnBadge(L, code) { return "<span class='stn' style='background:" + METRO.colors[L] + "'><span style='color:" + METRO.colors[L] + "'>" + code + "</span></span>"; }
 function lineDot(L) { return "<span class='mk' style='background:" + METRO.colors[L] + "'>" + L + "</span>"; }
 var MRECENT = [];
 try { MRECENT = JSON.parse(localStorage.getItem("metroRecent") || "[]"); } catch (e) { MRECENT = []; }
@@ -1436,16 +1440,16 @@ if (MDEST && MDEST.indexOf(":") < 0) MDEST = "1:" + MDEST;   // 예전 저장 �
 function renderMetroStrip() {
   var el = $("metro"); if (!el) return;
   var n = metroNow(), d = metroDest(MDEST), h = "";
-  var tail = "<span class='mpick no-nav' data-act='mopen'>" + (d ? "바꾸기" : "도착역") + "</span>";
+  var tail = "<span class='mpick hit no-nav' data-act='mopen'>" + (d ? "도착역 바꾸기" : "도착역 고르기") + "</span>";
   if (d) {   // 도착역을 골랐으면 그 역 정보만
     var pl = metroPlan(d, n.m + MWALK, 2);
-    h = lineDot(d.L) + "<span class='mn no-nav' data-act='mopen'>" + esc(d.name) + "역</span>";
+    h = stnBadge(d.L, d.code) + "<span class='mn no-nav' data-act='mopen'>" + esc(d.name) + "</span>";
     if (!pl.length) h += "<span class='mx'>오늘 가는 열차가 끝났어요</span>";
-    else h += "<span class='mq'>지금 타면 도착 예상</span><span class='marr'>" + hm(pl[0].arr) + "</span>" +
-              "<span class='mx'>" + pl[0].dep.t + " 부전 출발" + (pl[0].via ? " · " + pl[0].via + " 환승" : "") + " · 걸어서 " + MWALK + "분" + (pl[1] ? " · 다음 열차면 " + hm(pl[1].arr) : "") + "</span>";
+    else h += "<span class='mrows'><span class='mdir'><span class='mq'>지금 타면 도착 예상</span><span class='marr'>" + hm(pl[0].arr) + "</span></span>" +
+              "<span class='mdir'><span class='mx'>" + pl[0].dep.t + " 부전 출발" + (pl[0].via ? " · " + pl[0].via + " 환승" : "") + " · 걸어서 " + MWALK + "분" + (pl[1] ? " · 다음 열차면 " + hm(pl[1].arr) : "") + "</span></span></span>";
   } else {
     var dirs = [["up", "노포행"], ["down", "다대포행"]];
-    h = lineDot(1) + "<span class='mn'>부전</span><span class='mrows'>";
+    h = stnBadge(1, 120) + "<span class='mn'>부전</span><span class='mrows'>";
     for (var i = 0; i < 2; i++) {
       // 지금 오는 열차(걸어가는 동안 떠나서 못 탐: 회색) › 다음 › 다다음
       var gone = metroNext(dirs[i][0], n.m, 1), nx = metroNext(dirs[i][0], n.m + MWALK, 2);
@@ -2207,7 +2211,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206210324";
+var PAGE_VERSION = "20261206211052";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
