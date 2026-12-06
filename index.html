@@ -526,13 +526,30 @@
   .pressed { -webkit-transform: scale(0.96); transform: scale(0.96); opacity: 0.6; }
   .mh .mbtn + .mbtn { margin-left: 0.8vw; }
 
+  /* ---------- 외출 스위치 ---------- */
+  .sw { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; margin-left: 1.4vw; font-size: 1.3vw; font-weight: 600; color: var(--mist); }
+  .sw .tr { position: relative; display: inline-block; width: 4.2vw; height: 2.4vw; border-radius: 1.2vw; background: #C9D1DC; margin-left: 0.6vw; -webkit-transition: background 0.15s; transition: background 0.15s; }
+  .sw .tr:after { content: ""; position: absolute; top: 0.25vw; left: 0.25vw; width: 1.9vw; height: 1.9vw; border-radius: 50%; background: #fff;
+    -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s; }
+  .sw.on .tr { background: var(--city); }
+  .sw.on .tr:after { -webkit-transform: translateX(1.8vw); transform: translateX(1.8vw); }
+  .sw.on .lb { color: var(--foam); }
+  .gear { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 1vw; font-size: 1.9vw; line-height: 1; color: var(--mist); }
+  /* 외출 화면의 큰 스위치 */
+  #awayview .sw.big { margin: 0 0 1vw; font-size: 2vw; color: #8A93A0; }
+  #awayview .sw.big .tr { width: 6.4vw; height: 3.6vw; border-radius: 1.8vw; background: #2A3442; }
+  #awayview .sw.big .tr:after { top: 0.35vw; left: 0.35vw; width: 2.9vw; height: 2.9vw; background: #8A93A0; }
+  #awayview .sw.big.on .tr { background: #23467F; }
+  #awayview .sw.big.on .tr:after { -webkit-transform: translateX(2.8vw); transform: translateX(2.8vw); background: #C9D3E0; }
+  #awayview .sw.big .lb { color: #8A93A0; }
+
   /* ---------- 외출모드 ---------- */
   #awayview { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 30; background: #000; cursor: pointer; }
   body.away #awayview { display: block; }
   body.away .screen, body.away #pager, body.away #nightview { display: none !important; }   /* 그리지 않게 아예 뺌 */
   #awayview .aw { position: absolute; left: 0; right: 0; bottom: 3vw; text-align: center; color: #3A414C; font-size: 1.5vw; line-height: 1.7; }
-  #awayview .aw b { display: block; font-size: 1.9vw; color: #4A525E; }
-  #awayview .aw span { display: block; }
+  #awayview .aw > span { display: block; }
+  #awayview .aw > .sw { display: -webkit-inline-flex; display: inline-flex; }
   #awayview .aw .aw-h { font-size: 1.2vw; color: #2C323B; }
   .aw-now { font-size: 1.7vw; font-weight: 600; margin: 0.4vw 0 1vw; }
   .aw-now small { display: block; font-size: 1.3vw; font-weight: 500; color: var(--mist); margin-top: 0.3vw; }
@@ -561,7 +578,7 @@
   <div class="h-top">
     <div class="h-clock">
       <div class="time" id="h-time">--:--</div>
-      <div class="date"><span id="h-date"></span><span class="refresh hit" id="refresh">↻</span><span class="refresh hit" data-act="setopen">⚙ 설정</span></div>
+      <div class="date"><span id="h-date"></span><span class="refresh hit" id="refresh">↻ 새로고침</span></div>
     </div>
     <div class="h-wx">
       <div class="wx-now">
@@ -570,6 +587,8 @@
         <div class="air-mini" id="air"></div>
         <span class="brief-btn hit" id="brief-btn-day" style="display:none">▶ 오늘 브리핑</span>
         <span class="brief-btn hit" id="brief-btn-week" style="display:none">▶ 주간 브리핑</span>
+        <span class="sw hit no-nav" data-act="awtoggle"><span class="lb">외출</span><span class="tr"></span></span>
+        <span class="gear hit no-nav" data-act="setopen">⚙</span>
       </div>
       <div class="wx-strip">
         <div class="hours" id="w-hours"></div>
@@ -628,7 +647,10 @@
 <div id="pager"></div>
 <div id="nightview" class="no-nav"></div>
 <!-- 외출모드: 검은 화면만 (불러오기·그리기 모두 멈춤) -->
-<div id="awayview" class="no-nav"><div class="aw"><b>외출 모드</b><span id="aw-sub"></span><span class="aw-h">누르면 10분 동안 화면을 켜요</span></div></div>
+<div id="awayview" class="no-nav"><div class="aw">
+  <span class="sw on big" data-act="awtoggle"><span class="lb">외출 모드</span><span class="tr"></span></span>
+  <span id="aw-sub"></span><span class="aw-h">스위치를 누르면 외출 모드를 끄고, 다른 곳을 누르면 10분 동안 화면을 켜요</span>
+</div></div>
 
 <!-- 설정 -->
 <div class="modal no-nav" id="setm" style="display:none">
@@ -1572,14 +1594,8 @@ document.addEventListener("click", function (e) {
   else if (act === "busboard") showId("bus");
   else if (act === "setopen") { renderSettings(); $("setm").style.display = ""; }
   else if (act === "setclose") $("setm").style.display = "none";
-  else if (act === "awset") {
-    var md = el.getAttribute("data-mode"), nowT = Date.now();
-    if (md === "auto") AWAYCFG.ov = null;
-    else AWAYCFG.ov = { mode: md, until: awayNextChange(nowT), by: "아이패드" };
-    if (md !== "home") AWAY_PEEK = 0;
-    setAwayCfg(AWAYCFG);
-    sendAway("mode=" + md + "&who=" + encodeURIComponent("아이패드") + (AWAYCFG.ov ? "&until=" + AWAYCFG.ov.until : ""));
-  }
+  else if (act === "awtoggle") setAwayMode(awayState(Date.now()).away ? "home" : "away");
+  else if (act === "awset") setAwayMode(el.getAttribute("data-mode"));
   else if (act === "awstep") {
     var R = AWAYCFG[el.getAttribute("data-k")], ri = +el.getAttribute("data-i"), rj = +el.getAttribute("data-j");
     R[ri][rj] = (R[ri][rj] + (+el.getAttribute("data-d")) + 24) % 24;
@@ -1650,16 +1666,30 @@ function applyAway() {
     if (AWAY) { stopBrief(); closePick(); closeMPick(); $("setm").style.display = "none"; }
     else { refreshAll(); }   // 돌아오면 한 번에 새로 불러옴
   }
+  var sws = document.querySelectorAll(".sw");   // 스위치 모양: 지금 외출모드(자동·직접)인지
+  for (var si = 0; si < sws.length; si++) setClass(sws[si], "on", st.away);
   if (AWAY) $("aw-sub").innerHTML = st.until ? hmOf(st.until) + "에 다시 켜져요" + (st.manual ? " (직접 바꿈)" : "") : (st.manual ? "직접 켤 때까지" : "");
 }
 function refreshAll() { TICK_KEY = ""; tick(); loadBus(); loadWeather(); loadAir(); loadCalendar(); loadBrief(); loadNotice(); setTimeout(refit, 500); }
 function whenHome(fn) { return function () { if (!AWAY) fn(); }; }
+// 외출모드 켜기·끄기: 다음 자동 전환 시각까지 유지 (자동으로 = 직접 바꾼 것 취소)
+function setAwayMode(md) {
+  if (md === "auto") AWAYCFG.ov = null;
+  else AWAYCFG.ov = { mode: md, until: awayNextChange(Date.now()), by: "아이패드" };
+  AWAY_PEEK = 0;
+  setAwayCfg(AWAYCFG);
+  sendAway("mode=" + md + "&who=" + encodeURIComponent("아이패드") + (AWAYCFG.ov ? "&until=" + AWAYCFG.ov.until : ""));
+}
 function setAwayCfg(a) { if (!a || !a.wk) return; AWAYCFG = a; try { localStorage.setItem("awaycfg", JSON.stringify(a)); } catch (e) {} applyAway(); if ($("setm").style.display !== "none") renderSettings(); }
 window.onAway = function (d) { if (d && d.away) setAwayCfg(d.away); if (d && d.notices) window.onNotice(d); };
 function sendAway(q) { if (CONFIG.calUrl) jsonp("setaway&" + q, "onAway"); }
 // 화면을 누르면 10분 동안 켬
 (function () {
-  function peek(e) { if (e) { e.preventDefault(); e.stopPropagation(); } AWAY_PEEK = Date.now() + 10 * 60000; applyAway(); }
+  function peek(e) {
+    var t = e && e.target; while (t && t !== document) { if (t.className && String(t.className).indexOf("sw") > -1) return; t = t.parentNode; }   // 스위치는 그대로 눌리게
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    AWAY_PEEK = Date.now() + 10 * 60000; applyAway();
+  }
   $("awayview").addEventListener("touchend", peek, false);
   $("awayview").addEventListener("click", peek, false);
 })();
@@ -2055,7 +2085,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206183236";
+var PAGE_VERSION = "20261206185149";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

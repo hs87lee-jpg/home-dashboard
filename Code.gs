@@ -236,6 +236,7 @@ function num(v) { return /^\d+$/.test(String(v || '').trim()) ? +v : null; }
 function getBus() {
   if (!BUS_KEY || !BUS_STOPS.length) return { error: 'Code.gs의 BUS_KEY와 BUS_STOPS를 채워 주세요' };
   var cache = CacheService.getScriptCache();
+  cache.put('busCalled', String(Date.now()), 600);   // 아이패드가 불렀다는 표시 (서버 혼자 익히기와 겹치지 않게)
   var hit = cache.get('bus');
   if (hit) return JSON.parse(hit);
 
@@ -299,6 +300,36 @@ function dayType() {
 function dayNo() { return Math.floor((Date.now() + 9 * 3600000) / 86400000); }
 
 // getBus에서 호출: 2분 안에 도착하는 마을버스를 '지나간 시각'으로 기록
+/* ---------------- 마을버스 시간 익히기: 아이패드가 쉬는 동안에도 서버가 직접 ----------------
+ * 1분마다 실행(setupLearnTrigger로 한 번 설정). 아이패드가 최근 2분 안에 버스 정보를 불렀으면 건너뜀(중복 방지).
+ * 마을버스가 다니지 않는 새벽(0~5시)에는 쉼. 동의과학대 두 정류장만 확인해서 가볍게. */
+function learnTick() {
+  var h = +Utilities.formatDate(new Date(), 'Asia/Seoul', 'H');
+  if (h < 5) return;
+  var cache = CacheService.getScriptCache(), last = +(cache.get('busCalled') || 0);
+  if (Date.now() - last < 120000) return;
+  var stops = [];
+  for (var s = 0; s < BUS_STOPS.length; s++) {
+    var cfg = BUS_STOPS[s];
+    if (!cfg.showAll) continue;
+    try {
+      var items = bimsItems('stopArrByBstopid', { bstopid: bstopIdFor(cfg) }), arr = [];
+      for (var i = 0; i < items.length; i++) {
+        if (cfg.lines && cfg.lines.length && cfg.lines.indexOf(items[i].lineno) < 0) continue;
+        arr.push({ line: items[i].lineno, min1: num(items[i].min1) });
+      }
+      stops.push({ name: cfg.name || cfg.ars, arrivals: arr, showAll: true });
+    } catch (e) {}
+  }
+  if (stops.length) learnArrivals(stops);
+}
+function setupLearnTrigger() {
+  var ts = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < ts.length; i++) if (ts[i].getHandlerFunction() === 'learnTick') ScriptApp.deleteTrigger(ts[i]);
+  ScriptApp.newTrigger('learnTick').timeBased().everyMinutes(1).create();
+  return '설정됨';
+}
+
 function learnArrivals(stops) {
   var cache = CacheService.getScriptCache(), toAdd = {};
   var nowMin = Math.floor(((Date.now() + 9 * 3600000) % 86400000) / 60000);
