@@ -336,7 +336,7 @@
   /* ---------- 손가락으로 누르기 쉬운 크기 (보이는 모양은 그대로, 누르는 영역만 44px 이상) ---------- */
   .hit { position: relative; }
   .hit:after { content: ""; position: absolute; top: -1.3vw; bottom: -1.3vw; left: -0.8vw; right: -0.8vw; }
-  .go, .cbtn, .ackbtn, #nightview { cursor: pointer; }
+  .go, .cbtn, .ackbtn, #nightview, [data-act] { cursor: pointer; }   /* 아이패드에서 누르면 반응하게 (모든 버튼) */
 
   /* ---------- 버스 칸: 넘치면 겹치지 않고 줄여서 보여 줌 ---------- */
   .bgroup { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; overflow: hidden; }
@@ -1793,6 +1793,16 @@ function resetRotate() {
 }
 
 document.addEventListener("touchstart", function () { if (idx !== 0) resetRotate(); }, false);
+// 화면 넘기기: 옆으로 크게 밀 때만 (그냥 누르면 넘어가지 않음). 왼쪽으로 밀면 다음 화면, 오른쪽으로 밀면 이전 화면
+var SW = null;
+document.addEventListener("touchstart", function (e) {
+  SW = (e.touches.length === 1 && !inNoNav(e.target) && !hasClass(document.body, "night")) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+}, false);
+document.addEventListener("touchend", function (e) {
+  if (!SW) return;
+  var dx = e.changedTouches[0].clientX - SW.x, dy = e.changedTouches[0].clientY - SW.y; SW = null;
+  if (Math.abs(dx) > 80 && Math.abs(dy) < 70) show(idx + (dx < 0 ? 1 : -1));
+}, false);
 // 아침 첫 터치: 오늘 브리핑을 하루 한 번 들려줌 (아이패드는 터치 없이 소리를 못 틀어서)
 function maybeAutoBrief() {
   var d = new Date(), h = d.getHours();
@@ -1842,7 +1852,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206150415";
+var PAGE_VERSION = "20261206150800";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
