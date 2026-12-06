@@ -1,6 +1,6 @@
 /**
- * 아이패드 홈 대시보드용 중계 스크립트 (캘린더 · 버스 · 뉴스)
- * 대시보드가 ?type=cal | bus | news 로 요청하면 결과를 돌려줍니다.
+ * 아이패드 홈 대시보드용 중계 스크립트 (캘린더 · 버스 · 날씨 브리핑 · 가족 공지)
+ * 대시보드가 ?type=cal | bus | brief | notice 등으로 요청하면 결과를 돌려줍니다.
  */
 
 /* ===================== 설정 ===================== */
@@ -28,12 +28,6 @@ var BUS_STOPS = [
   { find: '동의과학대학교', name: '동의과학대 · 정우빌라 방면',        bstopid: '214060101', lines: [], showAll: true }
 ];
 
-// 뉴스: Google 뉴스 RSS (한국어 경제). 검색어 피드도 추가할 수 있어요.
-var NEWS_FEEDS = [
-  { name: '경제', url: 'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=ko&gl=KR&ceid=KR:ko' },
-  { name: '경제 검색', url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('경제 when:1d') + '&hl=ko&gl=KR&ceid=KR:ko' }
-];
-var NEWS_PER_FEED = 10;
 /* =============================================== */
 
 function doGet(e) {
@@ -43,7 +37,6 @@ function doGet(e) {
   if (p.token !== TOKEN) return out(cb, { error: 'unauthorized' });
   try {
     if (p.type === 'bus') return out(cb, getBus());
-    if (p.type === 'news') return out(cb, getNews());
     if (p.type === 'year') return out(cb, getYearStats());
     if (p.type === 'brief') return out(cb, getBrief());
     if (p.type === 'briefaudio') return out(cb, getBriefAudio(p.kind));
@@ -450,38 +443,6 @@ var NOTICE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
   '.withFailureHandler(function(e){m.textContent="보내지 못했어요: "+e.message}).addNotice(TOKEN,t.value,w.value,days)};' +
   'google.script.run.withSuccessHandler(show).listNotices(TOKEN);</script></body></html>';
 
-/* ---------------- 뉴스 (RSS) ---------------- */
-function getNews() {
-  var cache = CacheService.getScriptCache();
-  var hit = cache.get('news');
-  if (hit) return JSON.parse(hit);
-
-  var feeds = [];
-  for (var f = 0; f < NEWS_FEEDS.length; f++) {
-    var items = [];
-    try {
-      var xml = UrlFetchApp.fetch(NEWS_FEEDS[f].url, { muteHttpExceptions: true }).getContentText();
-      var channel = XmlService.parse(xml).getRootElement().getChild('channel');
-      var list = channel.getChildren('item');
-      for (var i = 0; i < list.length && items.length < NEWS_PER_FEED; i++) {
-        var title = list[i].getChildText('title') || '';
-        var source = list[i].getChildText('source') || '';
-        // Google 뉴스 제목 끝의 " - 언론사" 떼기
-        if (source && title.slice(-(source.length + 3)) === ' - ' + source) title = title.slice(0, -(source.length + 3));
-        var pub = list[i].getChildText('pubDate');
-        items.push({
-          title: title, source: source,
-          time: pub ? Utilities.formatDate(new Date(pub), 'Asia/Seoul', 'HH:mm') : ''
-        });
-      }
-    } catch (err) { /* 피드 하나가 실패해도 나머지는 보여 줌 */ }
-    feeds.push({ name: NEWS_FEEDS[f].name, items: items });
-  }
-  var result = { feeds: feeds };
-  cache.put('news', JSON.stringify(result), 600);  // 10분 캐시
-  return result;
-}
-
 /* ---------------- 날씨 음성 브리핑 (Gemini TTS): 오늘 / 이번 주 ----------------
  * 매일 아침 6시에 그날의 최신 예보로 두 가지를 새로 만듭니다.
  *  - 오늘 브리핑: 오늘 하루 (시간대별 기온, 비 오는 시간, 미세먼지, 옷차림, 내일 미리보기)
@@ -701,5 +662,4 @@ function setupBriefings() {
 function testAll() {
   Logger.log(JSON.stringify(getYearStats()).slice(0, 600));
   Logger.log(JSON.stringify(getBus()).slice(0, 1500));
-  Logger.log(JSON.stringify(getNews()).slice(0, 800));
 }

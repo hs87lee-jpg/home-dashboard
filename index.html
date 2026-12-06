@@ -224,7 +224,7 @@
   .notice .tag { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.7vw; font-weight: 700; color: #fff; background: var(--amber); border-radius: 0.8vw; padding: 0.3vw 0.9vw; margin-right: 1.6vw; }
   .notice .tx { -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 2.9vw; font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .notice .by { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.5vw; color: var(--mist); margin-left: 1.6vw; text-align: right; line-height: 1.5; }
-  /* 공지가 있으면 경제 뉴스 줄을 빼고 그 자리만큼 공지를 크게 */
+  /* 공지가 있을 때 */
   #s-home.has-notice .h-mid { margin-bottom: 0; }
   #s-home.has-notice .h-clock .time { font-size: 12vw; }
   /* 외출 준비 */
@@ -232,33 +232,12 @@
   .outing span { display: inline-block; font-size: 1.3vw; font-weight: 600; padding: 0.15vw 0.8vw; border-radius: 1vw; background: var(--ink); margin-left: 0.5vw; }
   .outing .rain { color: var(--city); } .outing .dust { color: #D23F3F; } .outing .cold { color: var(--mist); }
 
-  /* 아랫줄: 경제 두 줄 */
-  .h-econ { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding: 1.2vw 0.4vw 0; }
-  .eb-line { font-size: 1.75vw; line-height: 1.65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--foam); -webkit-transition: opacity 0.5s; transition: opacity 0.5s; }
-  .eb-tag { display: inline-block; min-width: 10vw; font-size: 1.5vw; font-weight: 600; color: var(--mist); margin-right: 1vw; }
-  .eb-line .src { font-size: 1.4vw; color: var(--mist); margin-left: 1vw; }
-  #eb-term { color: var(--mist); }
-  #eb-term .eb-tag { color: var(--amber); }
-
   /* ---------- 공통 색 보정 (밝은 화면) ---------- */
   .g1 { color: #1E6FD9 !important; } .g2 { color: #1C9467 !important; } .g3 { color: #E07800 !important; } .g4 { color: #D23F3F !important; }
   .ico { text-shadow: 0 0 1px rgba(27,36,51,0.55); }
   .cal .sun { color: #D23F3F; } .cal .sat { color: #1E6FD9; }
   .pop { color: var(--city) !important; }
   .cal .today span.num { background: var(--foam); color: var(--tide); }
-
-  /* ---------- 히트맵 ---------- */
-  table.heat { border-collapse: separate; border-spacing: 0.35vw; margin: -0.35vw; }
-  .heat td { width: 2.1vw; height: 2.1vw; border-radius: 0.45vw; background: var(--line); padding: 0; }
-  .heat td { background: #E9EDF3; }
-  .heat td.l1 { background: rgba(224,120,0,0.22); } .heat td.l2 { background: rgba(224,120,0,0.45); }
-  .heat td.l3 { background: rgba(224,120,0,0.7); } .heat td.l4 { background: var(--amber); }
-  .heat td.today { box-shadow: 0 0 0 2px var(--foam) inset; }
-  .heat td.future { background: transparent; }
-  .heat th { font-size: 1.2vw; font-weight: 400; color: var(--mist); width: 1.6vw; padding-right: 0.3vw; text-align: left; }
-  .heat-foot { font-size: 1.5vw; line-height: 1.6; color: var(--mist); margin-top: 1vw; }
-  .heat-foot span { display: block; }
-  .heat-foot #dd-body b { color: var(--foam); font-weight: 600; }
 
   /* (예전 구조용) */
   #s-home { -webkit-flex-direction: column; flex-direction: column; }
@@ -281,25 +260,6 @@
   .bus-dots i { display: inline-block; width: 0.8vw; height: 0.8vw; border-radius: 50%; background: #fff; opacity: 0.25; margin-left: 0.6vw; }
   .bus-dots i.on { opacity: 0.85; }
   .stop-name { font-size: 1.5vw; opacity: 0.5; margin: 0.6vw 0 0.2vw; }
-
-  /* ---------- 경제 뉴스 · 용어 ---------- */
-  .econ { padding: 0.75vw 0; border-bottom: 1px solid var(--line); font-size: 1.85vw; line-height: 1.35; }
-  .econ:last-child { border-bottom: 0; }
-  .econ .n { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .chip { display: inline-block; font-size: 1.35vw; font-weight: 600; color: var(--amber); margin: 0.35vw 0.9vw 0 0; }
-  .econ .src { font-size: 1.35vw; color: var(--mist); }
-  .term-t { font-size: 2.6vw; font-weight: 500; color: var(--amber); }
-  .term-d { font-size: 1.8vw; line-height: 1.5; margin-top: 0.5vw; }
-  .term-e { font-size: 1.6vw; line-height: 1.5; color: var(--mist); margin-top: 0.4vw; }
-  .tbox { padding: 1vw 0; border-bottom: 1px solid var(--line); }
-  .tbox:last-child { border-bottom: 0; }
-  .tbox .term-t { font-size: 2.1vw; }
-  .tbox .term-d { font-size: 1.7vw; }
-
-  /* ---------- 뉴스 화면 ---------- */
-  .news-item { padding: 1vw 0; border-bottom: 1px solid var(--line); font-size: 2vw; line-height: 1.4; }
-  .news-item:last-child { border-bottom: 0; }
-  .news-item .meta { font-size: 1.5vw; color: var(--mist); margin-top: 0.3vw; }
 
   /* ---------- 사진 ---------- */
   #s-photo { padding: 0; background: #000; }
@@ -397,9 +357,6 @@ var CONFIG = {
   bus: true,
   busHours: [[0, 24]],              // 하루 종일 표시
   busRefreshSec: 60,                // 정류장 4곳 × 1분마다 = 하루 약 5,800번 호출 (한도 1만 번)
-
-  // 경제 뉴스: 홈 오른쪽 칸 + 뉴스 화면
-  news: true,
 
   // 화면 순서 (메인 화면에서 누를 때마다 다음 화면으로)
   returnHomeSec: 60,                // 다른 화면에서 이 시간(초)이 지나면 메인으로 돌아옴
@@ -575,38 +532,12 @@ function loadAir() {
 var EVENTS = null; // null = 아직 못 받음
 var CAL_MSG = "";
 var COUNTS = null;
-/* 최근 12주 히트맵: 열 = 주(왼쪽이 과거), 행 = 요일 */
-function renderHeat() {
-  if (!$("heat-panel")) return;   // 달력 화면에서 히트맵은 뺐음
-  if (!COUNTS) { $("heat-panel").style.display = "none"; return; }
-  $("heat-panel").style.display = "";
-  var today = new Date(); today.setHours(0, 0, 0, 0);
-  var lastSun = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
-  var first = new Date(lastSun.getFullYear(), lastSun.getMonth(), lastSun.getDate() - 77);
-  var h = "", total = 0, busiest = null, max = 0;
-  for (var r = 0; r < 7; r++) {
-    h += "<tr><th>" + (r % 2 === 1 ? WEEK[r] : "") + "</th>";
-    for (var c = 0; c < 12; c++) {
-      var d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + c * 7 + r);
-      if (d > today) { h += "<td class='future'></td>"; continue; }
-      var n = COUNTS[ymd(d)] || 0;
-      total += n;
-      if (n > max) { max = n; busiest = d; }
-      var lv = n === 0 ? "" : n === 1 ? "l1" : n === 2 ? "l2" : n <= 4 ? "l3" : "l4";
-      h += "<td class='" + lv + (d.getTime() === today.getTime() ? " today" : "") + "'></td>";
-    }
-    h += "</tr>";
-  }
-  $("heat").innerHTML = h;
-  $("heat-sum").innerHTML = "12주 동안 일정 " + total + "개" + (busiest ? ", 가장 바빴던 날 " + (busiest.getMonth() + 1) + "/" + busiest.getDate() + " " + max + "개" : "");
-}
 
 window.onCal = function (data) {
   if (!data || data.error) { CAL_MSG = "캘린더 연결 오류 (토큰 확인)"; renderEvents(); return; }
   CAL_MSG = "";
   EVENTS = data.events || [];
   COUNTS = data.counts || null;
-  renderHeat();
   renderEvents();
   if (idx > -1 && list[idx].id === "calendar") renderCalendar();
 };
@@ -1076,7 +1007,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206130232";
+var PAGE_VERSION = "20261206130758";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
