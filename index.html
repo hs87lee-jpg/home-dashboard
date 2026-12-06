@@ -416,13 +416,16 @@
   .metro .mt.miss b { color: #A3ACB9; }
   .metro .mt.soon b { color: var(--amber); }
   .metro .mdest { display: block; cursor: pointer; background: var(--ink); border-radius: 1vw; padding: 0.6vw 1vw; margin-top: 0.5vw; }
-  .metro .mdest .r1 { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 1.4vw; color: var(--mist); }
+  .metro .mdest .r1 { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 1.45vw; font-weight: 600; color: var(--foam); }
+  .metro .mdest .r2 .marr { font-size: 3vw; color: var(--amber); margin-right: 0; }
+  .metro .mdest .r2 .mpick { margin-left: auto; font-size: 1.25vw; font-weight: 600; color: var(--city); margin-right: 0; }
   .metro .mdest .r1 b { color: var(--foam); margin-left: 0.3vw; overflow: hidden; text-overflow: ellipsis; }
   .metro .mdest .r1 .mpick { margin-left: auto; padding-left: 0.6vw; font-size: 1.25vw; font-weight: 600; color: var(--city); }
   .metro .mdest .r2 { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; margin-top: 0.2vw; }
   .metro .mdest .r2 span { font-size: 1.35vw; color: var(--mist); margin-right: 0.6vw; }
   .metro .mdest .marr { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 3vw; font-weight: 700; color: var(--amber); line-height: 1; font-variant-numeric: tabular-nums; }
   .metro .mdest .r3 { font-size: 1.15vw; color: var(--mist); margin-top: 0.2vw; overflow: hidden; text-overflow: ellipsis; }
+  .metro.tight .m-l { display: none; }   /* 일정이 가려질 때는 지하철 칸을 줄임 */
   .metro .mdest .none { font-size: 1.3vw; color: var(--mist); overflow: hidden; text-overflow: ellipsis; margin-top: 0.2vw; }
 
   /* ---------- 버스·지하철 안내판 화면 (정류장 단말기처럼 어두운 바탕, 큰 숫자) ---------- */
@@ -489,6 +492,34 @@
   .mp-walk .mbtn { margin-left: 1vw; min-width: 5vw; }
   .mp-walk b { font-size: 2.4vw; min-width: 6vw; text-align: center; }
 
+  /* ---------- 메인 윗줄: 시계는 낮게, 날씨는 길고 얇은 한 판 ---------- */
+  #s-home { padding: 1.8vw 2.4vw 2.4vw; }
+  .h-top { -webkit-align-items: stretch; align-items: stretch; padding-bottom: 1.3vw; }
+  .h-clock { -webkit-flex: 0 0 25%; flex: 0 0 25%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; }
+  .h-clock .time, #s-home.has-notice .h-clock .time { font-size: 9.4vw; line-height: 0.84; }
+  .h-clock .date { font-size: 1.7vw; margin-top: 0.8vw; white-space: nowrap; }
+  .h-clock .refresh { margin-left: 0.8vw; font-size: 1.2vw; padding: 0.35vw 0.9vw; }
+  .h-wx { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; padding: 1vw 1.6vw 0.8vw; background: var(--tide); border-radius: 1.2vw; }
+  .wx-now { white-space: nowrap; }
+  .h-wx .w-now { font-size: 3.2vw; font-weight: 300; }
+  .h-wx .w-desc { font-size: 1.45vw; line-height: 1.3; margin-left: 1.4vw; -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+  .h-wx .air-mini { font-size: 1.35vw; line-height: 1.3; padding-left: 1vw; margin-left: 0; }
+  .wx-now .brief-btn { float: none; -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.3vw; padding: 0.3vw 0 0.3vw 1.2vw; margin: 0; }
+  .wx-strip { display: -webkit-flex; display: flex; margin-top: 0.7vw; }
+  .wx-strip .hours { display: -webkit-flex; display: flex; }
+  .wx-strip #w-hours { -webkit-flex: 4 1 0; flex: 4 1 0; padding-right: 1.2vw; margin-right: 1.2vw; border-right: 1px solid var(--line); }
+  .wx-strip .week { -webkit-flex: 7 1 0; flex: 7 1 0; }
+  .h-wx .wx-strip .hour { -webkit-flex: 1 1 0; flex: 1 1 0; text-align: center; font-size: 1.15vw; line-height: 1.25; color: var(--mist); white-space: nowrap; }
+  .h-wx .wx-strip .hour .ico { display: block; font-size: 1.75vw; margin: 0.15vw 0; }
+  .h-wx .wx-strip .hour b { font-size: 1.4vw; font-weight: 600; color: var(--foam); }
+  .h-wx .wx-strip .hour .lo { font-size: 1.3vw; color: var(--mist); }
+  .h-wx .wx-strip .hour .dn, .h-wx .wx-strip #w-hours .hour { font-size: 1.2vw; }
+  .h-wx .wx-strip .pop { font-size: 1.1vw; }
+  /* 가운데: 일정 칸을 조금 넓게 */
+  .h-sched { -webkit-flex: 0 0 31%; flex: 0 0 31%; }
+  /* 칸 제목 크기 통일 */
+  .sec-h, .bgh .nm, .metro .m-h { font-size: 1.9vw; font-weight: 700; }
+
   /* 탈 버스 고르기: 2개까지 */
   .pb.full { opacity: 0.35; }
   .pick-msg { font-size: 1.6vw; font-weight: 600; color: #D23F3F; min-height: 2.4vw; margin-top: 1vw; }
@@ -510,10 +541,12 @@
         <div class="w-now" id="w-now">--°</div>
         <div class="w-desc" id="w-desc"></div>
         <div class="air-mini" id="air"></div>
+        <span class="brief-btn hit" id="brief-btn-day" style="display:none">▶ 오늘 브리핑</span>
+        <span class="brief-btn hit" id="brief-btn-week" style="display:none">▶ 주간 브리핑</span>
       </div>
-      <div class="wx-split">
-        <div class="wx-today"><div class="wx-h">오늘<span class="brief-btn hit" id="brief-btn-day" style="display:none">▶ 오늘 브리핑</span></div><div class="hours" id="w-hours"></div></div>
-        <div class="wx-week"><div class="wx-h">앞으로 7일<span class="brief-btn hit" id="brief-btn-week" style="display:none">▶ 주간 브리핑</span></div><div class="hours" id="w-week-home"></div></div>
+      <div class="wx-strip">
+        <div class="hours" id="w-hours"></div>
+        <div class="hours week" id="w-week-home"></div>
       </div>
     </div>
   </div>
@@ -583,8 +616,8 @@
 <!-- 지하철 도착역 고르기 -->
 <div class="modal no-nav" id="mpick" style="display:none">
   <div class="sheet">
-    <div class="mh"><b>어디까지 가세요?</b><span class="mh-sub">부전역에서 출발 · 집에서 걸어가는 시간 포함</span><button class="mbtn" data-act="mclose">완료</button></div>
-    <input id="mp-q" class="pick-q" type="text" placeholder="역 이름으로 찾기 (예: 해운대, 사직)" autocomplete="off">
+    <div class="mh"><b>도착역</b><span class="mh-sub"></span><button class="mbtn" data-act="mclose">완료</button></div>
+    <input id="mp-q" class="pick-q" type="text" placeholder="역 이름 찾기" autocomplete="off">
     <div class="mp-walk">집에서 부전역 승강장까지<button class="mbtn ghost" data-act="mwalk" data-d="-1">−</button><b id="mp-walk">7분</b><button class="mbtn ghost" data-act="mwalk" data-d="1">+</button></div>
     <div id="mp-list"></div>
     <div class="mf"><button class="mbtn ghost" data-act="mclear">도착역 지우기</button></div>
@@ -768,8 +801,8 @@ function loadWeather() {
     latest.temp = Math.round(c.temperature_2m); latest.desc = info[0];
 
     $("w-now").innerHTML = info[0] + " " + Math.round(c.temperature_2m) + "°";
-    $("w-desc").innerHTML = info[1] + ", 체감 " + Math.round(c.apparent_temperature) + "°<br>" +
-      "최고 " + Math.round(dl.temperature_2m_max[0]) + "° 최저 " + Math.round(dl.temperature_2m_min[0]) + "°, 비 " + (dl.precipitation_probability_max[0] || 0) + "%";
+    $("w-desc").innerHTML = info[1] + " · 체감 " + Math.round(c.apparent_temperature) + "°<br>" +
+      "최고 " + Math.round(dl.temperature_2m_max[0]) + "° 최저 " + Math.round(dl.temperature_2m_min[0]) + "° · 비 " + (dl.precipitation_probability_max[0] || 0) + "%";
 
     var now = new Date();
     var key = ymd(now) + "T" + pad(now.getHours()) + ":00", start = 0;
@@ -791,9 +824,10 @@ function loadWeather() {
     var wh = "";
     for (var q = 1; q < dl.time.length && q <= 7; q++) {
       var dq = parseLocal(dl.time[q]);
+      // 주간: 요일 · 아이콘 · 최저/최고 · 비
       wh += "<div class='hour" + (dq.getDay() === 0 ? " sun" : dq.getDay() === 6 ? " sat" : "") + "'><span class='dn'>" + WEEK[dq.getDay()] + "</span>" +
-            "<span class='ico'>" + wx(dl.weather_code[q])[0] + "</span><b>" + Math.round(dl.temperature_2m_max[q]) + "°</b> <span class='lo'>" +
-            Math.round(dl.temperature_2m_min[q]) + "°</span>" +
+            "<span class='ico'>" + wx(dl.weather_code[q])[0] + "</span><span class='lo'>" + Math.round(dl.temperature_2m_min[q]) + "°</span>/<b>" +
+            Math.round(dl.temperature_2m_max[q]) + "°</b>" +
             "<div class='pop'>" + (dl.precipitation_probability_max[q] || 0) + "%</div></div>";
     }
     $("w-week-home").innerHTML = wh;
@@ -826,7 +860,7 @@ function loadAir() {
     var pm10 = Math.round(a.current.pm10), pm25 = Math.round(a.current.pm2_5);
     var g10 = grade(pm10, [30, 80, 150]), g25 = grade(pm25, [15, 35, 75]);
     OUT.dust = pm10 > 80 || pm25 > 35;
-    $("air").innerHTML = "미세먼지 <b class='" + g10[1] + "'>" + g10[0] + "</b><br>초미세 <b class='" + g25[1] + "'>" + g25[0] + "</b>";
+    $("air").innerHTML = "미세 <b class='" + g10[1] + "'>" + g10[0] + "</b><br>초미세 <b class='" + g25[1] + "'>" + g25[0] + "</b>";
   });
 }
 
@@ -1243,7 +1277,18 @@ if (MDEST && MDEST.indexOf(":") < 0) MDEST = "1:" + MDEST;   // 예전 저장 �
 // 메인 버스 칸 아래: 부전역 양방향 이번·다음 열차 + 고른 역 도착 예상
 function renderMetroStrip() {
   var el = $("metro"); if (!el) return;
-  var n = metroNow(), dirs = [["up", "노포행"], ["down", "다대포행"]];
+  var n = metroNow(), d = metroDest(MDEST);
+  if (d) {   // 도착역을 골랐으면 그 역 정보만
+    var pl = metroPlan(d, n.m + MWALK, 2), h2 = "<div class='m-h'>" + lineDot(d.L) + esc(d.name) + "역<span class='mgo hit no-nav' data-act='busboard'>안내판 ›</span></div>";
+    h2 += "<div class='mdest no-nav' data-act='mopen'>";
+    if (!pl.length) h2 += "<div class='none'>오늘 가는 열차가 끝났어요</div>";
+    else h2 += "<div class='r2'><span>지금 타면 도착 예상</span><span class='marr'>" + hm(pl[0].arr) + "</span><span class='mpick'>바꾸기 ›</span></div>" +
+               "<div class='r3'>" + pl[0].dep.t + " 부전 출발" + (pl[0].via ? " · " + pl[0].via + " 환승" : "") + " · 걸어서 " + MWALK + "분" +
+               (pl[1] ? " · 다음 열차면 " + hm(pl[1].arr) : "") + "</div>";
+    el.innerHTML = h2 + "</div>";
+    return;
+  }
+  var dirs = [["up", "노포행"], ["down", "다대포행"]];
   var h = "<div class='m-h'>" + lineDot(1) + "부전역<span class='mgo hit no-nav' data-act='busboard'>안내판 ›</span></div>";
   for (var i = 0; i < 2; i++) {
     var nx = metroNext(dirs[i][0], n.m, 2);
@@ -1256,20 +1301,13 @@ function renderMetroStrip() {
     }
     h += "</div>";
   }
-  var d = metroDest(MDEST), pl = metroPlan(d, n.m + MWALK, 1);
-  h += "<div class='mdest no-nav' data-act='mopen'>";
-  if (!d) h += "<div class='r1'>" + lineDot(1) + "지금 타면 몇 시에 닿을까?<span class='mpick'>고르기 ›</span></div><div class='none'>도착역을 고르면 도착 예상 시각을 알려 드려요</div>";
-  else if (!pl.length) h += "<div class='r1'>" + lineDot(d.L) + "<b>" + esc(d.name) + "역</b><span class='mpick'>바꾸기 ›</span></div><div class='none'>오늘 가는 열차가 끝났어요</div>";
-  else h += "<div class='r1'>" + lineDot(d.L) + "지금 타면<b>" + esc(d.name) + "역</b><span class='mpick'>바꾸기 ›</span></div>" +
-            "<div class='r2'><span>도착 예상</span><span class='marr'>" + hm(pl[0].arr) + "</span></div>" +
-            "<div class='r3'>" + pl[0].dep.t + " 부전 출발" + (pl[0].via ? " · " + pl[0].via + " 환승" : "") + " · 걸어서 " + MWALK + "분 포함</div>";
-  el.innerHTML = h + "</div>";
+  el.innerHTML = h + "<div class='mdest no-nav' data-act='mopen'><div class='r1'>도착역<span class='mpick'>고르기 ›</span></div></div>";
 }
 // 안내판 위쪽: 같은 계산을 크게
 function renderMetroBox() {
   var el = $("bb-metro"); if (!el) return;
   var d = metroDest(MDEST), n = metroNow();
-  if (!d) { el.innerHTML = lineDot(1) + "<span class='mq'><b>부전역에서 지하철을 타면</b>도착역을 고르면 닿는 시각을 계산해요</span><span class='ma'><span class='pick'>도착역 고르기 ›</span></span>"; return; }
+  if (!d) { el.innerHTML = lineDot(1) + "<span class='mq'><b>도착역</b></span><span class='ma'><span class='pick'>고르기 ›</span></span>"; return; }
   var L = metroPlan(d, n.m + MWALK, 2);
   var head = lineDot(d.L) + "<span class='mq'>지금 타면<b>" + esc(d.name) + "역" + (d.xf ? " <i>" + esc(d.xf) + "</i>" : d.X ? " <i>" + d.X.name + " 환승</i>" : "") + "</b>누르면 바꿔요</span>";
   if (!L.length) { el.innerHTML = head + "<span class='ma'><span class='big'>오늘 열차 운행이 끝났어요</span></span>"; return; }
@@ -1583,21 +1621,16 @@ function fitInto(box, items, emptyMsg) {
   }
 }
 function fitUpcoming(items) {
-  var box = $("h-tmr"), col = box.parentNode, n = items.length;
+  var box = $("h-tmr"), col = box.parentNode, n = items.length, MIN = Math.min(3, items.length);
+  var mt = $("metro"); if (mt) setClass(mt, "tight", false);
   renderMetroStrip();   // 아래 지하철 칸 높이를 먼저 정해 두고 일정을 들어가는 만큼만
-  $("h-tmr-h").style.display = "";
   var fits = function () { return col.scrollHeight <= col.clientHeight + 1; };
-  if (!n) box.innerHTML = "<div class='empty'>2주 안에 일정 없음</div>";
-  else {
-    for (; n > 0; n--) {
-      box.innerHTML = items.slice(0, n).join("") + (n < items.length ? "<div class='empty more'>외 " + (items.length - n) + "개</div>" : "");
-      if (fits()) return;
-    }
-    box.innerHTML = "<div class='empty more'>" + items.length + "개 일정</div>";
-  }
+  var put = function (k) { box.innerHTML = k ? items.slice(0, k).join("") + (k < items.length ? "<div class='empty more'>외 " + (items.length - k) + "개</div>" : "") : "<div class='empty'>2주 안에 일정 없음</div>"; };
+  for (; n > MIN; n--) { put(n); if (fits()) return; }
+  put(MIN); if (fits()) return;
+  // 다가오는 일정은 최소 3개를 지킴: 먼저 지하철 칸을 줄이고, 그다음 오늘 목록을 줄임
+  if (mt) setClass(mt, "tight", true);
   if (fits()) return;
-  // 그래도 넘치면 '다가오는 일정'을 접고, 위 목록을 아래부터 줄임 (지하철 칸이 잘리지 않게)
-  $("h-tmr-h").style.display = "none"; box.innerHTML = "";
   var top = $("h-today"), guard = 10;
   while (!fits() && guard--) { var evs = top.getElementsByClassName("ev"); if (evs.length <= 1) break; evs[evs.length - 1].parentNode.removeChild(evs[evs.length - 1]); }
 }
@@ -1821,7 +1854,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206144738";
+var PAGE_VERSION = "20261206145411";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
