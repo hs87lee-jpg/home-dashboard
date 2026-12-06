@@ -22,8 +22,8 @@ var BUS_KEY = '';
 //         bstopid를 직접 적어야 함 → 편집기에서 listStops 실행해 후보 확인
 // - lines: 보고 싶은 노선만 (비우면 전체)
 var BUS_STOPS = [
-  { find: '동의과학대학교', name: '동의과학대 · 양정하이츠아파트 방면', bstopid: '', lines: [] },
-  { find: '동의과학대학교', name: '동의과학대 · 정우빌라 방면',        bstopid: '', lines: [] },
+  { find: '동의과학대학교', name: '동의과학대 · 양정하이츠아파트 방면', bstopid: '214060302', lines: [] },
+  { find: '동의과학대학교', name: '동의과학대 · 정우빌라 방면',        bstopid: '214060101', lines: [] },
   { ars: '05705', name: '송상현광장 · 부전역 방면', lines: [] },
   { ars: '05706', name: '송상현광장 · 양정역 방면', lines: [] }
 ];

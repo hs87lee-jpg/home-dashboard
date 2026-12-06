@@ -565,6 +565,10 @@ window.onBus = function (d) {
   var h = "";
   for (var s = 0; s < d.stops.length && s < 4; s++) {
     var st = d.stops[s], nm = String(st.name).split(" · ");
+    // 곧 올 버스가 있으면 '정보 없음' 노선은 빼고 보여 줌
+    var coming = [];
+    for (var q = 0; q < st.arrivals.length; q++) if (st.arrivals[q].min1 !== null) coming.push(st.arrivals[q]);
+    if (coming.length) st.arrivals = coming;
     h += "<div class='bcard'><div class='bh'>" + esc(nm[0]) + (s === 0 ? "<span class='bus-upd'>" + d.updated + "</span>" : "") + "</div>" +
          "<div class='bd'>" + esc(nm[1] || "") + "</div>";
     if (st.error) h += "<div class='empty'>" + esc(st.error) + "</div>";
