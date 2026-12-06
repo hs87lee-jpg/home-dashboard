@@ -108,14 +108,14 @@
   .h-clock { -webkit-flex: 0 0 34%; flex: 0 0 34%; }
   .h-clock .time { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-weight: 500; font-size: 13vw; line-height: 0.86; letter-spacing: -0.01em; color: var(--foam); }
   .h-clock .date { font-size: 2.1vw; color: var(--mist); margin-top: 0.9vw; }
-  .h-wx { -webkit-flex: 1 1 auto; flex: 1 1 auto; padding-left: 2.6vw; border-left: 1px solid var(--line); }
+  .h-wx { -webkit-flex: 1 1 auto; flex: 1 1 auto; padding-left: 3vw; }
   .wx-now { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
   .h-wx .w-now { font-size: 4.4vw; font-weight: 300; }
   .h-wx .w-desc { font-size: 1.7vw; color: var(--mist); line-height: 1.55; margin-left: 2vw; }
   .h-wx .air-mini { font-size: 1.6vw; color: var(--mist); }
   .wx-split { display: -webkit-flex; display: flex; margin-top: 1.2vw; }
-  .wx-today { -webkit-flex: 4 1 0; flex: 4 1 0; padding-right: 1.4vw; border-right: 1px solid var(--line); }
-  .wx-week { -webkit-flex: 5 1 0; flex: 5 1 0; padding-left: 1.4vw; }
+  .wx-today { -webkit-flex: 4 1 0; flex: 4 1 0; padding-right: 2.4vw; }
+  .wx-week { -webkit-flex: 5 1 0; flex: 5 1 0; padding-left: 2.4vw; }
   .wx-h { font-size: 1.35vw; font-weight: 600; color: var(--mist); margin-bottom: 0.4vw; }
   .brief-btn { float: right; color: var(--city); font-weight: 600; padding: 0.3vw 0 0.6vw 1.5vw; margin-top: -0.3vw; }
   .h-wx .hours { display: -webkit-flex; display: flex; }
@@ -127,11 +127,12 @@
 
   /* 가운데 */
   .h-mid { display: -webkit-flex; display: flex; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
-  .h-sched { -webkit-flex: 0 0 29%; flex: 0 0 29%; margin-right: 2vw; overflow: hidden; }
+  .h-sched { -webkit-flex: 0 0 29%; flex: 0 0 29%; margin-right: 1.4vw; overflow: hidden; background: var(--tide); border-radius: 1.2vw; padding: 1.3vw 1.8vw; }
   .h-up { -webkit-flex: 1 1 auto; flex: 1 1 auto; overflow: hidden; background: var(--tide); border-radius: 1.2vw; padding: 1.6vw 2vw; }
-  .sec-h { font-size: 1.9vw; font-weight: 600; color: var(--foam); margin-bottom: 0.6vw; }
+  .sec-h { font-size: 2vw; font-weight: 700; color: var(--foam); margin-bottom: 0.4vw; }
   .sec-h.sub { font-size: 1.6vw; color: var(--mist); font-weight: 500; margin-top: 1.4vw; }
-  .h-sched .ev, .h-up .ev { font-size: 1.8vw; border-bottom-color: var(--line); }
+  .h-sched .ev, .h-up .ev { font-size: 1.8vw; border-bottom: 0; }
+  .h-sched .ev .bar { border-radius: 0.3vw; }
   .h-sched .ev .t { width: 6.2vw; color: var(--mist); opacity: 1; }
   .h-sched .empty, .h-up .empty { color: var(--mist); opacity: 1; }
   .h-sched .ev.up .d { -webkit-flex: 0 0 6.2vw; flex: 0 0 6.2vw; width: 6.2vw; color: var(--mist); font-size: 1.45vw; }
@@ -140,11 +141,13 @@
   .h-sched .ev.up { padding: 0.45vw 0; font-size: 1.65vw; }
 
   /* 버스 안내판 2x2 */
-  .board { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; background: var(--tide); border-radius: 1.2vw; padding: 0.6vw 0.4vw; }
-  .bcard { width: 50%; padding: 1vw 1.8vw; overflow: hidden; }
-  .bcard:nth-child(1), .bcard:nth-child(2) { border-bottom: 1px solid var(--line); }
-  .bcard:nth-child(odd) { border-right: 1px solid var(--line); }
-  .bcard.compact { padding-bottom: 0.8vw; }
+  .board { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; background: var(--tide); border-radius: 1.2vw; padding: 1.3vw 1.8vw 0.8vw; }
+  .bgroup { -webkit-flex: 1 1 0; flex: 1 1 0; min-height: 0; }
+  .bgroup + .bgroup { margin-top: 1.3vw; }
+  .bgh { font-size: 2vw; font-weight: 700; color: var(--foam); margin-bottom: 0.2vw; }
+  .bdirs { display: -webkit-flex; display: flex; }
+  .bcard { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; overflow: hidden; }
+  .bcard + .bcard { margin-left: 3vw; }
   .chips { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
   .chip-bus { width: 50%; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.35vw 0; }
   .chip-bus:nth-child(odd) { padding-right: 1.4vw; }
@@ -155,10 +158,10 @@
   .chip-bus .cm.now { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.7vw; }
   .chip-bus .cm.none { color: var(--mist); font-size: 1.8vw; }
   .bcard .bh { font-size: 1.85vw; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bcard .bd { font-size: 1.4vw; color: var(--mist); margin: 0.1vw 0 0.5vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bcard .bd { font-size: 1.4vw; color: var(--mist); margin: 0 0 0.4vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bcard .bus { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.3vw 0; }
   .bcard .no { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-width: 5.4vw; text-align: center; font-size: 1.45vw; font-weight: 600; padding: 0.15vw 0.5vw; border-radius: 0.5vw; background: var(--city); color: #fff; margin-right: 1vw; }
-  .bcard .no.ma { background: var(--village); }
+  .bcard .no.ma { background: var(--village); min-width: 8.6vw; }
   .bcard .s { -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 1.3vw; line-height: 1.3; color: var(--mist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bcard .m { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-weight: 700; font-size: 3.4vw; line-height: 1; color: var(--foam); text-align: right; min-width: 6vw; }
   .bcard .m small { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.3vw; font-weight: 500; color: var(--mist); margin-left: 0.2vw; }
@@ -169,10 +172,10 @@
   .bcard .empty { font-size: 1.5vw; color: var(--mist); opacity: 1; }
   .bus-note { margin: auto; max-width: 60%; text-align: center; font-size: 1.7vw; line-height: 1.6; color: var(--mist); }
   .bus-note b { display: block; font-size: 2vw; color: var(--foam); margin-bottom: 0.6vw; }
-  .bus-upd { float: right; font-size: 1.25vw; font-weight: 400; color: var(--mist); }
+  .bus-upd { float: right; font-size: 1.25vw; font-weight: 400; color: var(--mist); margin-top: 0.4vw; }
 
   /* 아랫줄: 경제 두 줄 */
-  .h-econ { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding-top: 1.4vw; margin-top: 1.6vw; border-top: 1px solid var(--line); }
+  .h-econ { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding: 1.2vw 0.4vw 0; }
   .eb-line { font-size: 1.75vw; line-height: 1.65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--foam); -webkit-transition: opacity 0.5s; transition: opacity 0.5s; }
   .eb-tag { display: inline-block; min-width: 10vw; font-size: 1.5vw; font-weight: 600; color: var(--mist); margin-right: 1vw; }
   .eb-line .src { font-size: 1.4vw; color: var(--mist); margin-left: 1vw; }
@@ -637,7 +640,7 @@ window.onBus = function (d) {
   }
   showBus(true);
   if (!d || d.error) { $("bus-grid").innerHTML = "<div class='bcard'><div class='empty'>" + esc(d && d.error ? d.error : "버스 정보 오류") + "</div></div>"; return; }
-  var h = "", stops = [];
+  var h = "", stops = [], cards = [];
   // 노선이 많은 정류장(송상현광장)을 위, 마을버스 정류장(동의과학대)을 아래로
   for (var o = 0; o < d.stops.length; o++) if (!d.stops[o].showAll) stops.push(d.stops[o]);
   for (var o2 = 0; o2 < d.stops.length; o2++) if (d.stops[o2].showAll) stops.push(d.stops[o2]);
@@ -648,8 +651,8 @@ window.onBus = function (d) {
     for (var q = 0; q < st.arrivals.length; q++) if (st.arrivals[q].min1 !== null) coming.push(st.arrivals[q]);
     if (coming.length && !st.showAll) st.arrivals = coming;   // 마을버스 정류장은 시간표 안내를 위해 모두 표시
     var compact = !st.showAll;   // 노선 많은 정류장: 번호와 분만, 2열로 8대까지
-    h += "<div class='bcard" + (compact ? " compact" : "") + "'><div class='bh'>" + esc(nm[0]) + (s === 0 ? "<span class='bus-upd'>" + d.updated + "</span>" : "") + "</div>" +
-         "<div class='bd'>" + esc(nm[1] || "") + "</div>";
+    if (s > 0) cards.push(h);
+    h = "<div class='bcard" + (compact ? " compact" : "") + "' data-stop='" + esc(nm[0]) + "'><div class='bd'>" + esc(nm[1] || "") + "</div>";
     if (st.error) h += "<div class='empty'>" + esc(st.error) + "</div>";
     else if (!st.arrivals.length) h += "<div class='empty'>도착 예정 버스 없음</div>";
     if (compact && !st.error && st.arrivals.length) {
@@ -680,7 +683,16 @@ window.onBus = function (d) {
     }
     h += "</div>";
   }
-  $("bus-grid").innerHTML = h;
+  if (h) cards.push(h);
+  // 같은 정류장의 두 방면을 한 묶음으로: 정류장 이름은 한 번만
+  var out = "", g = 0;
+  for (var c2 = 0; c2 < cards.length; c2 += 2) {
+    var name = (cards[c2].match(/data-stop='([^']*)'/) || [])[1] || "";
+    out += "<div class='bgroup'><div class='bgh'>" + name + (g === 0 ? "<span class='bus-upd'>" + d.updated + " 기준</span>" : "") + "</div>" +
+           "<div class='bdirs'>" + cards[c2] + (cards[c2 + 1] || "") + "</div></div>";
+    g++;
+  }
+  $("bus-grid").innerHTML = out;
 };
 
 /* ---------------- 주간 날씨 음성 브리핑 ---------------- */
@@ -1004,7 +1016,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206115338";
+var PAGE_VERSION = "20261206115620";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
