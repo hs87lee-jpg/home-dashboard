@@ -46,6 +46,7 @@ function doGet(e) {
     if (p.type === 'year') return out(cb, getYearStats());
     if (p.type === 'brief') return out(cb, getBrief());
     if (p.type === 'briefaudio') return out(cb, getBriefAudio());
+    if (p.type === 'learned') return out(cb, getLearned());
     return out(cb, getCalendar());
   } catch (err) {
     return out(cb, { error: String(err) });
@@ -260,8 +261,96 @@ function getBus() {
     });
     stops.push({ name: cfg.name || cfg.ars, arrivals: arr, showAll: !!cfg.showAll });
   }
+  try { learnArrivals(stops); } catch (e) {}   // 마을버스 시간표 학습
   var result = { updated: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm'), stops: stops };
   cache.put('bus', JSON.stringify(result), 30);   // 30초 캐시
+  return result;
+}
+
+/* ---------------- 마을버스 시간표 스스로 익히기 ----------------
+ * 실시간 정보에서 버스가 정류장에 '곧 도착'(2분 이내)하는 순간을 기록해 두고,
+ * 최근 4주 기록을 모아 요일 종류(평일·토·휴일)별 '평소 지나가는 시각'을 만듭니다.
+ * 대시보드는 이 학습 시간표를 사진 시간표보다 먼저 사용합니다. */
+var LEARN_DAYS = 28;
+
+function dayType() {
+  var now = new Date(), wd = +Utilities.formatDate(now, 'Asia/Seoul', 'u');
+  var cals = CalendarApp.getCalendarsByName(HOLIDAY_CALENDAR);
+  var holi = cals.length > 0 && cals[0].getEventsForDay(now).length > 0;
+  return (wd === 7 || holi) ? 'hol' : wd === 6 ? 'sat' : 'wk';
+}
+function dayNo() { return Math.floor((Date.now() + 9 * 3600000) / 86400000); }
+
+// getBus에서 호출: 2분 안에 도착하는 마을버스를 '지나간 시각'으로 기록
+function learnArrivals(stops) {
+  var cache = CacheService.getScriptCache(), toAdd = {};
+  var nowMin = Math.floor(((Date.now() + 9 * 3600000) % 86400000) / 60000);
+  var dt = null;
+  for (var s = 0; s < stops.length; s++) {
+    if (!stops[s].showAll) continue;
+    for (var i = 0; i < stops[s].arrivals.length; i++) {
+      var a = stops[s].arrivals[i];
+      if (a.min1 === null || a.min1 > 2) continue;
+      var k = stops[s].name + '|' + a.line;
+      if (cache.get('seen_' + k)) continue;            // 같은 버스 중복 기록 방지
+      cache.put('seen_' + k, '1', 360);
+      if (!dt) dt = dayType();
+      (toAdd[k + '|' + dt] = toAdd[k + '|' + dt] || []).push(nowMin + a.min1);
+    }
+  }
+  var keys = Object.keys(toAdd);
+  if (!keys.length) return;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return;
+  try {
+    var props = PropertiesService.getScriptProperties(), today = dayNo();
+    for (var j = 0; j < keys.length; j++) {
+      var pk = 'learn_' + keys[j], cur = props.getProperty(pk) || '', keep = [];
+      var old = cur ? cur.split(',') : [];
+      for (var o = 0; o < old.length; o++) if (today - parseInt(old[o].split('.')[0], 36) <= LEARN_DAYS) keep.push(old[o]);
+      for (var m = 0; m < toAdd[keys[j]].length; m++) keep.push(today.toString(36) + '.' + toAdd[keys[j]][m].toString(36));
+      props.setProperty(pk, keep.join(','));
+    }
+  } finally { lock.releaseLock(); }
+}
+
+// 기록을 모아 시간표 만들기: 3분 안에 모이는 기록끼리 묶고, 여러 날 반복된 시각만 남김
+function getLearned() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('learned');
+  if (hit) return JSON.parse(hit);
+  var props = PropertiesService.getScriptProperties().getProperties(), today = dayNo(), out = {}, stats = {};
+  for (var pk in props) {
+    if (pk.indexOf('learn_') !== 0) continue;
+    var parts = pk.slice(6).split('|'), stop = parts[0], line = parts[1], dt = parts[2];
+    var obs = props[pk].split(','), days = {}, mins = [];
+    for (var i = 0; i < obs.length; i++) {
+      var p = obs[i].split('.'), d = parseInt(p[0], 36), mm = parseInt(p[1], 36);
+      if (today - d > LEARN_DAYS) continue;
+      days[d] = 1; mins.push({ m: mm, d: d });
+    }
+    var D = Object.keys(days).length;
+    (stats[stop + '|' + line] = stats[stop + '|' + line] || {})[dt] = D;
+    if (D < (dt === 'wk' ? 3 : 2)) continue;            // 평일 3일, 주말·휴일 2일 이상 모여야 사용
+    mins.sort(function (a, b) { return a.m - b.m; });
+    var times = [], grp = [];
+    function flush() {
+      if (!grp.length) return;
+      var gd = {}; for (var g = 0; g < grp.length; g++) gd[grp[g].d] = 1;
+      if (Object.keys(gd).length >= Math.max(2, Math.ceil(D * 0.4))) {
+        var mid = grp[Math.floor(grp.length / 2)].m;
+        times.push(('0' + Math.floor(mid / 60)).slice(-2) + ':' + ('0' + mid % 60).slice(-2));
+      }
+      grp = [];
+    }
+    for (var k = 0; k < mins.length; k++) {
+      if (grp.length && mins[k].m - grp[grp.length - 1].m > 3) flush();
+      grp.push(mins[k]);
+    }
+    flush();
+    if (times.length >= 5) (((out[stop] = out[stop] || {})[line] = out[stop][line] || {})[dt] = times.join(' '));
+  }
+  var result = { tables: out, days: stats };
+  cache.put('learned', JSON.stringify(result), 3600);   // 1시간 캐시
   return result;
 }
 

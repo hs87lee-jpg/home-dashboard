@@ -618,26 +618,37 @@ var TIMETABLE = {
     },
     "부산진구12": {
       wk: "06:50 07:52 08:58 09:52 10:53 11:53 12:50 13:50 14:52 15:56 16:55 17:57 18:57 19:52 20:52 21:51 23:19",
+      sat: "06:49 07:49 08:50 09:50 10:52 11:51 12:52 13:54 14:53 15:53 16:52 17:53 18:51 19:51 20:50 21:51 23:17",
       hol: "06:46 07:48 08:49 09:48 10:50 11:49 12:51 13:51 14:51 15:52 16:52 17:50 18:49 19:50 20:52 21:48 23:18"
     },
     "부산진구12-1": {
       wk: "06:26 06:55 07:38 08:19 08:57 09:37 10:18 10:58 11:36 12:19 13:18 13:59 14:40 15:19 15:58 16:38 17:23 18:08 18:56 19:36 20:16 21:17 21:55 22:36 23:10",
+      sat: "06:25 06:55 07:37 08:21 09:06 09:52 10:37 11:23 12:07 13:07 13:54 14:38 15:17 15:58 16:41 17:22 18:08 18:53 19:37 20:16 21:17 21:57 22:36 23:10",
       hol: "06:25 06:55 07:35 08:20 09:06 09:50 10:37 11:23 12:06 13:07 13:52 14:38 15:19 15:58 16:37 17:20 18:06 18:53 19:36 20:16 21:17 21:57 22:35 23:10"
     }
   }
 };
 // 시간표에서 지금 이후 두 대 → "다음 14:25 · 14:40"
+// 대시보드가 실시간 정보로 스스로 익힌 시간표 (있으면 이걸 먼저 씀)
+var LEARNED = {};
+function loadLearned() { if (CONFIG.calUrl) jsonp("learned", "onLearned"); }
+window.onLearned = function (d) { if (d && d.tables) LEARNED = d.tables; };
 function ttText(stopName, line) {
-  var keys = ["정우빌라", "양정하이츠"], tt = null;
-  for (var k = 0; k < keys.length; k++) if (String(stopName).indexOf(keys[k]) > -1 && TIMETABLE[keys[k]][line]) tt = TIMETABLE[keys[k]][line];
-  if (!tt) return null;
   var now = new Date(), wd = now.getDay();
-  var list = (wd === 0 || isHolidayDay(now)) ? tt.hol : wd === 6 ? (tt.sat || tt.wk) : tt.wk;   // 토요일 표가 없으면 평일 표
+  var dt = (wd === 0 || isHolidayDay(now)) ? "hol" : wd === 6 ? "sat" : "wk";
+  var lt = LEARNED[stopName] && LEARNED[stopName][line], list = lt && lt[dt], src = "익힌 시간";
+  if (!list) {
+    var keys = ["정우빌라", "양정하이츠"], tt = null;
+    for (var k = 0; k < keys.length; k++) if (String(stopName).indexOf(keys[k]) > -1 && TIMETABLE[keys[k]][line]) tt = TIMETABLE[keys[k]][line];
+    if (!tt) return null;
+    list = dt === "hol" ? tt.hol : dt === "sat" ? (tt.sat || tt.wk) : tt.wk;   // 토요일 표가 없으면 평일 표
+    src = "시간표";
+  }
   var times = list.split(" "), cur = pad(now.getHours()) + ":" + pad(now.getMinutes()), nx = [];
   for (var i = 0; i < times.length && nx.length < 2; i++) if (times[i] >= cur) nx.push(times[i]);
   if (!nx.length) return { min: null, text: "오늘 운행 끝<br>첫차 " + times[0] };
   var p = nx[0].split(":"), left = (+p[0]) * 60 + (+p[1]) - (now.getHours() * 60 + now.getMinutes());
-  return { min: left, text: "시간표 " + nx[0] + (nx[1] ? "<br>그다음 " + nx[1] : " · 막차") };
+  return { min: left, text: src + " " + nx[0] + (nx[1] ? "<br>그다음 " + nx[1] : " · 막차") };
 }
 /* 실시간 정보가 없을 때 평소 시간표 안내 */
 function schedText(sc) {
@@ -1030,6 +1041,7 @@ loadCalendar();        setInterval(loadCalendar, 10 * 60 * 1000);
 loadBus();             setInterval(loadBus, CONFIG.busRefreshSec * 1000);
 loadNews();            setInterval(loadNews, 15 * 60 * 1000);
 loadBrief();           setInterval(loadBrief, 60 * 60 * 1000);
+loadLearned();         setInterval(loadLearned, 60 * 60 * 1000);
 setInterval(function () { renderEvents(); }, 60 * 1000); // 지난 일정 흐리게 갱신
 renderTermToday();      setInterval(rotateBar, 12 * 1000);
 show(0);
@@ -1037,7 +1049,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206120047";
+var PAGE_VERSION = "20261206120504";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
