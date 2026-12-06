@@ -8,7 +8,11 @@ var TOKEN = 'change-me-1234';     // 대시보드 calToken과 똑같이. 꼭 바
 
 // 캘린더
 var DAYS_AHEAD = 14;
-var EXCLUDE_CALENDARS = [];       // 빼고 싶은 캘린더 이름
+var INCLUDE_CALENDARS = ['가족 캘린더'];   // 대시보드에 보여 줄 캘린더 이름 (송국클럽하우스 캘린더는 제외)
+var HOLIDAY_CALENDAR = '대한민국의 휴일';   // 달력에 빨간 날 표시용으로만 사용
+
+function isFamily(cal) { return INCLUDE_CALENDARS.indexOf(cal.getName()) > -1; }
+function isHolidayCal(cal) { return cal.getName() === HOLIDAY_CALENDAR; }
 
 // 버스: 공공데이터포털 '부산광역시_부산버스정보시스템' 활용신청 후 받은 일반 인증키(Decoding)
 var BUS_KEY = '';
@@ -61,8 +65,8 @@ function getCalendar() {
   var events = [], cals = CalendarApp.getAllCalendars();
   for (var i = 0; i < cals.length; i++) {
     var cal = cals[i], name = cal.getName();
-    if (EXCLUDE_CALENDARS.indexOf(name) > -1 || cal.isHidden()) continue;
-    var isHoliday = /휴일|공휴일|Holiday/i.test(name);
+    if (!isFamily(cal) && !isHolidayCal(cal)) continue;
+    var isHoliday = isHolidayCal(cal);
     var list = cal.getEvents(start, end);
     for (var j = 0; j < list.length; j++) {
       var ev = list[j];
@@ -90,7 +94,7 @@ function dayCounts(now) {
   var cals = CalendarApp.getAllCalendars();
   for (var i = 0; i < cals.length; i++) {
     var cal = cals[i];
-    if (EXCLUDE_CALENDARS.indexOf(cal.getName()) > -1 || cal.isHidden() || /휴일|공휴일|Holiday/i.test(cal.getName())) continue;
+    if (!isFamily(cal)) continue;
     var list = cal.getEvents(from, to);
     for (var j = 0; j < list.length; j++) {
       var ev = list[j];
@@ -105,7 +109,7 @@ function dayCounts(now) {
 /* ---------------- 연말 결산 (올해 캘린더 통계) ---------------- */
 function getYearStats() {
   var cache = CacheService.getScriptCache();
-  var hit = cache.get('year');
+  var hit = cache.get('year_family');
   if (hit) return JSON.parse(hit);
   var tz = 'Asia/Seoul', now = new Date(), y = now.getFullYear();
   var start = new Date(y, 0, 1), end = new Date(y + 1, 0, 1);
@@ -114,7 +118,7 @@ function getYearStats() {
   var cals = CalendarApp.getAllCalendars();
   for (var i = 0; i < cals.length; i++) {
     var cal = cals[i];
-    if (EXCLUDE_CALENDARS.indexOf(cal.getName()) > -1 || cal.isHidden() || /휴일|공휴일|Holiday/i.test(cal.getName())) continue;
+    if (!isFamily(cal)) continue;
     var list = cal.getEvents(start, end);
     for (var j = 0; j < list.length; j++) {
       var ev = list[j], t = ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime();
@@ -131,7 +135,7 @@ function getYearStats() {
     .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4);
   var result = { year: y, total: total, allDay: allDay, byMonth: byMonth, byWeekday: byWeekday, slots: slots, top: top,
                  updated: Utilities.formatDate(now, tz, 'M/d HH:mm') };
-  cache.put('year', JSON.stringify(result), 21600);  // 6시간 캐시
+  cache.put('year_family', JSON.stringify(result), 21600);  // 6시간 캐시
   return result;
 }
 

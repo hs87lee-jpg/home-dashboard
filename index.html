@@ -387,7 +387,8 @@ var CONFIG = {
   // 경제 뉴스: 홈 오른쪽 칸 + 뉴스 화면
   news: true,
 
-  // 화면 순서와 머무는 시간(초)
+  // 화면 순서 (메인 화면에서 누를 때마다 다음 화면으로)
+  returnHomeSec: 60,                // 다른 화면에서 이 시간(초)이 지나면 메인으로 돌아옴
   screens: [
     { id: "home",     sec: 60 },
     { id: "calendar", sec: 25 },
@@ -892,9 +893,10 @@ function show(i) {
 
   resetRotate();
 }
+/* 메인 화면은 고정. 화면을 누르면 다음 화면으로, 다른 화면은 잠시 뒤 메인으로 돌아옴 */
 function resetRotate() {
   if (rotateTimer) clearTimeout(rotateTimer);
-  if (list.length > 1) rotateTimer = setTimeout(function () { show(idx + 1); }, list[idx].sec * 1000);
+  if (idx !== 0) rotateTimer = setTimeout(function () { show(0); }, CONFIG.returnHomeSec * 1000);
 }
 
 var tx = null;
