@@ -162,6 +162,7 @@
   .bcard .m.soon small { color: var(--amber); }
   .bcard .m.now { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 2vw; font-weight: 700; color: var(--amber); }
   .bcard .m.none { font-size: 2vw; color: var(--mist); }
+  .bcard .m.tt { color: var(--village); font-size: 3vw; }
   .bcard .empty { font-size: 1.5vw; color: var(--mist); opacity: 1; }
   .bus-note { margin: auto; max-width: 60%; text-align: center; font-size: 1.7vw; line-height: 1.6; color: var(--mist); }
   .bus-note b { display: block; font-size: 2vw; color: var(--foam); margin-bottom: 0.6vw; }
@@ -584,6 +585,29 @@ function loadBus() {
   if (!on) { showBus(false); return; }
   jsonp("bus", "onBus");
 }
+/* 마을버스 정류장 시간표 (과거 운행 기반 예상 시각). 키: 정류장 이름에 들어간 방면 → 노선 → 평일·토·휴일 */
+var TIMETABLE = {
+  "정우빌라": {
+    "부산진구11": {
+      wk: "06:04 06:23 06:45 07:05 07:26 07:51 08:22 08:42 09:04 09:25 09:46 10:07 10:26 10:40 11:02 11:23 11:46 12:08 12:25 12:57 13:17 13:30 13:44 13:59 14:12 14:25 14:40 14:51 15:05 15:22 15:33 15:45 15:58 16:12 16:27 16:42 16:58 17:09 17:38 17:55 18:19 18:35 18:57 19:15 19:34 19:55 20:15 20:35 20:55 21:15 21:34",
+      sat: "06:04 06:24 06:44 07:03 07:24 07:44 08:03 08:23 08:45 09:04 09:24 09:44 10:03 10:24 10:46 11:03 11:23 11:43 12:05 12:27 12:57 13:28 13:51 14:05 14:21 14:36 15:00 15:28 15:46 16:07 16:31 17:04 17:20 17:42 17:59 18:23 18:53 19:35 19:53 20:15 20:35 20:55 21:16 21:37",
+      hol: "06:06 06:23 06:45 07:04 07:24 07:44 08:03 08:25 08:44 09:04 09:30 09:52 10:13 10:38 11:01 11:24 11:47 12:08 12:31 12:59 13:26 13:44 14:05 14:24 14:44 15:05 15:25 15:47 16:08 16:27 16:48 17:07 17:26 17:42 18:20 18:51 19:36 19:52 20:16 20:35 20:55 21:14 21:38 21:56"
+    }
+  },
+  "양정하이츠": {}
+};
+// 시간표에서 지금 이후 두 대 → "다음 14:25 · 14:40"
+function ttText(stopName, line) {
+  var keys = ["정우빌라", "양정하이츠"], tt = null;
+  for (var k = 0; k < keys.length; k++) if (String(stopName).indexOf(keys[k]) > -1 && TIMETABLE[keys[k]][line]) tt = TIMETABLE[keys[k]][line];
+  if (!tt) return null;
+  var now = new Date(), wd = now.getDay();
+  var list = (wd === 0 || isHolidayDay(now)) ? tt.hol : wd === 6 ? tt.sat : tt.wk;
+  var times = list.split(" "), cur = pad(now.getHours()) + ":" + pad(now.getMinutes()), nx = [];
+  for (var i = 0; i < times.length && nx.length < 2; i++) if (times[i] >= cur) nx.push(times[i]);
+  if (!nx.length) return { big: "", text: "오늘 운행 끝<br>첫차 " + times[0] };
+  return { big: nx[0], text: "시간표 기준" + (nx[1] ? "<br>그다음 " + nx[1] : " · 막차") };
+}
 /* 실시간 정보가 없을 때 평소 시간표 안내 */
 function schedText(sc) {
   if (!sc) return "도착 정보 없음";
@@ -631,11 +655,13 @@ window.onBus = function (d) {
       // 안내판 한 줄: [노선] 정거장·다음 차 ........ 큰 분
       var l1 = (a.sta1 ? a.sta1 + "정거장 전" : "") + (a.low1 ? (a.sta1 ? " " : "") + "저상" : "");
       var l2 = a.min2 !== null ? "다음 " + a.min2 + "분" : "";
-      var m = a.min1 === null ? (a.sched ? "" : "<span class='m none'>-</span>")
+      var tt = a.min1 === null ? ttText(st.name, a.line) : null;
+      var m = tt ? (tt.big ? "<span class='m tt'>" + tt.big + "</span>" : "")
+            : a.min1 === null ? (a.sched ? "" : "<span class='m none'>-</span>")
             : a.min1 <= 1 ? "<span class='m now'>곧 도착</span>"
             : "<span class='m" + (a.min1 <= 3 ? " soon" : "") + "'>" + a.min1 + "<small>분</small></span>";
       h += "<div class='bus'><span class='no" + (ma ? " ma" : "") + "'>" + esc(String(a.line).replace("부산진구", "진구")) + "</span>" +
-           "<span class='s'>" + (a.min1 === null ? schedText(a.sched) : (l1 || "&nbsp;") + (l2 ? "<br>" + l2 : "")) + "</span>" + m + "</div>";
+           "<span class='s'>" + (tt ? tt.text : a.min1 === null ? schedText(a.sched) : (l1 || "&nbsp;") + (l2 ? "<br>" + l2 : "")) + "</span>" + m + "</div>";
     }
     h += "</div>";
   }
@@ -941,7 +967,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206112930";
+var PAGE_VERSION = "20261206114523";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
