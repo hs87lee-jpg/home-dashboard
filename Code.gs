@@ -39,6 +39,7 @@ function doGet(e) {
   try {
     if (p.type === 'bus') return out(cb, getBus());
     if (p.type === 'news') return out(cb, getNews());
+    if (p.type === 'year') return out(cb, getYearStats());
     return out(cb, getCalendar());
   } catch (err) {
     return out(cb, { error: String(err) });
@@ -78,7 +79,60 @@ function getCalendar() {
     }
   }
   events.sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : 0; });
-  return { updated: Utilities.formatDate(now, tz, 'HH:mm'), events: events };
+  return { updated: Utilities.formatDate(now, tz, 'HH:mm'), events: events, counts: dayCounts(now) };
+}
+
+// 히트맵용: 최근 12주 날짜별 일정 개수 (공휴일 캘린더 제외)
+function dayCounts(now) {
+  var tz = 'Asia/Seoul', counts = {};
+  var from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 90);
+  var to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  var cals = CalendarApp.getAllCalendars();
+  for (var i = 0; i < cals.length; i++) {
+    var cal = cals[i];
+    if (EXCLUDE_CALENDARS.indexOf(cal.getName()) > -1 || cal.isHidden() || /휴일|공휴일|Holiday/i.test(cal.getName())) continue;
+    var list = cal.getEvents(from, to);
+    for (var j = 0; j < list.length; j++) {
+      var ev = list[j];
+      var d = ev.isAllDayEvent() ? Utilities.formatDate(ev.getAllDayStartDate(), Session.getScriptTimeZone(), 'yyyy-MM-dd')
+                                 : Utilities.formatDate(ev.getStartTime(), tz, 'yyyy-MM-dd');
+      counts[d] = (counts[d] || 0) + 1;
+    }
+  }
+  return counts;
+}
+
+/* ---------------- 연말 결산 (올해 캘린더 통계) ---------------- */
+function getYearStats() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('year');
+  if (hit) return JSON.parse(hit);
+  var tz = 'Asia/Seoul', now = new Date(), y = now.getFullYear();
+  var start = new Date(y, 0, 1), end = new Date(y + 1, 0, 1);
+  var byMonth = [0,0,0,0,0,0,0,0,0,0,0,0], byWeekday = [0,0,0,0,0,0,0];
+  var slots = { 아침: 0, 오후: 0, 저녁: 0, 밤: 0 }, titles = {}, total = 0, allDay = 0;
+  var cals = CalendarApp.getAllCalendars();
+  for (var i = 0; i < cals.length; i++) {
+    var cal = cals[i];
+    if (EXCLUDE_CALENDARS.indexOf(cal.getName()) > -1 || cal.isHidden() || /휴일|공휴일|Holiday/i.test(cal.getName())) continue;
+    var list = cal.getEvents(start, end);
+    for (var j = 0; j < list.length; j++) {
+      var ev = list[j], t = ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime();
+      var m = +Utilities.formatDate(t, tz, 'M') - 1, wd = +Utilities.formatDate(t, tz, 'u') % 7, h = +Utilities.formatDate(t, tz, 'H');
+      total++; byMonth[m]++; byWeekday[wd]++;
+      if (ev.isAllDayEvent()) allDay++;
+      else slots[h < 6 ? '밤' : h < 12 ? '아침' : h < 18 ? '오후' : '저녁']++;
+      var key = ev.getTitle().replace(/\s+/g, ' ').trim();
+      if (key) titles[key] = (titles[key] || 0) + 1;
+    }
+  }
+  var top = Object.keys(titles).map(function (k) { return [k, titles[k]]; })
+    .filter(function (x) { return x[1] > 1; })
+    .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4);
+  var result = { year: y, total: total, allDay: allDay, byMonth: byMonth, byWeekday: byWeekday, slots: slots, top: top,
+                 updated: Utilities.formatDate(now, tz, 'M/d HH:mm') };
+  cache.put('year', JSON.stringify(result), 21600);  // 6시간 캐시
+  return result;
 }
 
 /* ---------------- 버스 (부산 BIMS) ---------------- */
@@ -201,6 +255,7 @@ function getNews() {
 
 /* 설정 확인용: 편집기에서 이 함수를 실행하면 로그에 결과가 나와요 */
 function testAll() {
+  Logger.log(JSON.stringify(getYearStats()).slice(0, 600));
   Logger.log(JSON.stringify(getBus()).slice(0, 1500));
   Logger.log(JSON.stringify(getNews()).slice(0, 800));
 }

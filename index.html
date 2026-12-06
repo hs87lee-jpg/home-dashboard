@@ -156,6 +156,57 @@
   #eb-term { color: var(--mist); }
   #eb-term .eb-tag { color: var(--amber); }
 
+  /* ---------- 낮 테마: 밝은 바탕 + 또렷한 테두리 (Retro 대비에서 빌림) ---------- */
+  body.theme-day { --ink: #E4EAF2; --tide: #FFFFFF; --line: rgba(23,34,53,0.16); --foam: #172235; --mist: #56657D; --amber: #C46F00; --city: #2F6FE0; --village: #1D8F66; }
+  body.theme-day .board, body.theme-day .h-up, body.theme-day .panel, body.theme-day .wr-cell, body.theme-day .wr-hero {
+    border: 2px solid #172235; box-shadow: 0.45vw 0.45vw 0 #172235; }
+  body.theme-day .h-wx { border-left-color: rgba(23,34,53,0.25); }
+  body.theme-day .g1 { color: #1E6FD9; } body.theme-day .g2 { color: #1D8F66; } body.theme-day .g3 { color: #C46F00; } body.theme-day .g4 { color: #D23F3F; }
+  body.theme-day .cal .sun { color: #D23F3F; } body.theme-day .cal .sat { color: #1E6FD9; }
+  body.theme-day .chip { background: rgba(196,111,0,0.12); }
+  .pop { color: var(--city) !important; }
+  .cal .today span.num { background: var(--foam); color: var(--tide); }
+
+  /* ---------- 히트맵 ---------- */
+  table.heat { border-collapse: separate; border-spacing: 0.35vw; margin: -0.35vw; }
+  .heat td { width: 2.1vw; height: 2.1vw; border-radius: 0.45vw; background: var(--line); padding: 0; }
+  .heat td.l1 { background: rgba(255,181,71,0.35); } .heat td.l2 { background: rgba(255,181,71,0.6); }
+  .heat td.l3 { background: rgba(255,181,71,0.85); } .heat td.l4 { background: var(--amber); }
+  body.theme-day .heat td.l1 { background: rgba(196,111,0,0.25); } body.theme-day .heat td.l2 { background: rgba(196,111,0,0.5); }
+  body.theme-day .heat td.l3 { background: rgba(196,111,0,0.75); }
+  .heat td.today { box-shadow: 0 0 0 2px var(--foam) inset; }
+  .heat td.future { background: transparent; }
+  .heat th { font-size: 1.2vw; font-weight: 400; color: var(--mist); width: 1.6vw; padding-right: 0.3vw; text-align: left; }
+  .heat-foot { font-size: 1.5vw; line-height: 1.6; color: var(--mist); margin-top: 1vw; }
+  .heat-foot span { display: block; }
+  body.theme-day .ico { text-shadow: 0 0 1px rgba(23,34,53,0.55); }
+  .heat-foot #dd-body b { color: var(--foam); font-weight: 600; }
+
+  /* ---------- 연말 결산 ---------- */
+  #s-wrapped { padding: 2.2vw 2.6vw; }
+  .wr-grid { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: stretch; align-content: stretch; }
+  .wr-hero, .wr-cell { border-radius: 1.2vw; padding: 1.8vw 2vw; overflow: hidden; margin: 0 1.4vw 1.4vw 0; }
+  .wr-hero { width: 38%; height: 48%; background: var(--amber); color: #172235; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: flex-end; justify-content: flex-end; }
+  .wr-year { font-size: 15vw; font-weight: 700; line-height: 0.82; letter-spacing: -0.01em; }
+  .wr-total { font-size: 2.2vw; font-weight: 600; margin-top: 1vw; }
+  .wr-total b { font-size: 3.4vw; }
+  .wr-sub { font-size: 1.5vw; margin-top: 0.4vw; opacity: 0.75; }
+  .wr-cell { background: var(--tide); }
+  .wr-month { width: 54%; width: calc(62% - 2.8vw); height: 48%; margin-right: 0; }
+  .wr-grid > .wr-cell:nth-child(3), .wr-grid > .wr-cell:nth-child(4), .wr-grid > .wr-cell:nth-child(5) { width: 31%; width: calc(33.33% - 0.94vw); height: 44%; margin-bottom: 0; }
+  .wr-grid > .wr-cell:nth-child(5) { margin-right: 0; }
+  .bars { display: -webkit-flex; display: flex; -webkit-align-items: flex-end; align-items: flex-end; height: 70%; }
+  .bar { -webkit-flex: 1 1 0; flex: 1 1 0; margin: 0 0.25vw; text-align: center; font-size: 1.2vw; color: var(--mist); display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: flex-end; justify-content: flex-end; height: 100%; }
+  .bar i { display: block; background: var(--line); border-radius: 0.4vw 0.4vw 0 0; min-height: 0.3vw; margin-bottom: 0.4vw; }
+  .bar.top i { background: var(--amber); }
+  .bar.top { color: var(--foam); font-weight: 600; }
+  .wr-row { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; font-size: 1.75vw; padding: 0.55vw 0; border-bottom: 1px solid var(--line); }
+  .wr-row:last-child { border-bottom: 0; }
+  .wr-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 1vw; }
+  .wr-row b { color: var(--amber); font-weight: 700; }
+  .wr-big { font-size: 4vw; font-weight: 700; color: var(--foam); }
+  .wr-note { font-size: 1.5vw; color: var(--mist); margin-top: 0.6vw; line-height: 1.5; }
+
   /* (예전 구조용) */
   #s-home { -webkit-flex-direction: column; flex-direction: column; }
   .main { display: -webkit-flex; display: flex; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
@@ -169,7 +220,7 @@
   .bus { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.5vw 0; font-size: 1.9vw; }
   .bus .no { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-width: 7vw; padding: 0.3vw 0.8vw; margin-right: 1.4vw; border-radius: 0.6vw; background: #2f7de1; text-align: center; font-weight: 500; font-size: 1.7vw; }
   .bus .m { font-size: 2.6vw; font-weight: 300; margin-right: 1vw; }
-  .bus .m.soon { color: #ff9b5c; }
+  .bus .m.soon { color: var(--amber); }
   .bus .s { opacity: 0.55; font-size: 1.6vw; }
   .bus .nx { margin-left: auto; opacity: 0.5; font-size: 1.6vw; }
   #bus-body { -webkit-transition: opacity 0.25s; transition: opacity 0.25s; min-height: 11vw; }
@@ -276,10 +327,38 @@
       <div class="label">다가오는 일정</div>
       <div id="upcoming"></div>
     </div>
-    <div class="panel fixed" id="dd-panel">
-      <div class="label">남은 날</div>
-      <div id="dd-body"></div>
-      <div class="memo" id="memo"></div>
+    <div class="panel fixed" id="heat-panel">
+      <div class="label">최근 12주 일정</div>
+      <table class="heat" id="heat"></table>
+      <div class="heat-foot"><span id="heat-sum"></span><span id="dd-body"></span></div>
+      <div id="memo" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 화면: 연말 결산 (12월에만) ===== -->
+<div class="screen" id="s-wrapped">
+  <div class="wr-grid">
+    <div class="wr-hero">
+      <div class="wr-year num" id="wr-year"></div>
+      <div class="wr-total">올해 일정 <b class="num" id="wr-total">-</b>개</div>
+      <div class="wr-sub" id="wr-sub"></div>
+    </div>
+    <div class="wr-cell wr-month">
+      <div class="label" id="wr-month-h">가장 바빴던 달</div>
+      <div class="bars" id="wr-months"></div>
+    </div>
+    <div class="wr-cell">
+      <div class="label" id="wr-wd-h">요일별</div>
+      <div class="bars wd" id="wr-wd"></div>
+    </div>
+    <div class="wr-cell">
+      <div class="label">자주 있었던 일정</div>
+      <div id="wr-top"></div>
+    </div>
+    <div class="wr-cell">
+      <div class="label">주로 언제</div>
+      <div id="wr-slot"></div>
     </div>
   </div>
 </div>
@@ -319,6 +398,7 @@ var CONFIG = {
     { id: "home",     sec: 60 },
     { id: "calendar", sec: 25 },
     { id: "news",     sec: 20 },
+    { id: "wrapped",  sec: 25, months: [12] },   // 연말 결산: 12월에만
     { id: "photo",    sec: 30 }     // 사진이 없으면 자동으로 건너뜀
   ],
 
@@ -340,6 +420,7 @@ var CONFIG = {
   ],
   photoSeconds: 10,
 
+  dayStart: 7, dayEnd: 18,          // 이 시간대엔 밝은 낮 화면, 나머지는 어두운 밤 화면
   nightStart: 23, nightEnd: 7,
   reloadHours: 6
 };
@@ -393,6 +474,7 @@ function tick() {
   var night = CONFIG.nightStart > CONFIG.nightEnd ? (h >= CONFIG.nightStart || h < CONFIG.nightEnd)
                                                   : (h >= CONFIG.nightStart && h < CONFIG.nightEnd);
   setClass(document.body, "night", night);
+  setClass(document.body, "theme-day", h >= CONFIG.dayStart && h < CONFIG.dayEnd);
 }
 
 /* ---------------- 날씨 ---------------- */
@@ -466,10 +548,38 @@ function loadAir() {
 /* ---------------- 구글 캘린더 (JSONP) ---------------- */
 var EVENTS = null; // null = 아직 못 받음
 var CAL_MSG = "";
+var COUNTS = null;
+/* 최근 12주 히트맵: 열 = 주(왼쪽이 과거), 행 = 요일 */
+function renderHeat() {
+  if (!COUNTS) { $("heat-panel").style.display = "none"; return; }
+  $("heat-panel").style.display = "";
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var lastSun = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
+  var first = new Date(lastSun.getFullYear(), lastSun.getMonth(), lastSun.getDate() - 77);
+  var h = "", total = 0, busiest = null, max = 0;
+  for (var r = 0; r < 7; r++) {
+    h += "<tr><th>" + (r % 2 === 1 ? WEEK[r] : "") + "</th>";
+    for (var c = 0; c < 12; c++) {
+      var d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + c * 7 + r);
+      if (d > today) { h += "<td class='future'></td>"; continue; }
+      var n = COUNTS[ymd(d)] || 0;
+      total += n;
+      if (n > max) { max = n; busiest = d; }
+      var lv = n === 0 ? "" : n === 1 ? "l1" : n === 2 ? "l2" : n <= 4 ? "l3" : "l4";
+      h += "<td class='" + lv + (d.getTime() === today.getTime() ? " today" : "") + "'></td>";
+    }
+    h += "</tr>";
+  }
+  $("heat").innerHTML = h;
+  $("heat-sum").innerHTML = "12주 동안 일정 " + total + "개" + (busiest ? ", 가장 바빴던 날 " + (busiest.getMonth() + 1) + "/" + busiest.getDate() + " " + max + "개" : "");
+}
+
 window.onCal = function (data) {
   if (!data || data.error) { CAL_MSG = "캘린더 연결 오류 (토큰 확인)"; renderEvents(); return; }
   CAL_MSG = "";
   EVENTS = data.events || [];
+  COUNTS = data.counts || null;
+  renderHeat();
   renderEvents();
   if (idx > -1 && list[idx].id === "calendar") renderCalendar();
 };
@@ -707,17 +817,46 @@ function renderCalendar() {
 /* ---------------- D-day ---------------- */
 var memoIdx = 0;
 function renderDday() {
-  if (!CONFIG.ddays.length && !CONFIG.memos.length) { $("dd-panel").style.display = "none"; return; }
   var today = new Date(); today.setHours(0, 0, 0, 0);
-  var html = "";
-  for (var i = 0; i < CONFIG.ddays.length; i++) {
+  var parts = [];
+  for (var i = 0; i < CONFIG.ddays.length && parts.length < 2; i++) {
     var diff = Math.round((parseLocal(CONFIG.ddays[i].date) - today) / 86400000);
-    if (diff < -7) continue; // 지난 지 일주일 넘은 건 숨김
-    html += "<div class='dd'><b>" + (diff === 0 ? "D-DAY" : diff > 0 ? "D-" + diff : "D+" + (-diff)) + "</b>" + esc(CONFIG.ddays[i].name) + "</div>";
+    if (diff < 0) continue;
+    parts.push(esc(CONFIG.ddays[i].name) + " <b>" + (diff === 0 ? "오늘" : "D-" + diff) + "</b>");
   }
-  $("dd-body").innerHTML = html;
-  $("memo").innerHTML = CONFIG.memos.length ? esc(CONFIG.memos[memoIdx++ % CONFIG.memos.length]) : "";
+  $("dd-body").innerHTML = parts.join("&nbsp;&nbsp;&nbsp;");
 }
+
+/* ---------------- 연말 결산 ---------------- */
+function loadYear() {
+  for (var i = 0; i < list.length; i++) if (list[i].id === "wrapped") { jsonp("year", "onYear"); return; }
+}
+window.onYear = function (y) {
+  if (!y || y.error) return;
+  $("wr-year").innerHTML = y.year;
+  $("wr-total").innerHTML = y.total;
+  $("wr-sub").innerHTML = "종일 일정 " + y.allDay + "개 포함, " + y.updated + " 기준";
+  function bars(id, arr, labels, headId, headFmt) {
+    var max = 0, top = 0, h = "";
+    for (var i = 0; i < arr.length; i++) if (arr[i] > max) { max = arr[i]; top = i; }
+    for (var j = 0; j < arr.length; j++) {
+      var pct = max ? Math.round(arr[j] / max * 100) : 0;
+      h += "<div class='bar" + (j === top && max ? " top" : "") + "'><i style='height:" + pct + "%'></i>" + labels[j] + "</div>";
+    }
+    $(id).innerHTML = h;
+    if (max) $(headId).innerHTML = headFmt(top, max);
+  }
+  bars("wr-months", y.byMonth, ["1","2","3","4","5","6","7","8","9","10","11","12"], "wr-month-h",
+       function (i, n) { return "가장 바빴던 달은 " + (i + 1) + "월, 일정 " + n + "개"; });
+  bars("wr-wd", y.byWeekday, WEEK, "wr-wd-h", function (i) { return "가장 바쁜 요일은 " + WEEK[i] + "요일"; });
+  var t = "";
+  for (var k = 0; k < y.top.length; k++) t += "<div class='wr-row'><span>" + esc(y.top[k][0]) + "</span><b>" + y.top[k][1] + "번</b></div>";
+  $("wr-top").innerHTML = t || "<div class='empty'>반복된 일정이 없어요</div>";
+  var best = null, sum = 0;
+  for (var key in y.slots) { sum += y.slots[key]; if (!best || y.slots[key] > y.slots[best]) best = key; }
+  $("wr-slot").innerHTML = best && sum ? "<div class='wr-big'>" + best + "</div><div class='wr-note'>시간이 정해진 일정 " + sum + "개 중 " +
+    Math.round(y.slots[best] / sum * 100) + "%가 " + best + " 시간대였어요.</div>" : "<div class='empty'>데이터가 부족해요</div>";
+};
 
 /* ---------------- 사진 ---------------- */
 var photoIdx = 0, useA = true, photoTimer = null;
@@ -739,6 +878,7 @@ var list = [];
 for (var s = 0; s < CONFIG.screens.length; s++) {
   if (CONFIG.screens[s].id === "photo" && !CONFIG.photos.length) continue;
   if (CONFIG.screens[s].id === "news" && !(CONFIG.news && CONFIG.calUrl)) continue;
+  if (CONFIG.screens[s].id === "wrapped" && (!CONFIG.calUrl || (CONFIG.screens[s].months || []).indexOf(new Date().getMonth() + 1) < 0)) continue;
   list.push(CONFIG.screens[s]);
 }
 var idx = -1, rotateTimer = null;
@@ -778,6 +918,7 @@ tick();                setInterval(tick, 5000);
 loadWeather();         setInterval(loadWeather, 30 * 60 * 1000);
 loadAir();             setInterval(loadAir, 60 * 60 * 1000);
 loadCalendar();        setInterval(loadCalendar, 10 * 60 * 1000);
+loadYear();            setInterval(loadYear, 3 * 60 * 60 * 1000);
 loadBus();             setInterval(loadBus, CONFIG.busRefreshSec * 1000);
 loadNews();            setInterval(loadNews, 15 * 60 * 1000);
 setInterval(function () { renderEvents(); }, 60 * 1000); // 지난 일정 흐리게 갱신
