@@ -8,8 +8,10 @@
 <meta name="apple-mobile-web-app-title" content="홈 대시보드">
 <title>홈 대시보드</title>
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700&display=swap&text=0123456789%3A-%2B%C2%B0%25">
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; background: #0b0b0d; color: #fff; overflow: hidden; }
+  :root { --ink: #172235; --tide: #1F2D45; --line: rgba(237,241,246,0.10); --foam: #EDF1F6; --mist: #8A97AD; --amber: #FFB547; --city: #5B8DEF; --village: #46B98F; }
+  html, body { margin: 0; padding: 0; height: 100%; background: #172235; background: var(--ink); color: #EDF1F6; color: var(--foam); overflow: hidden; }
   body { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
   * { box-sizing: border-box; }
 
@@ -23,14 +25,14 @@
   .col { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-width: 0; min-height: 0; }
   .left  { -webkit-flex: 0 0 44%; flex: 0 0 44%; margin-right: 1.4vw; }
   .right { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
-  .panel { background: rgba(255,255,255,0.06); border-radius: 1.6vw; padding: 1.8vw 2vw; margin-bottom: 1.4vw; overflow: hidden; min-height: 0; }
+  .panel { background: var(--tide); border-radius: 1.2vw; padding: 1.8vw 2vw; margin-bottom: 1.4vw; overflow: hidden; min-height: 0; }
   .panel:last-child { margin-bottom: 0; }
   .grow { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
   .fixed { -webkit-flex: 0 0 auto; flex: 0 0 auto; }
   .row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
   .between { -webkit-justify-content: space-between; justify-content: space-between; }
   .around { -webkit-justify-content: space-around; justify-content: space-around; }
-  .label { font-size: 1.5vw; letter-spacing: 0.15em; opacity: 0.5; margin-bottom: 1.2vw; }
+  .label { font-size: 1.9vw; font-weight: 600; color: var(--foam); margin-bottom: 1vw; }
   .muted { opacity: 0.55; }
 
   @media (orientation: portrait) {
@@ -79,7 +81,8 @@
   .wd .lo { opacity: 0.5; }
 
   /* ---------- 달력 ---------- */
-  .cal-head { font-size: 3vw; font-weight: 300; margin-bottom: 1.4vw; }
+  .cal-head { font-size: 3vw; font-weight: 600; margin-bottom: 1.4vw; }
+  .day-h { color: var(--mist); opacity: 1 !important; }
   table.cal { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .cal th { font-size: 1.5vw; opacity: 0.5; font-weight: 400; padding-bottom: 0.8vw; }
   .cal td { text-align: center; vertical-align: top; font-size: 2vw; font-weight: 300; height: 6.2vw; padding-top: 0.4vw; }
@@ -96,43 +99,62 @@
   .dd b { display: inline-block; min-width: 10vw; font-weight: 500; }
   .memo { font-size: 1.9vw; opacity: 0.75; margin-top: 1vw; line-height: 1.5; }
 
-  /* ---------- 홈 (세로 3단) ---------- */
-  #s-home { -webkit-flex-direction: column; flex-direction: column; }
-  .hrow { display: -webkit-flex; display: flex; min-height: 0; margin-bottom: 1.2vw; }
-  .hrow > .panel, .hrow > .bus-grid { margin-bottom: 0; }
-  .top { -webkit-flex: 0 0 auto; flex: 0 0 auto; }
-  .mid { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
-  .clock-p { -webkit-flex: 0 0 36%; flex: 0 0 36%; margin-right: 1.2vw; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; }
-  .clock-p .time { font-size: 9.5vw; }
-  .clock-p .date { font-size: 2vw; }
-  .weather-p { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
-  .sched-p { -webkit-flex: 0 0 30%; flex: 0 0 30%; margin-right: 1.2vw; }
-  .up-p { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
-  .sched-p .ev { font-size: 1.8vw; }
-  .sched-p .ev .t { width: 6.4vw; }
+  /* ---------- 홈: 집 안의 정류장 안내판 ---------- */
+  #s-home { -webkit-flex-direction: column; flex-direction: column; padding: 2.2vw 2.6vw 1.6vw; }
+  .num { font-family: "Big Shoulders Display", "Avenir Next Condensed", "DIN Condensed", sans-serif; font-variant-numeric: tabular-nums; }
 
-  /* 버스 2x2 */
-  .bus-grid { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: stretch; align-content: stretch; }
-  .bcard { width: 49.2%; width: calc(50% - 0.6vw); background: rgba(255,255,255,0.06); border-radius: 1.6vw; padding: 1.3vw 1.5vw; overflow: hidden; margin-bottom: 1.2vw; }
-  .bcard:nth-child(odd) { margin-right: 1.2vw; }
-  .bcard:nth-child(3), .bcard:nth-child(4) { margin-bottom: 0; }
-  .bcard .bh { font-size: 1.85vw; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bcard .bd { font-size: 1.4vw; opacity: 0.5; margin: 0.1vw 0 0.6vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bcard .bus { padding: 0.35vw 0; font-size: 1.6vw; }
-  .bcard .bus .no { min-width: 5.6vw; font-size: 1.45vw; padding: 0.2vw 0.6vw; margin-right: 1vw; }
-  .bcard .bus .m { font-size: 2.2vw; }
-  .bcard .bus .s { font-size: 1.35vw; }
-  .bcard .bus .nx { font-size: 1.35vw; }
-  .bcard .empty { font-size: 1.5vw; }
-  .bus .no.ma { background: #3aa76d; }   /* 마을버스 */
-  .bus-upd { font-size: 1.2vw; opacity: 0.4; float: right; font-weight: 400; }
+  /* 윗줄: 상자 없이 열린 띠 */
+  .h-top { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; padding-bottom: 1.8vw; }
+  .h-clock { -webkit-flex: 0 0 34%; flex: 0 0 34%; }
+  .h-clock .time { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-weight: 500; font-size: 13vw; line-height: 0.86; letter-spacing: -0.01em; color: var(--foam); }
+  .h-clock .date { font-size: 2.1vw; color: var(--mist); margin-top: 0.9vw; }
+  .h-wx { -webkit-flex: 1 1 auto; flex: 1 1 auto; padding-left: 2.6vw; border-left: 1px solid var(--line); }
+  .wx-now { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  .h-wx .w-now { font-size: 4.4vw; font-weight: 300; }
+  .h-wx .w-desc { font-size: 1.7vw; color: var(--mist); line-height: 1.55; margin-left: 2vw; }
+  .h-wx .air-mini { font-size: 1.6vw; color: var(--mist); }
+  .h-wx .hours { display: -webkit-flex; display: flex; margin-top: 1.6vw; }
+  .h-wx .hour { font-size: 1.5vw; color: var(--mist); }
+  .h-wx .hour .ico { font-size: 2.2vw; margin: 0.3vw 0; }
+  .h-wx .hour b { color: var(--foam); font-weight: 400; }
 
-  /* 아랫줄 두 줄 */
-  .econ-bar { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding: 1vw 2vw; }
-  .eb-line { font-size: 1.8vw; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-transition: opacity 0.5s; transition: opacity 0.5s; }
-  .eb-tag { display: inline-block; min-width: 9vw; font-size: 1.45vw; color: #ffc77f; margin-right: 1vw; }
-  .eb-line .src { font-size: 1.4vw; opacity: 0.45; margin-left: 0.8vw; }
-  #eb-term .eb-tag { color: #7fc4ff; }
+  /* 가운데 */
+  .h-mid { display: -webkit-flex; display: flex; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
+  .h-sched { -webkit-flex: 0 0 29%; flex: 0 0 29%; margin-right: 2vw; overflow: hidden; }
+  .h-up { -webkit-flex: 1 1 auto; flex: 1 1 auto; overflow: hidden; background: var(--tide); border-radius: 1.2vw; padding: 1.6vw 2vw; }
+  .sec-h { font-size: 1.9vw; font-weight: 600; color: var(--foam); margin-bottom: 0.6vw; }
+  .sec-h.sub { font-size: 1.6vw; color: var(--mist); font-weight: 500; margin-top: 1.4vw; }
+  .h-sched .ev, .h-up .ev { font-size: 1.8vw; border-bottom-color: var(--line); }
+  .h-sched .ev .t { width: 6.2vw; color: var(--mist); opacity: 1; }
+  .h-sched .empty, .h-up .empty { color: var(--mist); opacity: 1; }
+
+  /* 버스 안내판 2x2 */
+  .board { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; background: var(--tide); border-radius: 1.2vw; padding: 0.6vw 0.4vw; }
+  .bcard { width: 50%; padding: 1.2vw 1.8vw; overflow: hidden; }
+  .bcard:nth-child(1), .bcard:nth-child(2) { border-bottom: 1px solid var(--line); }
+  .bcard:nth-child(odd) { border-right: 1px solid var(--line); }
+  .bcard .bh { font-size: 1.85vw; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bcard .bd { font-size: 1.4vw; color: var(--mist); margin: 0.15vw 0 0.7vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bcard .bus { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.45vw 0; }
+  .bcard .no { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-width: 5.4vw; text-align: center; font-size: 1.45vw; font-weight: 600; padding: 0.15vw 0.5vw; border-radius: 0.5vw; background: var(--city); color: #fff; margin-right: 1vw; }
+  .bcard .no.ma { background: var(--village); }
+  .bcard .s { -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 1.3vw; line-height: 1.3; color: var(--mist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bcard .m { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-weight: 700; font-size: 3.4vw; line-height: 1; color: var(--foam); text-align: right; min-width: 6vw; }
+  .bcard .m small { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.3vw; font-weight: 500; color: var(--mist); margin-left: 0.2vw; }
+  .bcard .m.soon { color: var(--amber); }
+  .bcard .m.soon small { color: var(--amber); }
+  .bcard .m.now { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 2vw; font-weight: 700; color: var(--amber); }
+  .bcard .m.none { font-size: 2vw; color: var(--mist); }
+  .bcard .empty { font-size: 1.5vw; color: var(--mist); opacity: 1; }
+  .bus-upd { float: right; font-size: 1.25vw; font-weight: 400; color: var(--mist); }
+
+  /* 아랫줄: 경제 두 줄 */
+  .h-econ { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding-top: 1.4vw; margin-top: 1.6vw; border-top: 1px solid var(--line); }
+  .eb-line { font-size: 1.75vw; line-height: 1.65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--foam); -webkit-transition: opacity 0.5s; transition: opacity 0.5s; }
+  .eb-tag { display: inline-block; min-width: 10vw; font-size: 1.5vw; font-weight: 600; color: var(--mist); margin-right: 1vw; }
+  .eb-line .src { font-size: 1.4vw; color: var(--mist); margin-left: 1vw; }
+  #eb-term { color: var(--mist); }
+  #eb-term .eb-tag { color: var(--amber); }
 
   /* (예전 구조용) */
   #s-home { -webkit-flex-direction: column; flex-direction: column; }
@@ -160,9 +182,9 @@
   .econ { padding: 0.75vw 0; border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 1.85vw; line-height: 1.35; }
   .econ:last-child { border-bottom: 0; }
   .econ .n { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .chip { display: inline-block; font-size: 1.35vw; padding: 0.15vw 0.7vw; border-radius: 0.6vw; background: rgba(255,184,92,0.16); color: #ffc77f; margin: 0.4vw 0.5vw 0 0; }
+  .chip { display: inline-block; font-size: 1.35vw; padding: 0.15vw 0.7vw; border-radius: 0.6vw; background: rgba(255,181,71,0.14); color: var(--amber); margin: 0.4vw 0.5vw 0 0; }
   .econ .src { font-size: 1.35vw; opacity: 0.45; }
-  .term-t { font-size: 2.6vw; font-weight: 500; color: #ffc77f; }
+  .term-t { font-size: 2.6vw; font-weight: 500; color: var(--amber); }
   .term-d { font-size: 1.8vw; line-height: 1.5; margin-top: 0.5vw; }
   .term-e { font-size: 1.6vw; line-height: 1.5; opacity: 0.6; margin-top: 0.4vw; }
   .tbox { padding: 1vw 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
@@ -195,37 +217,34 @@
 
 <!-- ===== 화면 1: 홈 (분할) ===== -->
 <div class="screen" id="s-home">
-  <!-- 윗줄: 시간 | 날씨 -->
-  <div class="hrow top">
-    <div class="panel clock-p">
+  <div class="h-top">
+    <div class="h-clock">
       <div class="time" id="h-time">--:--</div>
       <div class="date" id="h-date"></div>
     </div>
-    <div class="panel weather-p">
-      <div class="row">
+    <div class="h-wx">
+      <div class="wx-now">
         <div class="w-now" id="w-now">--°</div>
         <div class="w-desc" id="w-desc"></div>
         <div class="air-mini" id="air"></div>
       </div>
-      <div class="row hours" id="w-hours"></div>
+      <div class="hours" id="w-hours"></div>
     </div>
   </div>
-  <!-- 가운데: 일정 | 버스 4곳 -->
-  <div class="hrow mid">
-    <div class="panel sched-p">
-      <div class="label">오늘 일정</div>
+  <div class="h-mid">
+    <div class="h-sched">
+      <div class="sec-h">오늘</div>
       <div id="h-today"><div class="empty">불러오는 중…</div></div>
-      <div class="day-h" id="h-tmr-h">내일</div>
+      <div class="sec-h sub" id="h-tmr-h">내일</div>
       <div id="h-tmr"></div>
     </div>
-    <div class="bus-grid" id="bus-grid" style="display:none"></div>
-    <div class="panel up-p" id="up-alt">
-      <div class="label">이후 일정</div>
+    <div class="board" id="bus-grid" style="display:none"></div>
+    <div class="h-up" id="up-alt">
+      <div class="sec-h">이후 일정</div>
       <div id="upcoming-home"></div>
     </div>
   </div>
-  <!-- 아랫줄: 주요 경제뉴스 한 줄 + 경제용어 한 줄 -->
-  <div class="panel econ-bar">
+  <div class="h-econ">
     <div class="eb-line" id="eb-news"><span class="eb-tag">경제</span><span class="muted">뉴스 불러오는 중…</span></div>
     <div class="eb-line" id="eb-term"></div>
   </div>
@@ -258,7 +277,7 @@
       <div id="upcoming"></div>
     </div>
     <div class="panel fixed" id="dd-panel">
-      <div class="label">D-DAY</div>
+      <div class="label">남은 날</div>
       <div id="dd-body"></div>
       <div class="memo" id="memo"></div>
     </div>
@@ -367,9 +386,9 @@ function tick() {
   var hm = pad(d.getHours()) + ":" + pad(d.getMinutes());
   $("h-time").innerHTML = hm;
   $("p-time").innerHTML = hm;
-  $("h-date").innerHTML = d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일";
+  $("h-date").innerHTML = (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일";
   $("p-sub").innerHTML = (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일" +
-    (latest.temp !== null ? " · " + latest.desc + " " + latest.temp + "°" : "");
+    (latest.temp !== null ? "   " + latest.desc + " " + latest.temp + "°" : "");
   var h = d.getHours();
   var night = CONFIG.nightStart > CONFIG.nightEnd ? (h >= CONFIG.nightStart || h < CONFIG.nightEnd)
                                                   : (h >= CONFIG.nightStart && h < CONFIG.nightEnd);
@@ -400,8 +419,8 @@ function loadWeather() {
     latest.temp = Math.round(c.temperature_2m); latest.desc = info[0];
 
     $("w-now").innerHTML = info[0] + " " + Math.round(c.temperature_2m) + "°";
-    $("w-desc").innerHTML = info[1] + " · 체감 " + Math.round(c.apparent_temperature) + "°<br>" +
-      "최고 " + Math.round(dl.temperature_2m_max[0]) + "° / 최저 " + Math.round(dl.temperature_2m_min[0]) + "° · ☂ " + (dl.precipitation_probability_max[0] || 0) + "%";
+    $("w-desc").innerHTML = info[1] + ", 체감 " + Math.round(c.apparent_temperature) + "°<br>" +
+      "최고 " + Math.round(dl.temperature_2m_max[0]) + "° 최저 " + Math.round(dl.temperature_2m_min[0]) + "°, 비 " + (dl.precipitation_probability_max[0] || 0) + "%";
 
     var now = new Date();
     var key = ymd(now) + "T" + pad(now.getHours()) + ":00", start = 0;
@@ -410,7 +429,7 @@ function loadWeather() {
     for (var k = 0; k < 18; k += 3) {
       var j = start + k; if (j >= hr.time.length) break;
       h += "<div class='hour'>" + (k === 0 ? "지금" : hr.time[j].slice(11, 13) + "시") +
-           "<span class='ico'>" + wx(hr.weather_code[j])[0] + "</span>" + Math.round(hr.temperature_2m[j]) + "°" +
+           "<span class='ico'>" + wx(hr.weather_code[j])[0] + "</span><b>" + Math.round(hr.temperature_2m[j]) + "°</b>" +
            "<div class='pop'>" + (hr.precipitation_probability[j] || 0) + "%</div></div>";
     }
     $("w-hours").innerHTML = h;
@@ -495,11 +514,14 @@ window.onBus = function (d) {
     else if (!st.arrivals.length) h += "<div class='empty'>도착 예정 버스 없음</div>";
     for (var i = 0; i < st.arrivals.length && i < 3; i++) {
       var a = st.arrivals[i], ma = /[가-힣]/.test(a.line);  // '부산진구11' 같은 마을버스
-      var m = a.min1 === null ? "<span class='m'>-</span><span class='s'>정보 없음</span>"
-            : "<span class='m" + (a.min1 <= 3 ? " soon" : "") + "'>" + (a.min1 <= 1 ? "곧 도착" : a.min1 + "분") + "</span>" +
-              (a.sta1 ? "<span class='s'>" + a.sta1 + "정거장" + (a.low1 ? " · 저상" : "") + "</span>" : (a.low1 ? "<span class='s'>저상</span>" : ""));
-      h += "<div class='bus'><span class='no" + (ma ? " ma" : "") + "'>" + esc(String(a.line).replace("부산진구", "진구")) + "</span>" + m +
-           (a.min2 !== null ? "<span class='nx'>다음 " + a.min2 + "분</span>" : "") + "</div>";
+      // 안내판 한 줄: [노선] 정거장·다음 차 ........ 큰 분
+      var l1 = (a.sta1 ? a.sta1 + "정거장 전" : "") + (a.low1 ? (a.sta1 ? " " : "") + "저상" : "");
+      var l2 = a.min2 !== null ? "다음 " + a.min2 + "분" : "";
+      var m = a.min1 === null ? "<span class='m none'>-</span>"
+            : a.min1 <= 1 ? "<span class='m now'>곧 도착</span>"
+            : "<span class='m" + (a.min1 <= 3 ? " soon" : "") + "'>" + a.min1 + "<small>분</small></span>";
+      h += "<div class='bus'><span class='no" + (ma ? " ma" : "") + "'>" + esc(String(a.line).replace("부산진구", "진구")) + "</span>" +
+           "<span class='s'>" + (a.min1 === null ? "도착 정보 없음" : (l1 || "&nbsp;") + (l2 ? "<br>" + l2 : "")) + "</span>" + m + "</div>";
     }
     h += "</div>";
   }
@@ -542,7 +564,7 @@ function dailyTerm() {
 function renderTermToday() {  // 뉴스가 없을 때를 대비한 기본 표시
   if (typeof TERMS === "undefined" || !TERMS.length || NEWS.length) return;
   var t = TERMS[dailyTerm()];
-  $("eb-term").innerHTML = "<span class='eb-tag'>💡 " + esc(t.t) + "</span>" + esc(t.d);
+  $("eb-term").innerHTML = "<span class='eb-tag'>" + esc(t.t) + "</span>" + esc(t.d);
 }
 function rotateBar() {
   if (!NEWS.length) return;
@@ -552,7 +574,7 @@ function rotateBar() {
   n.style.opacity = m.style.opacity = 0;
   setTimeout(function () {
     n.innerHTML = "<span class='eb-tag'>경제 뉴스</span>" + esc(it.title) + "<span class='src'>" + esc(it.source) + "</span>";
-    m.innerHTML = "<span class='eb-tag'>💡 " + esc(t.t) + "</span>" + esc(t.d);
+    m.innerHTML = "<span class='eb-tag'>" + esc(t.t) + "</span>" + esc(t.d);
     n.style.opacity = m.style.opacity = 1;
   }, 500);
 }
@@ -574,7 +596,7 @@ window.onNews = function (d) {
     var c = "";
     for (var k = 0; k < it.terms.length && k < chips; k++) c += "<span class='chip'>" + esc(TERMS[it.terms[k]].t) + "</span>";
     return "<div class='econ'><span class='n'>" + esc(it.title) + "</span>" + c +
-           "<span class='src'>" + esc(it.source) + (it.time ? " · " + it.time : "") + "</span></div>";
+           "<span class='src'>" + esc(it.source) + (it.time ? "  " + it.time : "") + "</span></div>";
   }
   var home = "", full = "", used = {}, termList = "", n = 0;
   TICK = [];
@@ -629,7 +651,7 @@ function renderEvents() {
   if (!EVENTS) return;
   var now = new Date(), tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   $("h-today").innerHTML = listFor(now, 6, now) || "<div class='empty'>오늘 일정 없음</div>";
-  $("h-tmr-h").innerHTML = "내일 · " + (tmr.getMonth() + 1) + "/" + tmr.getDate() + " " + WEEK[tmr.getDay()];
+  $("h-tmr-h").innerHTML = "내일 " + (tmr.getMonth() + 1) + "/" + tmr.getDate() + " " + WEEK[tmr.getDay()];
   $("h-tmr").innerHTML = listFor(tmr, 3, null) || "<div class='empty'>일정 없음</div>";
 
   // 다가오는 7일
