@@ -358,8 +358,8 @@ function getLearned() {
 
 /* ---------------- 가족 공지 (휴대폰에서 보내면 대시보드 맨 위에 표시) ----------------
  * 휴대폰에서 ?type=memo&token=... 주소를 열면 보내기 화면이 나옵니다. (홈 화면에 추가해 두면 편해요)
- * 공지는 최대 3개, 각자 정한 기간이 지나면 저절로 사라집니다. */
-var NOTICE_MAX = 3;
+ * 공지는 1건만 띄우고(새로 보내면 바뀜), 정한 기간이 지나면 저절로 사라집니다. */
+var NOTICE_MAX = 1;   // 공지는 1건만: 새로 보내면 이전 공지를 바꿈
 
 function noticeList() {
   var raw = PropertiesService.getScriptProperties().getProperty('notices'), now = Date.now();
@@ -414,7 +414,7 @@ var NOTICE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
   '.n div{flex:1}.n small{display:block;color:#5E6A7D;font-size:12px}.n button{border:0;background:none;color:#D23F3F;font:inherit;padding:6px}' +
   '.msg{color:#5E6A7D;font-size:14px;min-height:20px;margin-top:10px}.cnt{float:right;color:#5E6A7D}' +
   '</style></head><body>' +
-  '<h1>대시보드 공지 보내기</h1><p class="sub">보내면 거실 아이패드 맨 위에 바로 떠요.</p>' +
+  '<h1>대시보드 공지 보내기</h1><p class="sub">보내면 거실 아이패드 맨 위에 바로 떠요. 공지는 1건만 보이고, 새로 보내면 바뀌어요.</p>' +
   '<div class="card"><textarea id="t" maxlength="60" placeholder="예: 오늘 저녁은 외식해요"></textarea>' +
   '<label>보내는 사람 <span class="cnt" id="c">0/60</span></label><input id="w" maxlength="10" placeholder="예: 엄마">' +
   '<label>보여 줄 기간</label><div class="days"><button data-d="1" class="on">오늘만</button><button data-d="3">3일</button><button data-d="7">일주일</button><button data-d="0">지울 때까지</button></div>' +
