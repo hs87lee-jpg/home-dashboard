@@ -166,7 +166,6 @@
   .bcard .m.soon small { color: var(--amber); }
   .bcard .m.now { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 2vw; font-weight: 700; color: var(--amber); }
   .bcard .m.none { font-size: 2vw; color: var(--mist); }
-  .bcard .m.tt { color: var(--village); font-size: 3vw; }
   .bcard .empty { font-size: 1.5vw; color: var(--mist); opacity: 1; }
   .bus-note { margin: auto; max-width: 60%; text-align: center; font-size: 1.7vw; line-height: 1.6; color: var(--mist); }
   .bus-note b { display: block; font-size: 2vw; color: var(--foam); margin-bottom: 0.6vw; }
@@ -619,8 +618,9 @@ function ttText(stopName, line) {
   var list = (wd === 0 || isHolidayDay(now)) ? tt.hol : wd === 6 ? tt.sat : tt.wk;
   var times = list.split(" "), cur = pad(now.getHours()) + ":" + pad(now.getMinutes()), nx = [];
   for (var i = 0; i < times.length && nx.length < 2; i++) if (times[i] >= cur) nx.push(times[i]);
-  if (!nx.length) return { big: "", text: "오늘 운행 끝<br>첫차 " + times[0] };
-  return { big: nx[0], text: "시간표 기준" + (nx[1] ? "<br>그다음 " + nx[1] : " · 막차") };
+  if (!nx.length) return { min: null, text: "오늘 운행 끝<br>첫차 " + times[0] };
+  var p = nx[0].split(":"), left = (+p[0]) * 60 + (+p[1]) - (now.getHours() * 60 + now.getMinutes());
+  return { min: left, text: "시간표 " + nx[0] + (nx[1] ? "<br>그다음 " + nx[1] : " · 막차") };
 }
 /* 실시간 정보가 없을 때 평소 시간표 안내 */
 function schedText(sc) {
@@ -670,7 +670,8 @@ window.onBus = function (d) {
       var l1 = (a.sta1 ? a.sta1 + "정거장 전" : "") + (a.low1 ? (a.sta1 ? " " : "") + "저상" : "");
       var l2 = a.min2 !== null ? "다음 " + a.min2 + "분" : "";
       var tt = a.min1 === null ? ttText(st.name, a.line) : null;
-      var m = tt ? (tt.big ? "<span class='m tt'>" + tt.big + "</span>" : "")
+      var m = tt ? (tt.min === null ? "" : tt.min <= 1 ? "<span class='m now'>곧 도착</span>"
+                 : "<span class='m" + (tt.min <= 3 ? " soon" : "") + "'>" + tt.min + "<small>분</small></span>")
             : a.min1 === null ? (a.sched ? "" : "<span class='m none'>-</span>")
             : a.min1 <= 1 ? "<span class='m now'>곧 도착</span>"
             : "<span class='m" + (a.min1 <= 3 ? " soon" : "") + "'>" + a.min1 + "<small>분</small></span>";
@@ -1003,7 +1004,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206115243";
+var PAGE_VERSION = "20261206115338";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
