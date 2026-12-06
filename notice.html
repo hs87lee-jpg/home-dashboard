@@ -93,7 +93,7 @@
     <div id="l"><div class="none">불러오는 중…</div></div>
   </div>
   <div class="card">
-    <div class="now-h">지안이 가정통신문 · 유치원 일정 <span style="font-size:12px">(사진을 찍으면 날짜·준비물을 읽어 와요)</span></div>
+    <div class="now-h">지안이 가정통신문 · 유치원 일정 <span style="font-size:12px">(사진을 찍으면 만 4세 반 날짜·준비물만 읽어 와요)</span></div>
     <label class="shoot"><input type="file" id="ph" accept="image/*">📷 사진 찍기 / 고르기</label>
     <div class="msg" id="pm"></div>
     <div id="rv"></div>
@@ -273,9 +273,11 @@ if (!API || !TOKEN) {
       this.disabled = true; $("pm").className = "msg"; $("pm").textContent = "저장하는 중…";
       post({ type: "saveprep", items: RV }, function (d) {
         if (!d || d.error) { $("sv").disabled = false; $("pm").className = "msg err"; $("pm").textContent = "저장하지 못했어요. " + (d && d.error ? d.error : ""); return; }
-        var nc = RV.filter(function (x) { return x.kind === "event" && x.cal; }).length;
+        var c = d.cal || {};
         RV = []; drawRV(); showPrep(d.prep);
-        $("pm").className = "msg ok"; $("pm").textContent = "저장했어요." + (nc ? " 캘린더에 일정 " + nc + "개를 넣었어요." : "") + " 아이패드에는 3분 안에 떠요.";
+        $("pm").className = "msg ok";
+        $("pm").textContent = "저장했어요." + (c.fam ? " 가족 캘린더에 " + c.fam + "개," : "") + (c.mine ? " 가족 캘린더에 쓸 권한이 없어 내 캘린더에 " + c.mine + "개," : "") +
+          (c.fail ? " 캘린더에 넣지 못한 일정 " + c.fail + "개," : "") + " 아이패드에는 3분 안에 떠요.";
       });
     };
   }

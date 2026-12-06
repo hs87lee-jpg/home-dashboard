@@ -69,9 +69,10 @@ function getCalendar() {
   var events = [], cals = CalendarApp.getAllCalendars();
   for (var i = 0; i < cals.length; i++) {
     var cal = cals[i], name = cal.getName();
-    if (!isFamily(cal) && !isHolidayCal(cal)) continue;
+    var mine = !isFamily(cal) && !isHolidayCal(cal) && cal.getId() === CalendarApp.getDefaultCalendar().getId();
+    if (!isFamily(cal) && !isHolidayCal(cal) && !mine) continue;
     var isHoliday = isHolidayCal(cal);
-    var list = cal.getEvents(start, end);
+    var list = mine ? cal.getEvents(start, end, { search: LETTER_TAG }) : cal.getEvents(start, end);   // 내 캘린더는 가정통신문 일정만
     for (var j = 0; j < list.length; j++) {
       var ev = list[j];
       var allDay = ev.isAllDayEvent(), stz = Session.getScriptTimeZone();
@@ -743,6 +744,8 @@ function testAll() {
  * 사진은 읽기만 하고 저장하지 않음. 정리된 항목만 'kidprep'에 남김.
  * 일정(행사)이 있는 항목만 가족 캘린더에 '지안 ...' 일정으로 넣음. */
 var KID_NAME = '지안';
+var KID_CLASS = '만 4세';   // 가정통신문에서 이 연령(반) 내용만 뽑음
+var LETTER_TAG = '(가정통신문에서 추가)';
 var LETTER_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 function doPost(e) {
   var p = {};
@@ -750,7 +753,7 @@ function doPost(e) {
   if (p.token !== TOKEN) return jsonOut({ error: 'unauthorized' });
   try {
     if (p.type === 'readletter') return jsonOut(readLetter(p.image, p.mime));
-    if (p.type === 'saveprep') return jsonOut({ prep: savePrep(p.items || []) });
+    if (p.type === 'saveprep') { var sv = savePrep(p.items || []); return jsonOut({ prep: sv.prep, cal: sv.cal }); }
     return jsonOut({ error: '알 수 없는 요청' });
   } catch (err) { return jsonOut({ error: String(err) }); }
 }
@@ -766,6 +769,7 @@ function readLetter(b64, mime) {
     '- title: 짧게 (예: "가을 소풍", "참여수업 동의서 제출")\n' +
     '- prep: 챙길 준비물을 짧은 낱말로 (예: ["도시락","물통","돗자리"]). 없으면 []\n' +
     '- note: 꼭 알아야 할 한 줄(복장, 등원 시간 변경 등), 없으면 ""\n' +
+    '- 아이는 ' + KID_CLASS + ' 반이에요. 연령·반별로 내용이 나뉘어 있으면 ' + KID_CLASS + ' 내용과 전체(모든 연령) 대상 내용만 넣고, 다른 연령(만 3세, 만 5세 등) 내용은 빼 주세요.\n' +
     '사진에 없는 내용은 지어내지 마세요. 매일 하는 일반 안내는 빼 주세요.';
   var schema = { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
     kind: { type: 'STRING', enum: ['event', 'due'] }, date: { type: 'STRING' }, time: { type: 'STRING' }, title: { type: 'STRING' },
@@ -801,7 +805,7 @@ function famCal() {
 }
 // 확인한 항목 저장: 일정(event)이고 '캘린더에 넣기'면 가족 캘린더에도 '지안 제목'으로 추가
 function savePrep(items) {
-  var list = prepList(), cal = null, now = Date.now();
+  var list = prepList(), cal = null, now = Date.now(), calRes = { fam: 0, mine: 0, fail: 0 };
   for (var i = 0; i < items.length && i < 20; i++) {
     var it = items[i];
     if (!/^\d{4}-\d\d-\d\d$/.test(it.date || '') || !String(it.title || '').trim()) continue;
@@ -809,17 +813,23 @@ function savePrep(items) {
               title: String(it.title).trim().slice(0, 40), prep: (it.prep || []).map(function (s) { return String(s).trim(); }).filter(String).slice(0, 12),
               note: String(it.note || '').slice(0, 60) };
     if (x.kind === 'event' && it.cal) {
-      cal = cal || famCal();
-      var desc = (x.prep.length ? '준비물: ' + x.prep.join(', ') + '\n' : '') + (x.note ? x.note + '\n' : '') + '(가정통신문에서 추가)';
-      var ev;
-      if (x.time) { var st = new Date(x.date + 'T' + ('0' + x.time).slice(-5) + ':00+09:00'); ev = cal.createEvent(KID_NAME + ' ' + x.title, st, new Date(st.getTime() + 3600000), { description: desc }); }
-      else ev = cal.createAllDayEvent(KID_NAME + ' ' + x.title, new Date(x.date + 'T00:00:00+09:00'), { description: desc });
-      x.ev = ev.getId();
+      // 가족 캘린더에 쓰기 권한이 없으면(공유받은 캘린더) 내 캘린더에 넣음 → 대시보드는 표시로 찾아서 함께 보여 줌
+      var desc = (x.prep.length ? '준비물: ' + x.prep.join(', ') + '\n' : '') + (x.note ? x.note + '\n' : '') + LETTER_TAG;
+      var cals = [famCal(), CalendarApp.getDefaultCalendar()], done = false;
+      for (var c = 0; c < cals.length && !done; c++) {
+        try {
+          var ev;
+          if (x.time) { var st = new Date(x.date + 'T' + ('0' + x.time).slice(-5) + ':00+09:00'); ev = cals[c].createEvent(KID_NAME + ' ' + x.title, st, new Date(st.getTime() + 3600000), { description: desc }); }
+          else ev = cals[c].createAllDayEvent(KID_NAME + ' ' + x.title, new Date(x.date + 'T00:00:00+09:00'), { description: desc });
+          x.ev = ev.getId(); done = true; calRes[c === 0 ? 'fam' : 'mine']++;
+        } catch (err) {}
+      }
+      if (!done) calRes.fail++;
     }
     list.push(x);   // 일정·준비물·제출할 것 모두 준비물 칸에
   }
   PropertiesService.getScriptProperties().setProperty('kidprep', JSON.stringify(list.slice(-40)));
-  return prepList();
+  return { prep: prepList(), cal: calRes };
 }
 function delPrep(id) {
   var raw = PropertiesService.getScriptProperties().getProperty('kidprep'), list = raw ? JSON.parse(raw) : [];
