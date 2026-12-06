@@ -275,8 +275,8 @@
         <div class="air-mini" id="air"></div>
       </div>
       <div class="wx-split">
-        <div class="wx-today"><div class="wx-h">오늘</div><div class="hours" id="w-hours"></div></div>
-        <div class="wx-week"><div class="wx-h">이번 주<span class="brief-btn" id="brief-btn" style="display:none">▶ 브리핑 듣기</span></div><div class="hours" id="w-week-home"></div></div>
+        <div class="wx-today"><div class="wx-h">오늘<span class="brief-btn" id="brief-btn-day" style="display:none">▶ 오늘 브리핑</span></div><div class="hours" id="w-hours"></div></div>
+        <div class="wx-week"><div class="wx-h">이번 주<span class="brief-btn" id="brief-btn-week" style="display:none">▶ 주간 브리핑</span></div><div class="hours" id="w-week-home"></div></div>
       </div>
     </div>
   </div>
@@ -720,26 +720,29 @@ window.onBus = function (d) {
   $("bus-grid").innerHTML = out;
 };
 
-/* ---------------- 주간 날씨 음성 브리핑 ---------------- */
-var BRIEF = null, briefAudio = null, briefOn = false;
+/* ---------------- 날씨 음성 브리핑 (오늘 / 이번 주) ---------------- */
+var BR = { day: { info: null, src: "", id: "", label: "▶ 오늘 브리핑" }, week: { info: null, src: "", id: "", label: "▶ 주간 브리핑" } };
+var briefAudio = null, briefOn = "";
 function loadBrief() { if (CONFIG.calUrl) jsonp("brief", "onBrief"); }
 window.onBrief = function (d) {
-  if (!d || d.error === "unauthorized" || !d.text) return;
-  BRIEF = d;
-  $("brief-btn").style.display = "";
-  // 음성 파일은 새로 만들어졌을 때만 미리 받아 둠 (누르는 순간 바로 재생되도록)
-  if (d.id && d.id !== BRIEF_AUDIO_ID) jsonp("briefaudio", "onBriefAudio");
+  if (!d || d.error) return;
+  var kinds = ["day", "week"];
+  for (var i = 0; i < kinds.length; i++) {
+    var k = kinds[i], info = d[k];
+    if (!info || !info.text) continue;
+    BR[k].info = info;
+    $("brief-btn-" + k).style.display = "";
+    // 음성은 새로 만들어졌을 때만 미리 받아 둠 (누르는 순간 바로 재생되도록)
+    if (info.id && info.id !== BR[k].id) jsonp("briefaudio&kind=" + k, "onBriefAudio_" + k);
+  }
 };
-var BRIEF_AUDIO_ID = "", BRIEF_SRC = "";
-window.onBriefAudio = function (d) {
-  if (!d || !d.data) return;
-  BRIEF_AUDIO_ID = d.id; BRIEF_SRC = "data:audio/wav;base64," + d.data;
-};
+window.onBriefAudio_day = function (d) { if (d && d.data) { BR.day.id = d.id; BR.day.src = "data:audio/wav;base64," + d.data; } };
+window.onBriefAudio_week = function (d) { if (d && d.data) { BR.week.id = d.id; BR.week.src = "data:audio/wav;base64," + d.data; } };
 function stopBrief() {
   if (briefAudio) { try { briefAudio.pause(); } catch (e) {} briefAudio = null; }
   if (window.speechSynthesis) speechSynthesis.cancel();
-  briefOn = false;
-  $("brief-btn").innerHTML = "▶ 브리핑 듣기";
+  if (briefOn) $("brief-btn-" + briefOn).innerHTML = BR[briefOn].label;
+  briefOn = "";
 }
 function speakBrief(text) {   // 음성 파일이 없을 때 아이패드 기본 음성으로 읽기
   if (!window.speechSynthesis) { stopBrief(); return; }
@@ -748,23 +751,27 @@ function speakBrief(text) {   // 음성 파일이 없을 때 아이패드 기본
   u.onend = stopBrief;
   speechSynthesis.speak(u);
 }
-function playBrief() {
-  if (briefOn) { stopBrief(); return; }
-  if (!BRIEF) return;
-  briefOn = true;
-  $("brief-btn").innerHTML = "■ 멈추기";
-  if (!BRIEF_SRC) { speakBrief(BRIEF.text); return; }
-  briefAudio = new Audio(BRIEF_SRC);
+function playBrief(k) {
+  var was = briefOn;
+  stopBrief();
+  if (was === k || !BR[k].info) return;   // 같은 버튼을 다시 누르면 멈춤
+  briefOn = k;
+  $("brief-btn-" + k).innerHTML = "■ 멈추기";
+  if (!BR[k].src) { speakBrief(BR[k].info.text); return; }
+  briefAudio = new Audio(BR[k].src);
   briefAudio.onended = stopBrief;
-  briefAudio.onerror = function () { briefAudio = null; speakBrief(BRIEF.text); };
+  briefAudio.onerror = function () { briefAudio = null; speakBrief(BR[k].info.text); };
   var pr = briefAudio.play();
-  if (pr && pr.catch) pr.catch(function () { if (briefAudio) { briefAudio = null; speakBrief(BRIEF.text); } });
+  if (pr && pr.catch) pr.catch(function () { if (briefAudio) { briefAudio = null; speakBrief(BR[k].info.text); } });
 }
 (function () {   // 버튼을 눌러도 화면이 넘어가지 않게
-  var b = $("brief-btn");
-  b.addEventListener("touchstart", function (e) { e.stopPropagation(); }, false);
-  b.addEventListener("touchend", function (e) { e.stopPropagation(); e.preventDefault(); playBrief(); }, false);
-  b.addEventListener("click", function (e) { e.stopPropagation(); playBrief(); }, false);
+  function bind(k) {
+    var b = $("brief-btn-" + k);
+    b.addEventListener("touchstart", function (e) { e.stopPropagation(); }, false);
+    b.addEventListener("touchend", function (e) { e.stopPropagation(); e.preventDefault(); playBrief(k); }, false);
+    b.addEventListener("click", function (e) { e.stopPropagation(); playBrief(k); }, false);
+  }
+  bind("day"); bind("week");
 })();
 
 /* ---------------- 뉴스 ---------------- */
@@ -1040,7 +1047,7 @@ loadAir();             setInterval(loadAir, 60 * 60 * 1000);
 loadCalendar();        setInterval(loadCalendar, 10 * 60 * 1000);
 loadBus();             setInterval(loadBus, CONFIG.busRefreshSec * 1000);
 loadNews();            setInterval(loadNews, 15 * 60 * 1000);
-loadBrief();           setInterval(loadBrief, 60 * 60 * 1000);
+loadBrief();           setInterval(loadBrief, 30 * 60 * 1000);
 loadLearned();         setInterval(loadLearned, 60 * 60 * 1000);
 setInterval(function () { renderEvents(); }, 60 * 1000); // 지난 일정 흐리게 갱신
 renderTermToday();      setInterval(rotateBar, 12 * 1000);
@@ -1049,7 +1056,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206120504";
+var PAGE_VERSION = "20261206121337";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

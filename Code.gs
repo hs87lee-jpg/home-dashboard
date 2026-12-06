@@ -45,7 +45,7 @@ function doGet(e) {
     if (p.type === 'news') return out(cb, getNews());
     if (p.type === 'year') return out(cb, getYearStats());
     if (p.type === 'brief') return out(cb, getBrief());
-    if (p.type === 'briefaudio') return out(cb, getBriefAudio());
+    if (p.type === 'briefaudio') return out(cb, getBriefAudio(p.kind));
     if (p.type === 'learned') return out(cb, getLearned());
     return out(cb, getCalendar());
   } catch (err) {
@@ -386,10 +386,15 @@ function getNews() {
   return result;
 }
 
-/* ---------------- 주간 날씨 음성 브리핑 (Gemini TTS) ---------------- */
+/* ---------------- 날씨 음성 브리핑 (Gemini TTS): 오늘 / 이번 주 ----------------
+ * 매일 아침 6시에 그날의 최신 예보로 두 가지를 새로 만듭니다.
+ *  - 오늘 브리핑: 오늘 하루 (시간대별 기온, 비 오는 시간, 미세먼지, 옷차림, 내일 미리보기)
+ *  - 이번 주 브리핑: 오늘부터 (다음) 일요일까지
+ * 예보는 날마다 바뀌므로 매일 다시 만들어 늘 최신 내용을 듣게 합니다. */
 var GEMINI_KEY = '';   // 구글 AI Studio에서 받은 키
 var TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
 var TTS_VOICE = 'Kore';
+var WX_LAT = 35.17, WX_LON = 129.06;
 
 function deg(t) { return t < 0 ? '영하 ' + (-t) + '도' : t + '도'; }
 function isWet(c) { return (c >= 51 && c <= 67) || (c >= 71 && c <= 77) || (c >= 80 && c <= 86) || c >= 95; }
@@ -406,35 +411,79 @@ function wxKo(c) {
   if (c >= 95) return '천둥 번개를 동반한 비가 와요';
   return '흐려요';
 }
-
-// 예보로 브리핑 원고 만들기 (내일부터 7일)
-function briefingText() {
-  var u = 'https://api.open-meteo.com/v1/forecast?latitude=35.17&longitude=129.06' +
+function hourKo(h) { return (h === 0 || h === 24) ? '밤 12시' : h < 12 ? '오전 ' + h + '시' : h === 12 ? '낮 12시' : '오후 ' + (h - 12) + '시'; }
+function forecast(days) {
+  var u = 'https://api.open-meteo.com/v1/forecast?latitude=' + WX_LAT + '&longitude=' + WX_LON +
+          '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code' +
           '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max' +
-          '&timezone=Asia%2FSeoul&forecast_days=8';
-  var d = JSON.parse(UrlFetchApp.fetch(u).getContentText()).daily;
+          '&timezone=Asia%2FSeoul&forecast_days=' + days;
+  return JSON.parse(UrlFetchApp.fetch(u).getContentText());
+}
+
+// 오늘 하루 원고
+function dayBriefingText() {
+  var f = forecast(2), h = f.hourly, d = f.daily, now = new Date();
+  var hr = +Utilities.formatDate(now, 'Asia/Seoul', 'H');
   var WK = ['일', '월', '화', '수', '목', '금', '토'];
-  var isSun = Utilities.formatDate(new Date(), 'Asia/Seoul', 'u') === '7';
-  var title = isSun ? '다음 주' : '앞으로 일주일';
-  var lines = ['안녕하세요, ' + title + ' 부산 날씨를 알려 드릴게요.'], rainy = [], coldest = null;
-  for (var i = 1; i <= 7 && i < d.time.length; i++) {
+  var p = d.time[0].split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+  var L = [(hr < 11 ? '좋은 아침이에요. ' : '안녕하세요. ') + (+p[1]) + '월 ' + (+p[2]) + '일 ' + WK[dt.getDay()] + '요일, 오늘 부산 날씨예요.'];
+  var hi = Math.round(d.temperature_2m_max[0]), lo = Math.round(d.temperature_2m_min[0]);
+  var t8 = Math.round(h.temperature_2m[8]), a8 = Math.round(h.apparent_temperature[8]), t21 = Math.round(h.temperature_2m[21]);
+  L.push('오늘은 대체로 ' + wxKo(d.weather_code[0]) + '.');
+  L.push('아침 8시 기온은 ' + deg(t8) + (a8 <= t8 - 3 ? ', 바람 때문에 체감 온도는 ' + deg(a8) + '예요.' : '예요.') +
+         ' 낮 최고 기온은 ' + deg(hi) + ', 밤 9시쯤엔 ' + deg(t21) + '까지 내려가요.');
+  // 비 오는 시간대 (6시~23시, 확률 50% 이상)
+  var wet = [], maxPop = 0;
+  // 낮에 만들면 지금 이후 시간만 봄
+  for (var i = Math.max(6, hr); i <= 23; i++) { var pp = h.precipitation_probability[i] || 0; if (pp > maxPop) maxPop = pp; if (pp >= 50) wet.push(i); }
+  if (wet.length) {
+    var s = wet[0], e = wet[wet.length - 1];
+    L.push('비 소식이 있어요. ' + (s === e ? hourKo(s) + '쯤' : hourKo(s) + '부터 ' + hourKo(e + 1) + ' 사이') +
+           ', 확률은 최대 ' + Math.round(maxPop / 10) * 10 + '퍼센트예요. 우산 꼭 챙기세요.');
+  } else if (maxPop >= 30) L.push('비 올 확률은 최대 ' + Math.round(maxPop / 10) * 10 + '퍼센트라, 작은 우산이 있으면 든든해요.');
+  else L.push('비 소식은 없어요.');
+  try {
+    var aq = JSON.parse(UrlFetchApp.fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + WX_LAT + '&longitude=' + WX_LON +
+             '&hourly=pm10,pm2_5&timezone=Asia%2FSeoul&forecast_days=1').getContentText()).hourly;
+    var p10 = 0, p25 = 0, n = 0;
+    for (var k = 8; k <= 20; k++) if (aq.pm10[k] !== null) { p10 += aq.pm10[k]; p25 += aq.pm2_5[k]; n++; }
+    if (n) {
+      p10 /= n; p25 /= n;
+      var g = Math.max(p10 <= 30 ? 0 : p10 <= 80 ? 1 : p10 <= 150 ? 2 : 3, p25 <= 15 ? 0 : p25 <= 35 ? 1 : p25 <= 75 ? 2 : 3);
+      L.push('미세먼지는 ' + ['좋음', '보통', '나쁨', '매우 나쁨'][g] + (g >= 2 ? '이에요. 외출할 땐 마스크를 챙기세요.' : '이에요.'));
+    }
+  } catch (e) {}
+  L.push('옷차림은 ' + (hi <= 5 ? '두꺼운 패딩을' : hi <= 11 ? '코트나 두꺼운 외투를' : hi <= 16 ? '가벼운 겉옷을' : hi <= 22 ? '얇은 겉옷 하나를' : '가벼운 옷차림을') + ' 추천해요.');
+  L.push('내일은 ' + wxKo(d.weather_code[1]) + '. 기온은 ' + deg(Math.round(d.temperature_2m_min[1])) + '에서 ' + deg(Math.round(d.temperature_2m_max[1])) + '예요.');
+  L.push('오늘도 좋은 하루 보내세요.');
+  return { kind: 'day', title: '오늘', text: L.join('\n') };
+}
+
+// 오늘부터 (다음) 일요일까지 원고
+function weekBriefingText() {
+  var now = new Date(), wdn = +Utilities.formatDate(now, 'Asia/Seoul', 'u') % 7;   // 0=일
+  var n = wdn === 0 ? 8 : 8 - wdn;                                                  // 일요일이면 다음 주 일요일까지
+  var d = forecast(Math.min(n, 16)).daily;
+  var WK = ['일', '월', '화', '수', '목', '금', '토'];
+  var L = ['안녕하세요, 오늘부터 ' + (wdn === 0 ? '다음 주' : '이번 주') + ' 일요일까지 부산 날씨를 알려 드릴게요.'], rainy = [], coldest = null;
+  for (var i = 0; i < n && i < d.time.length; i++) {
     var p = d.time[i].split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
     var wd = WK[dt.getDay()] + '요일';
-    var day = (i === 1 ? (+p[1]) + '월 ' : '') + (+p[2]) + '일 ' + wd;
+    var day = i === 0 ? '오늘 ' + (+p[1]) + '월 ' + (+p[2]) + '일' : i === 1 ? '내일 ' + wd : (+p[2]) + '일 ' + wd;
     var c = d.weather_code[i], hi = Math.round(d.temperature_2m_max[i]), lo = Math.round(d.temperature_2m_min[i]);
     var pop = d.precipitation_probability_max[i] || 0, wind = d.wind_speed_10m_max[i] || 0;
     var s = day + '은 ' + wxKo(c) + '. 기온은 ' + deg(lo) + '에서 ' + deg(hi) + '예요.';
     if (isWet(c) && pop >= 60) s += ' 비 올 확률은 ' + Math.round(pop / 10) * 10 + '퍼센트예요.';
     if (wind >= 24) s += ' 바람이 조금 강해요.';
-    lines.push(s);
-    if (isWet(c) && pop >= 50) rainy.push(wd);
-    if (!coldest || lo < coldest.lo) coldest = { wd: wd, lo: lo };
+    L.push(s);
+    if (isWet(c) && pop >= 50) rainy.push(i === 0 ? '오늘' : i === 1 ? '내일' : wd);
+    if (i > 0 && (!coldest || lo < coldest.lo)) coldest = { wd: i === 1 ? '내일' : wd, lo: lo };
   }
   var tail = [];
   if (rainy.length) tail.push(rainy.join(', ') + '에는 우산을 챙기세요');
   if (coldest && coldest.lo <= 3) tail.push('가장 추운 날은 ' + coldest.wd + '로, 아침 기온이 ' + deg(coldest.lo) + '까지 내려가요');
-  lines.push((tail.length ? '정리하면, ' + tail.join('. 그리고 ') + '. ' : '') + '건강한 한 주 보내세요.');
-  return { title: title, text: lines.join('\n') };
+  L.push((tail.length ? '정리하면, ' + tail.join('. 그리고 ') + '. ' : '') + '건강한 한 주 보내세요.');
+  return { kind: 'week', title: '이번 주', text: L.join('\n') };
 }
 
 // Gemini로 음성 만들기 → WAV 바이트
@@ -476,42 +525,56 @@ function briefFolder() {
   return it.hasNext() ? it.next() : DriveApp.createFolder('홈 대시보드');
 }
 
-// 매주 실행: 원고 → 음성 → 드라이브 저장(지난 파일은 휴지통으로)
-function makeBriefing() {
-  var b = briefingText(), props = PropertiesService.getScriptProperties();
-  var info = { title: b.title, text: b.text, updated: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm'), id: '', model: '', error: '' };
+// 원고 → 음성 → 드라이브 저장 (같은 종류의 지난 파일은 휴지통으로: 늘 종류별 1개만 남음)
+function makeBriefing(kind) {
+  var b = kind === 'week' ? weekBriefingText() : dayBriefingText(), props = PropertiesService.getScriptProperties();
+  var info = { kind: b.kind, title: b.title, text: b.text, updated: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm'), id: '', model: '', error: '' };
   try {
     var audio = ttsWav(b.text);
-    var old = props.getProperty('brief_id');
+    var old = props.getProperty('brief_id_' + b.kind);
     if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} }
-    var f = briefFolder().createFile(Utilities.newBlob(audio.bytes, 'audio/wav', '날씨 브리핑.wav'));
-    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    var f = briefFolder().createFile(Utilities.newBlob(audio.bytes, 'audio/wav', (b.kind === 'week' ? '이번 주' : '오늘') + ' 날씨 브리핑.wav'));
     info.id = f.getId(); info.model = audio.model;
-    props.setProperty('brief_id', info.id);
+    props.setProperty('brief_id_' + b.kind, info.id);
   } catch (e) { info.error = String(e.message || e); }   // 실패하면 아이패드 기본 음성으로 원고를 읽음
-  props.setProperty('brief_info', JSON.stringify(info));
+  props.setProperty('brief_info_' + b.kind, JSON.stringify(info));
   Logger.log(JSON.stringify(info));
   return info;
 }
 
+// 매일 아침 실행: 오늘 + 이번 주 브리핑 새로 만들기
+function makeDailyBriefings() {
+  // 예전 주간 전용 파일 정리 (처음 한 번)
+  var props = PropertiesService.getScriptProperties(), oldId = props.getProperty('brief_id');
+  if (oldId) { try { DriveApp.getFileById(oldId).setTrashed(true); } catch (e) {} props.deleteProperty('brief_id'); props.deleteProperty('brief_info'); }
+  return { day: makeBriefing('day'), week: makeBriefing('week') };
+}
+
 // 음성 파일을 base64로 (드라이브 링크는 브라우저에서 바로 재생되지 않아서)
-function getBriefAudio() {
-  var id = PropertiesService.getScriptProperties().getProperty('brief_id');
+function getBriefAudio(kind) {
+  var id = PropertiesService.getScriptProperties().getProperty('brief_id_' + (kind === 'week' ? 'week' : 'day'));
   if (!id) return { error: 'no audio' };
-  return { id: id, data: Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes()) };
+  return { kind: kind, id: id, data: Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes()) };
 }
 
 function getBrief() {
-  var s = PropertiesService.getScriptProperties().getProperty('brief_info');
-  return s ? JSON.parse(s) : { title: '이번 주', text: briefingText().text, id: '' };
+  var props = PropertiesService.getScriptProperties();
+  var d = props.getProperty('brief_info_day'), w = props.getProperty('brief_info_week');
+  return { day: d ? JSON.parse(d) : null, week: w ? JSON.parse(w) : null };
 }
 
-// 한 번만 실행: 매주 일요일 저녁 6시에 자동으로 브리핑 만들기
-function setupWeeklyBriefing() {
+// 편집기에서 테스트용: 오늘 브리핑만 다시 만들기
+function makeDayBriefingNow() { return makeBriefing('day'); }
+
+// 한 번만 실행: 매일 아침 6시 자동 생성 예약 + 지금 바로 만들어 보기
+function setupBriefings() {
   var ts = ScriptApp.getProjectTriggers();
-  for (var i = 0; i < ts.length; i++) if (ts[i].getHandlerFunction() === 'makeBriefing') ScriptApp.deleteTrigger(ts[i]);
-  ScriptApp.newTrigger('makeBriefing').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(18).inTimezone('Asia/Seoul').create();
-  return makeBriefing();
+  for (var i = 0; i < ts.length; i++) {
+    var fn = ts[i].getHandlerFunction();
+    if (fn === 'makeBriefing' || fn === 'makeDailyBriefings') ScriptApp.deleteTrigger(ts[i]);
+  }
+  ScriptApp.newTrigger('makeDailyBriefings').timeBased().everyDays(1).atHour(6).inTimezone('Asia/Seoul').create();
+  return makeDailyBriefings();
 }
 
 /* 설정 확인용: 편집기에서 이 함수를 실행하면 로그에 결과가 나와요 */
