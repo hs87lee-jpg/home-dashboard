@@ -1438,11 +1438,11 @@ function renderMetroStrip() {
     var dirs = [["up", "노포행"], ["down", "다대포행"]];
     h = lineDot(1) + "<span class='mn'>부전역</span>";
     for (var i = 0; i < 2; i++) {
-      var nx = metroNext(dirs[i][0], n.m, 2);
+      var nx = metroNext(dirs[i][0], n.m + MWALK, 2);   // 걸어가는 동안 떠나는 열차는 빼고, 탈 수 있는 다음·다다음 열차
       h += "<span class='mdir'><span class='md'>" + dirs[i][1] + "</span>";
       if (!nx.length) h += "<span class='mt'>운행 끝</span>";
       for (var j = 0; j < nx.length; j++) {
-        var left = nx[j].m - n.m, cls = left < MWALK ? " miss" : left <= MWALK + 3 ? " soon" : "";
+        var left = nx[j].m - n.m, cls = left <= MWALK + 3 ? " soon" : "";   // 주황: 지금 나가야 탐
         h += "<span class='mt" + cls + "'><b>" + left + "</b>분 " + nx[j].t + (nx[j].sp ? "*" : "") + "</span>";
       }
       h += "</span>";
@@ -2184,7 +2184,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206203813";
+var PAGE_VERSION = "20261206205017";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
