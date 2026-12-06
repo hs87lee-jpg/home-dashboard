@@ -143,7 +143,7 @@
   .h-sched .ev.up { padding: 0.45vw 0; font-size: 1.65vw; }
 
   /* 버스 안내판 2x2 */
-  .board { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; background: var(--tide); border-radius: 1.2vw; padding: 1.3vw 1.8vw 0.8vw; }
+  .board { min-width: 0; -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; background: var(--tide); border-radius: 1.2vw; padding: 1.3vw 1.8vw 0.8vw; }
   .bgroup { -webkit-flex: 1 1 0; flex: 1 1 0; min-height: 0; }
   .bgroup + .bgroup { margin-top: 1.3vw; }
   .bgh { font-size: 2vw; font-weight: 700; color: var(--foam); margin-bottom: 0.2vw; }
@@ -231,7 +231,26 @@
   .pickbtn { float: right; font-size: 1.3vw; font-weight: 600; color: var(--city); background: var(--ink); border-radius: 1vw; padding: 0.2vw 0.9vw; margin: 0.1vw 0 0 1vw; }
   .chip-bus.pin { background: rgba(224,120,0,0.10); border-radius: 0.8vw; margin-left: -0.5vw; padding-left: 0.5vw; padding-right: 0.5vw !important; }
   .chip-bus.pin .no:before { content: "★ "; }
-  .chip-bus.go { background: rgba(224,120,0,0.07); border-radius: 0.8vw; margin-left: -0.5vw; padding-left: 0.5vw; padding-right: 0.5vw !important; }
+  .chip-bus .nx { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; text-align: right; font-size: 1.15vw; font-weight: 500; color: var(--mist); white-space: nowrap; padding-left: 0.4vw; }
+  .chip-bus .nx + .tm .q { width: 0; padding: 0; }   /* '다음 N분'이 있으면 앞자리 비움 */
+  .chip-bus .nx + .tm .v { min-width: 2vw; }
+  .chip-bus .nx { padding-right: 0.7vw; font-size: 1.05vw; letter-spacing: -0.02em; }
+  .chip-bus:nth-child(odd) { padding-right: 1vw; }
+  .chips .chip-bus .no { min-width: 4.4vw; }
+  /* 마을버스 줄을 낮게: 세 노선이 늘 들어가게 */
+  .bcard .bus { padding: 0.15vw 0; }
+  .bcard .bus .tm .v { font-size: 2.5vw; }
+  .bcard .bd { margin-bottom: 0.2vw; }
+  .gobar { padding: 0.45vw 1.2vw; margin-bottom: 0.8vw; }
+  .gobar .gm .num { font-size: 2.6vw; }
+  .gobar .gm, .gobar .gt { font-size: 1.8vw; }
+  .gobar .gl { font-size: 1.7vw; }
+  /* 동의과학대: 한 줄로 세 노선 모두 */
+  .bcard .bus .s { white-space: nowrap; min-width: 0; }
+  .h-sched, .h-mid, .bdirs, .bgroup { min-width: 0; }
+  .bcard .no.ma { min-width: 5vw; font-size: 1.6vw; margin-right: 0.8vw; }
+  .bcard .bus .s { font-size: 1.3vw; letter-spacing: -0.01em; }
+  .bcard .bus .tm { min-width: 6.6vw; }
   .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(27,36,51,0.45); }
   .sheet { position: absolute; left: 8vw; right: 8vw; top: 5vw; max-height: 80vh; overflow: auto; -webkit-overflow-scrolling: touch;
            background: var(--tide); border-radius: 2vw; padding: 2.2vw 2.6vw; }
@@ -970,9 +989,9 @@ function ttText(stopName, line) {
   }
   var times = list.split(" "), cur = pad(now.getHours()) + ":" + pad(now.getMinutes()), nx = [];
   for (var i = 0; i < times.length && nx.length < 2; i++) if (times[i] >= cur) nx.push(times[i]);
-  if (!nx.length) return { min: null, text: "오늘 운행 끝<br>첫차 " + times[0] };
+  if (!nx.length) return { min: null, text: "오늘 운행 끝<br>첫차 " + times[0], short: "운행 끝 · 첫차 " + times[0] };
   var p = nx[0].split(":"), left = (+p[0]) * 60 + (+p[1]) - (now.getHours() * 60 + now.getMinutes());
-  return { min: left, text: src + " " + nx[0] + (nx[1] ? "<br>그다음 " + nx[1] : " · 막차") };
+  return { min: left, text: src + " " + nx[0] + (nx[1] ? "<br>그다음 " + nx[1] : " · 막차"), short: src + (nx[1] ? " · 다음 " + nx[1] : " · 막차") };
 }
 /* 실시간 정보가 없을 때 평소 시간표 안내 */
 function schedText(sc) {
@@ -1038,11 +1057,6 @@ window.onBus = function (d, again) {   // again: 저장된 정보로 다시 그�
       st.arrivals = ok;
     }
     var pins = PINS[st.name] || [];
-    if (compact && walk) {   // 지금 나가면 탈 버스(5~6분)를 위로
-      var goNow = [], others = [];
-      for (var g3 = 0; g3 < st.arrivals.length; g3++) { var x3 = st.arrivals[g3]; (!x3.next && x3.min1 >= walk && x3.min1 <= walk + 1 ? goNow : others).push(x3); }
-      st.arrivals = goNow.concat(others);
-    }
     if (compact && pins.length) {   // 고른 버스를 맨 위로
       var top = [], rest = [];
       for (var p2 = 0; p2 < st.arrivals.length; p2++) (pins.indexOf(st.arrivals[p2].line) > -1 ? top : rest).push(st.arrivals[p2]);
@@ -1055,14 +1069,15 @@ window.onBus = function (d, again) {   // again: 저장된 정보로 다시 그�
     if (compact && !st.error && st.arrivals.length) {
       h += "<div class='chips'>";
       for (var c = 0, slots = 0; c < st.arrivals.length; c++) {   // 칸은 8자리: 넓은 줄(고른 버스)은 2자리
-        // 고른 버스·출근 버스, 그리고 걸어가는 시간만큼 남은 버스(5~6분)는 이번·다음 차를 함께 크게
-        var ca = st.arrivals[c], pinned = pins.indexOf(ca.line) > -1, auto = walk && !ca.next && ca.min1 >= walk && ca.min1 <= walk + 1, wide = pinned || commuteOn || auto;
+        // 고른 버스·출근 버스는 한 줄에 이번·다음 차. 걸어가는 시간만큼 남은 버스(5~6분)는 칸 안에 작게 '다음 N분'
+        var ca = st.arrivals[c], pinned = pins.indexOf(ca.line) > -1, wide = pinned || commuteOn;
+        var auto = !wide && walk && !ca.next && ca.min1 >= walk && ca.min1 <= walk + 1 && ca.after !== null && ca.after !== undefined;
         slots += wide ? 2 : 1;
         if (slots > 8) break;
         var hot = walk ? ca.min1 <= walk + 3 : ca.min1 <= 3;   // 걸어가는 정류장: 지금 나가면 딱 맞는 버스
         var after = (ca.after !== null && ca.after !== undefined) ? ca.after : (!walk && ca.min2 !== null && ca.min2 !== undefined ? ca.min2 : null);
-        h += "<div class='chip-bus" + (pinned ? " pin" : auto ? " go" : "") + (wide ? " wide" : "") + "'><span class='no'>" + esc(ca.line) + "</span>" +
-             (wide ? "<span class='after'>" + (after !== null ? "그다음 " + after + "분" : "") + "</span>" : "") +
+        h += "<div class='chip-bus" + (pinned ? " pin" : "") + (wide ? " wide" : "") + "'><span class='no'>" + esc(ca.line) + "</span>" +
+             (wide ? "<span class='after'>" + (after !== null ? "그다음 " + after + "분" : "") + "</span>" : auto ? "<span class='nx'>다음 " + ca.after + "분</span>" : "") +
              timeHtml(ca.min1, { hot: hot, q: ca.next ? "다음" : "", nowAt: walk ? undefined : 1 }) + "</div>";
       }
       h += "</div></div>";
@@ -1074,13 +1089,13 @@ window.onBus = function (d, again) {   // again: 저장된 정보로 다시 그�
     for (var i = 0; i < st.arrivals.length && i < 3; i++) {
       var a = st.arrivals[i], ma = /마을/.test(a.type || "") || /[가-힣]/.test(a.line);  // '부산진구11' 같은 마을버스
       // 안내판 한 줄: [노선] 정거장·다음 차 ........ 큰 분
-      var l1 = (a.sta1 ? a.sta1 + "정거장 전" : "") + (a.low1 ? (a.sta1 ? " " : "") + "저상" : "");
-      var l2 = a.min2 !== null ? "다음 " + a.min2 + "분" : "";
+      var l1 = a.sta1 ? a.sta1 + "정거장" + (a.min2 !== null && a.min2 !== undefined ? "" : " 전") : "";
+      var l2 = a.min2 !== null && a.min2 !== undefined ? "다음 " + a.min2 + "분" : "";
       var tt = a.min1 === null ? ttText(st.name, a.line) : null;
       var mv = tt ? tt.min : a.min1;
       var m = (tt && tt.min === null) || (!tt && a.min1 === null && a.sched) ? "<span class='tm'></span>" : timeHtml(mv, { hot: mv !== null && mv <= 3, nowAt: 1 });
-      h += "<div class='bus'><span class='no" + (ma ? " ma" : "") + "'>" + esc(String(a.line).replace("부산진구", "진구")) + "</span>" +
-           "<span class='s'>" + (tt ? tt.text : a.min1 === null ? schedText(a.sched) : (l1 || "&nbsp;") + (l2 ? "<br>" + l2 : "")) + "</span>" + m + "</div>";
+      h += "<div class='bus'><span class='no" + (ma ? " ma" : "") + "'>" + esc(String(a.line).replace("부산진구", "")) + "</span>" +
+           "<span class='s'>" + (tt ? tt.short : a.min1 === null ? schedText(a.sched).replace("<br>", " · ") : (l1 && l2 ? l1 + " · " + l2 : l1 || l2 || "&nbsp;")) + "</span>" + m + "</div>";
     }
     h += "</div>";
   }
@@ -1132,13 +1147,14 @@ function fitBoard() {
   for (i = 0; i < gs.length; i++) L.push(lineBottoms(gs[i]));
   if (gs.length === 2) {
     var best = null;
-    for (var ka = 1; ka <= L[0].n; ka++) for (var kb = 1; kb <= L[1].n; kb++) {
+    for (var ka = 1; ka <= L[0].n; ka++) if (L[0].need(ka) + L[1].need(L[1].n) <= tot) best = { sc: 0, ha: L[0].need(ka), hb: L[1].need(L[1].n) };   // 동의과학대는 세 노선 모두
+    if (!best) for (var ka = 1; ka <= L[0].n; ka++) for (var kb = 1; kb <= L[1].n; kb++) {
       var ha = L[0].need(ka), hb = L[1].need(kb);
       if (ha + hb > tot) continue;
       var sc = (ka + kb) * 100 + Math.min(ka, kb);
       if (!best || sc > best.sc) best = { sc: sc, ha: ha, hb: hb };
     }
-    var h0 = best ? best.ha + Math.floor((tot - best.ha - best.hb) / 2) : Math.floor(tot / 2);
+    var h0 = best ? best.ha : Math.floor(tot / 2);   // 남는 자리는 아래 묶음 밑으로 (위에서부터 차곡차곡)
     gs[0].style.webkitFlex = gs[0].style.flex = "0 0 " + h0 + "px";
     gs[1].style.webkitFlex = gs[1].style.flex = "0 0 " + (tot - h0) + "px";
   }
@@ -1335,7 +1351,7 @@ function renderBusBoard() {
                         : (T ? T.text : A.min1 === null ? schedText(A.sched) : (A.sta1 ? A.sta1 + "정거장 전" : "") + (A.low1 ? " 저상" : "") + (A.min2 !== null && A.min2 !== undefined ? "<br>다음 " + A.min2 + "분" : ""));
       var big = m === null ? "<span class='bm'></span>" : (A.min1 !== null && m <= 1 ? "<span class='bm now'>곧 도착</span>" : "<span class='bm'><b>" + m + "</b>분</span>");
       rh += "<div class='br" + (soon ? " soon" : "") + (miss ? " miss" : "") + (pins.indexOf(A.line) > -1 ? " pin" : "") + "'><span class='bn" + (ma ? " ma" : "") + "'>" +
-            esc(String(A.line).replace("부산진구", "진구")) + "</span><span class='bx'>" + sub + "</span>" + big + "</div>";
+            esc(String(A.line).replace("부산진구", "")) + "</span><span class='bx'>" + sub + "</span>" + big + "</div>";
     }
     if (!rh) rh = "<div class='bb-wait' style='font-size:1.6vw'>" + esc(st.error || "도착 예정 버스 없음") + "</div>";
     h += "<div class='bq'><div class='bq-in'><div class='bq-h'><span class='bq-n'>" + esc(nm[0]) + "</span><span class='bq-d'>" + esc(nm[1] || "") + "</span>" +
@@ -1805,7 +1821,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206144001";
+var PAGE_VERSION = "20261206144738";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
