@@ -114,8 +114,10 @@
   .h-wx .w-desc { font-size: 1.7vw; color: var(--mist); line-height: 1.55; margin-left: 2vw; }
   .h-wx .air-mini { font-size: 1.6vw; color: var(--mist); }
   .wx-split { display: -webkit-flex; display: flex; margin-top: 1.2vw; }
-  .wx-today { -webkit-flex: 4 1 0; flex: 4 1 0; padding-right: 2.4vw; }
-  .wx-week { -webkit-flex: 5 1 0; flex: 5 1 0; padding-left: 2.4vw; }
+  .wx-today { -webkit-flex: 4 1 0; flex: 4 1 0; padding-right: 2vw; }
+  .wx-week { -webkit-flex: 7 1 0; flex: 7 1 0; padding-left: 2vw; }
+  .wx-week .hour { font-size: 1.35vw; }
+  .wx-week .hour .lo { display: block; margin-top: 0.1vw; }
   .wx-h { font-size: 1.35vw; font-weight: 600; color: var(--mist); margin-bottom: 0.4vw; }
   .brief-btn { float: right; color: var(--city); font-weight: 600; padding: 0.3vw 0 0.6vw 1.5vw; margin-top: -0.3vw; }
   .h-wx .hours { display: -webkit-flex; display: flex; }
@@ -172,6 +174,8 @@
   .bcard .empty { font-size: 1.5vw; color: var(--mist); opacity: 1; }
   .bus-note { margin: auto; max-width: 60%; text-align: center; font-size: 1.7vw; line-height: 1.6; color: var(--mist); }
   .bus-note b { display: block; font-size: 2vw; color: var(--foam); margin-bottom: 0.6vw; }
+  .bgh .walk { font-size: 1.25vw; font-weight: 400; color: var(--mist); margin-left: 1vw; }
+  .chip-bus .cm i { font-style: normal; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.15vw; font-weight: 500; color: var(--mist); margin-right: 0.3vw; }
   .bus-upd { float: right; font-size: 1.25vw; font-weight: 400; color: var(--mist); margin-top: 0.4vw; }
 
   /* 아랫줄: 경제 두 줄 */
@@ -276,7 +280,7 @@
       </div>
       <div class="wx-split">
         <div class="wx-today"><div class="wx-h">오늘<span class="brief-btn" id="brief-btn-day" style="display:none">▶ 오늘 브리핑</span></div><div class="hours" id="w-hours"></div></div>
-        <div class="wx-week"><div class="wx-h">이번 주<span class="brief-btn" id="brief-btn-week" style="display:none">▶ 주간 브리핑</span></div><div class="hours" id="w-week-home"></div></div>
+        <div class="wx-week"><div class="wx-h">앞으로 7일<span class="brief-btn" id="brief-btn-week" style="display:none">▶ 주간 브리핑</span></div><div class="hours" id="w-week-home"></div></div>
       </div>
     </div>
   </div>
@@ -349,6 +353,7 @@
 /* ===================== 설정 (여기만 고치면 돼요) ===================== */
 var CONFIG = {
   lat: 35.17, lon: 129.06,          // 날씨 위치 (부산)
+  walkMin: { "송상현광장": 5 },      // 집에서 정류장까지 걸어가는 시간(분): 이보다 일찍 오는 버스는 못 타므로 다음 차로 보여 줌
 
   // Apps Script 웹앱 주소와 토큰 (캘린더·버스·뉴스 공통). 비워 두면 해당 칸에 안내만 나와요.
   // ※ 사이트가 공개 주소라서 주소와 토큰은 파일에 적지 않고, 아이패드에서 처음 열 때 주소 뒤에 붙여요.
@@ -465,7 +470,7 @@ function loadWeather() {
       "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code" +
       "&hourly=temperature_2m,weather_code,precipitation_probability" +
       "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset" +
-      "&timezone=Asia%2FSeoul&forecast_days=6", function (w) {
+      "&timezone=Asia%2FSeoul&forecast_days=8", function (w) {
     var c = w.current, dl = w.daily, hr = w.hourly, info = wx(c.weather_code);
     latest.temp = Math.round(c.temperature_2m); latest.desc = info[0];
 
@@ -485,9 +490,9 @@ function loadWeather() {
     }
     $("w-hours").innerHTML = h;
 
-    // 메인: 내일부터 5일
+    // 메인: 내일부터 7일
     var wh = "";
-    for (var q = 1; q < dl.time.length && q <= 5; q++) {
+    for (var q = 1; q < dl.time.length && q <= 7; q++) {
       var dq = parseLocal(dl.time[q]);
       wh += "<div class='hour" + (dq.getDay() === 0 ? " sun" : dq.getDay() === 6 ? " sat" : "") + "'><span class='dn'>" + WEEK[dq.getDay()] + "</span>" +
             "<span class='ico'>" + wx(dl.weather_code[q])[0] + "</span><b>" + Math.round(dl.temperature_2m_max[q]) + "°</b> <span class='lo'>" +
@@ -676,17 +681,31 @@ window.onBus = function (d) {
     for (var q = 0; q < st.arrivals.length; q++) if (st.arrivals[q].min1 !== null) coming.push(st.arrivals[q]);
     if (coming.length && !st.showAll) st.arrivals = coming;   // 마을버스 정류장은 시간표 안내를 위해 모두 표시
     var compact = !st.showAll;   // 노선 많은 정류장: 번호와 분만, 2열로 8대까지
+    var walk = CONFIG.walkMin[nm[0]] || 0;
+    if (walk) {
+      // 걸어가는 동안 떠나는 버스는 다음 차로 바꾸고, 다음 차도 못 타면 뺌
+      var ok = [];
+      for (var w2 = 0; w2 < st.arrivals.length; w2++) {
+        var b2 = st.arrivals[w2], eff = b2.min1, nx = false;
+        if (eff !== null && eff < walk) { eff = (b2.min2 !== null && b2.min2 >= walk) ? b2.min2 : null; nx = true; }
+        if (eff === null) continue;
+        ok.push({ line: b2.line, min1: eff, next: nx });
+      }
+      ok.sort(function (x, y) { return x.min1 - y.min1; });
+      st.arrivals = ok;
+    }
     if (s > 0) cards.push(h);
-    h = "<div class='bcard" + (compact ? " compact" : "") + "' data-stop='" + esc(nm[0]) + "'><div class='bd'>" + esc(nm[1] || "") + "</div>";
+    h = "<div class='bcard" + (compact ? " compact" : "") + "' data-stop='" + esc(nm[0]) + "' data-walk='" + walk + "'><div class='bd'>" + esc(nm[1] || "") + "</div>";
     if (st.error) h += "<div class='empty'>" + esc(st.error) + "</div>";
     else if (!st.arrivals.length) h += "<div class='empty'>도착 예정 버스 없음</div>";
     if (compact && !st.error && st.arrivals.length) {
       h += "<div class='chips'>";
       for (var c = 0; c < st.arrivals.length && c < 8; c++) {
         var ca = st.arrivals[c];
+        var go = walk && ca.min1 <= walk + 3;   // 지금 나가면 딱 맞는 버스
         var cm = ca.min1 === null ? "<span class='cm none'>-</span>"
-               : ca.min1 <= 1 ? "<span class='cm now'>곧</span>"
-               : "<span class='cm" + (ca.min1 <= 3 ? " soon" : "") + "'>" + ca.min1 + "<small>분</small></span>";
+               : (!walk && ca.min1 <= 1) ? "<span class='cm now'>곧</span>"
+               : "<span class='cm" + ((walk ? go : ca.min1 <= 3) ? " soon" : "") + "'>" + (ca.next ? "<i>다음</i>" : "") + ca.min1 + "<small>분</small></span>";
         h += "<div class='chip-bus'><span class='no'>" + esc(ca.line) + "</span>" + cm + "</div>";
       }
       h += "</div></div>";
@@ -713,7 +732,8 @@ window.onBus = function (d) {
   var out = "", g = 0;
   for (var c2 = 0; c2 < cards.length; c2 += 2) {
     var name = (cards[c2].match(/data-stop='([^']*)'/) || [])[1] || "";
-    out += "<div class='bgroup'><div class='bgh'>" + name + (g === 0 ? "<span class='bus-upd'>" + d.updated + " 기준</span>" : "") + "</div>" +
+    var wk2 = +((cards[c2].match(/data-walk='(\d+)'/) || [])[1] || 0);
+    out += "<div class='bgroup'><div class='bgh'>" + name + (wk2 ? "<span class='walk'>걸어서 " + wk2 + "분 · 그 전에 오는 버스는 다음 차로 표시</span>" : "") + (g === 0 ? "<span class='bus-upd'>" + d.updated + " 기준</span>" : "") + "</div>" +
            "<div class='bdirs'>" + cards[c2] + (cards[c2 + 1] || "") + "</div></div>";
     g++;
   }
@@ -1056,7 +1076,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206121337";
+var PAGE_VERSION = "20261206121817";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

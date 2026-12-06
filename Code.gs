@@ -488,7 +488,7 @@ function weekBriefingText() {
 
 // Gemini로 음성 만들기 → WAV 바이트
 function ttsWav(text) {
-  var prompt = '다음 한국어 원고를 밝고 차분한 기상 캐스터처럼, 원고 그대로 또박또박 읽어 주세요.\n\n' + text;
+  var prompt = text;   // 지시문을 붙이면 그것까지 읽어 버려서 원고만 보냄
   var lastErr = '';
   for (var m = 0; m < TTS_MODELS.length; m++) {
     var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + TTS_MODELS[m] + ':generateContent', {
@@ -504,9 +504,28 @@ function ttsWav(text) {
     if (code !== 200) { lastErr = TTS_MODELS[m] + ' ' + code + ' ' + body.slice(0, 300); continue; }
     var part = JSON.parse(body).candidates[0].content.parts[0].inlineData;
     var mm = /rate=(\d+)/.exec(part.mimeType || ''), rate = mm ? +mm[1] : 24000;
-    return { bytes: pcmToWav(Utilities.base64Decode(part.data), rate), model: TTS_MODELS[m] };
+    return { bytes: pcmToWav(cleanTail(Utilities.base64Decode(part.data), rate), rate), model: TTS_MODELS[m] };
   }
   throw new Error('음성 생성 실패: ' + lastErr);
+}
+
+// 끝부분 잡음(치지직) 없애기: 말소리가 끝난 지점 0.25초 뒤에서 자르고 0.15초 동안 소리를 줄임
+function cleanTail(pcm, rate) {
+  var n = Math.floor(pcm.length / 2), win = Math.floor(rate * 0.02), rms = [], mx = 0;
+  for (var w = 0; w * win < n; w++) {
+    var sum = 0, cnt = 0;
+    for (var i = w * win; i < Math.min(n, (w + 1) * win); i++) { var v = (pcm[2 * i + 1] << 8) | (pcm[2 * i] & 255); sum += v * v; cnt++; }
+    var r = Math.sqrt(sum / cnt); rms.push(r); if (r > mx) mx = r;
+  }
+  var last = rms.length - 1;
+  while (last > 0 && rms[last] < mx * 0.12) last--;
+  var end = Math.min(n, (last + 1) * win + Math.floor(rate * 0.25)), fade = Math.floor(rate * 0.15);
+  var out = pcm.slice(0, end * 2);
+  for (var j = Math.max(0, end - fade); j < end; j++) {
+    var g = (end - j) / fade, s = Math.round(((out[2 * j + 1] << 8) | (out[2 * j] & 255)) * g), lo = s & 255;
+    out[2 * j] = lo > 127 ? lo - 256 : lo; out[2 * j + 1] = s >> 8;
+  }
+  return out;
 }
 
 function pcmToWav(pcm, rate) {
@@ -542,6 +561,9 @@ function makeBriefing(kind) {
   return info;
 }
 
+// 낮 12시·저녁 6시: 오늘 브리핑만 최신 예보로 다시 (화면 날씨와 어긋나지 않게)
+function refreshDayBriefing() { return makeBriefing('day'); }
+
 // 매일 아침 실행: 오늘 + 이번 주 브리핑 새로 만들기
 function makeDailyBriefings() {
   // 예전 주간 전용 파일 정리 (처음 한 번)
@@ -566,14 +588,16 @@ function getBrief() {
 // 편집기에서 테스트용: 오늘 브리핑만 다시 만들기
 function makeDayBriefingNow() { return makeBriefing('day'); }
 
-// 한 번만 실행: 매일 아침 6시 자동 생성 예약 + 지금 바로 만들어 보기
+// 한 번만 실행: 매일 6시(오늘+주간), 12시·18시(오늘) 자동 생성 예약 + 지금 바로 만들어 보기
 function setupBriefings() {
   var ts = ScriptApp.getProjectTriggers();
   for (var i = 0; i < ts.length; i++) {
     var fn = ts[i].getHandlerFunction();
-    if (fn === 'makeBriefing' || fn === 'makeDailyBriefings') ScriptApp.deleteTrigger(ts[i]);
+    if (fn === 'makeBriefing' || fn === 'makeDailyBriefings' || fn === 'refreshDayBriefing') ScriptApp.deleteTrigger(ts[i]);
   }
   ScriptApp.newTrigger('makeDailyBriefings').timeBased().everyDays(1).atHour(6).inTimezone('Asia/Seoul').create();
+  ScriptApp.newTrigger('refreshDayBriefing').timeBased().everyDays(1).atHour(12).inTimezone('Asia/Seoul').create();
+  ScriptApp.newTrigger('refreshDayBriefing').timeBased().everyDays(1).atHour(18).inTimezone('Asia/Seoul').create();
   return makeDailyBriefings();
 }
 
