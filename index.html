@@ -381,6 +381,82 @@
   #nightview .nn { color: #C98A3E; }
   #nightview .nh { position: absolute; bottom: 2.4vw; left: 0; right: 0; font-size: 1.4vw; color: #4A5462; }
 
+  /* ---------- 메인: 부전역 지하철 줄 ---------- */
+  .metro { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    border-top: 1px solid var(--line); margin-top: 0.6vw; padding-top: 0.8vw; white-space: nowrap; }
+  .metro .mk { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 2.3vw; height: 2.3vw; line-height: 2.3vw; border-radius: 50%; background: #F06A00; color: #fff;
+    font-size: 1.35vw; font-weight: 800; text-align: center; margin-right: 0.7vw; }
+  .metro .mn { font-size: 1.75vw; font-weight: 700; margin-right: 1.6vw; }
+  .metro .mdir { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; margin-right: 2vw; }
+  .metro .md { font-size: 1.35vw; font-weight: 600; color: var(--mist); margin-right: 0.8vw; }
+  .metro .mt { font-size: 1.3vw; color: var(--mist); margin-right: 1.1vw; }
+  .metro .mt b { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 2.3vw; font-weight: 700; color: var(--foam); font-variant-numeric: tabular-nums; }
+  .metro .mt.miss b { color: #A3ACB9; }
+  .metro .mt.soon b { color: var(--amber); }
+  .metro .mgo { margin-left: auto; font-size: 1.35vw; font-weight: 600; color: var(--city); background: var(--ink); border-radius: 1vw; padding: 0.3vw 1vw; }
+
+  /* ---------- 버스·지하철 안내판 화면 (정류장 단말기처럼 어두운 바탕, 큰 숫자) ---------- */
+  #s-bus { -webkit-flex-direction: column; flex-direction: column; padding: 1.6vw 1.8vw 1.2vw; background: #0D1626; color: #F3F6FB; }
+  .bb-top { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-bottom: 1.2vw; }
+  .bb-clock { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-right: 2vw; }
+  #bb-time { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 7vw; font-weight: 700; line-height: 0.85; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  #bb-date { display: block; font-size: 1.5vw; color: #93A1B5; margin-top: 0.5vw; }
+  .bb-metro { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    background: #15233A; border-radius: 1.2vw; padding: 1vw 1.4vw; cursor: pointer; }
+  .bb-metro .mk { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 3.2vw; height: 3.2vw; line-height: 3.2vw; border-radius: 50%; background: #F06A00; color: #fff; font-size: 1.8vw; font-weight: 800; text-align: center; margin-right: 1.2vw; }
+  .bb-metro .mq { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.35vw; color: #93A1B5; line-height: 1.35; margin-right: 1.6vw; }
+  .bb-metro .mq b { display: block; font-size: 2vw; color: #F3F6FB; }
+  .bb-metro .mq b i { font-style: normal; color: #FFB224; }
+  .bb-metro .ma { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bb-metro .ma .big { font-size: 1.5vw; color: #93A1B5; }
+  .bb-metro .ma .big b { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 4vw; font-weight: 700; color: #FFB224; line-height: 1; margin: 0 0.3vw; font-variant-numeric: tabular-nums; }
+  .bb-metro .ma .sm { display: block; font-size: 1.35vw; color: #93A1B5; margin-top: 0.3vw; }
+  .bb-metro .ma .sm b { color: #F3F6FB; font-weight: 600; }
+  .bb-metro .pick { font-size: 1.8vw; font-weight: 700; color: #F3F6FB; }
+  .bb-home { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 1.4vw; font-size: 1.6vw; font-weight: 700; color: #C9D3E0; background: #15233A; border-radius: 1.2vw; padding: 1.2vw 1.6vw; cursor: pointer; }
+  .bb-grid { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: stretch; align-content: stretch; margin: -0.6vw; }
+  .bq { width: 50%; height: 50%; padding: 0.6vw; display: -webkit-flex; display: flex; }
+  .bq:nth-child(-n+2) { height: 58%; }   /* 노선 많은 송상현광장에 더 많은 자리 */
+  .bq:nth-child(n+3) { height: 42%; }
+  .bq-in { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; background: #15233A; border-radius: 1.2vw; padding: 1.1vw 1.4vw 0.6vw; overflow: hidden; }
+  .bq-h { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; white-space: nowrap; padding-bottom: 0.7vw; border-bottom: 1px solid rgba(255,255,255,0.10); margin-bottom: 0.3vw; }
+  .bq-n { font-size: 2.3vw; font-weight: 800; margin-right: 1vw; }
+  .bq-d { font-size: 1.6vw; font-weight: 600; color: #93A1B5; overflow: hidden; text-overflow: ellipsis; }
+  .bq-w { margin-left: auto; padding-left: 1vw; font-size: 1.3vw; font-weight: 600; color: #C9D3E0; }
+  .bq-l { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; overflow: hidden; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: flex-start; align-content: flex-start; }
+  .br { width: 100%; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.55vw 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .bq-l.two .br { width: 50%; }
+  .bq-l.two .br:nth-child(odd) { padding-right: 1.4vw; }
+  .br .bn { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-width: 6.6vw; text-align: center; font-size: 1.9vw; font-weight: 800; color: #fff; background: #3B7BFF; border-radius: 0.6vw; padding: 0.2vw 0.6vw; }
+  .br .bn.ma { background: #20B37A; min-width: 9.6vw; }
+  .br .bx { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; padding: 0 0.8vw; font-size: 1.3vw; line-height: 1.3; color: #93A1B5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+  .bq-l:not(.two) .br .bx { text-align: left; font-size: 1.45vw; }
+  .br .bm { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-width: 7vw; text-align: right; font-size: 1.5vw; color: #93A1B5; }
+  .br .bm b { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 3.9vw; font-weight: 700; line-height: 1; color: #F3F6FB; font-variant-numeric: tabular-nums; margin-right: 0.15vw; }
+  .br .bm.now { font-size: 2.2vw; font-weight: 800; color: #FFB224; }
+  .br.soon .bm b, .br.soon .bm { color: #FFB224; }
+  .br.miss .bn { opacity: 0.4; }
+  .br.miss .bm, .br.miss .bm b, .br.miss .bm.now { color: #56647A; }
+  .br.miss .bx { color: #DCE3EC; font-weight: 600; }   /* 못 타는 버스는 '다음 차'가 실제로 탈 차라서 밝게 */
+  .br.pin { background: rgba(255,178,36,0.10); }
+  .br.pin .bn:before { content: "★ "; }
+  .bq-more { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.25vw; color: #93A1B5; text-align: right; padding-top: 0.3vw; }
+  .bb-foot { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.25vw; color: #93A1B5; padding-top: 0.9vw; display: -webkit-flex; display: flex; }
+  .bb-foot .lg span { margin-right: 1.6vw; }
+  .bb-foot .lg i { display: inline-block; width: 1vw; height: 1vw; border-radius: 0.25vw; vertical-align: -0.1vw; margin-right: 0.4vw; }
+  .bb-foot .up { margin-left: auto; }
+  .bb-foot .up.stale { color: #FF6B6B; font-weight: 700; }
+  .bb-grid.stale .br .bm b, .bb-grid.stale .br .bm { color: #5E6C82 !important; }
+  .bb-wait { margin: auto; font-size: 2vw; color: #93A1B5; }
+
+  /* 지하철 도착역 고르기 */
+  .mp-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .mp-grid .pb { min-width: 9.4vw; font-size: 1.9vw; padding: 0.8vw 1.2vw; margin: 0 0.8vw 0.8vw 0; }
+  .mp-grid .pb small b { color: var(--city); font-weight: 600; }
+  .mp-walk { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 1.7vw; font-weight: 600; margin-top: 0.6vw; }
+  .mp-walk .mbtn { margin-left: 1vw; min-width: 5vw; }
+  .mp-walk b { font-size: 2.4vw; min-width: 6vw; text-align: center; }
+
   /* 탈 버스 고르기: 2개까지 */
   .pb.full { opacity: 0.35; }
   .pick-msg { font-size: 1.6vw; font-weight: 600; color: #D23F3F; min-height: 2.4vw; margin-top: 1vw; }
@@ -439,6 +515,17 @@
   </div>
 </div>
 
+<!-- ===== 화면: 버스·지하철 안내판 (정류장 네 곳 사분할) ===== -->
+<div class="screen" id="s-bus">
+  <div class="bb-top no-nav">
+    <div class="bb-clock"><span id="bb-time">--:--</span><span id="bb-date"></span></div>
+    <div class="bb-metro hit" id="bb-metro" data-act="mopen"></div>
+    <span class="bb-home hit" data-act="home">메인으로</span>
+  </div>
+  <div class="bb-grid" id="bb-grid"><div class="bb-wait">버스 정보를 불러오는 중이에요</div></div>
+  <div class="bb-foot" id="bb-foot"></div>
+</div>
+
 <!-- ===== 화면 3: 사진 액자 ===== -->
 <div class="screen" id="s-photo">
   <div class="bg" id="bgA"></div>
@@ -457,6 +544,16 @@
     <div class="pick-msg" id="pick-msg"></div>
     <div id="pick-list"></div>
     <div class="mf"><button class="mbtn ghost" data-act="clear">모두 해제</button></div>
+  </div>
+</div>
+
+<!-- 지하철 도착역 고르기 -->
+<div class="modal no-nav" id="mpick" style="display:none">
+  <div class="sheet">
+    <div class="mh"><b>어디까지 가세요?</b><span class="mh-sub">부전역 1호선 · 갈아타지 않고 가는 역</span><button class="mbtn" data-act="mclose">완료</button></div>
+    <div class="mp-walk">집에서 부전역 승강장까지<button class="mbtn ghost" data-act="mwalk" data-d="-1">−</button><b id="mp-walk">7분</b><button class="mbtn ghost" data-act="mwalk" data-d="1">+</button></div>
+    <div id="mp-list"></div>
+    <div class="mf"><button class="mbtn ghost" data-act="mclear">도착역 지우기</button></div>
   </div>
 </div>
 
@@ -482,12 +579,14 @@ var CONFIG = {
   // 화면: 메인에 고정. 달력은 일정 칸의 '달력 ›' 버튼으로 열기
   returnHomeSec: 90,                // 달력 화면을 안 만지고 이 시간(초)이 지나면 메인으로 돌아옴
   maxPins: 2,                       // '탈 버스'는 2개까지
+  busBoardSec: 600,                 // 안내판을 안 만지고 이 시간(초)이 지나면 메인으로
   eveningFrom: 18,                  // 이 시각부터 일정 칸 맨 위에 '내일'
   morning: [5, 11],                 // 이 시간대 첫 터치에 오늘 브리핑을 한 번 들려줌
   staleMin: 3,                      // 버스 정보가 이 시간(분) 넘게 안 오면 '연결 끊김' 표시
   screens: [
     { id: "home",     sec: 60 },
     { id: "calendar", sec: 25 },
+    { id: "bus",      sec: 0 },     // 버스·지하철 안내판: 메인의 '안내판 ›'으로 열기. 주소 뒤 #view=bus 면 이 화면에 고정
     { id: "photo",    sec: 30 }     // 사진이 없으면 자동으로 건너뜀
   ],
 
@@ -567,6 +666,11 @@ function tick() {
   setClass(document.body, "night", night);
   if (night) renderNight();
   checkStale();
+  renderMetroStrip();
+  if (idx > -1 && list[idx] && list[idx].id === "bus") {
+    $("bb-time").innerHTML = hm; $("bb-date").innerHTML = (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일";
+    renderMetroBox();
+  }
 }
 var PEEK_UNTIL = 0;
 function isNight() {
@@ -599,6 +703,9 @@ function checkStale() {
   if (!BUS_AT || !b) return;
   var age = Math.floor((Date.now() - BUS_AT) / 60000), stale = age >= CONFIG.staleMin;
   setClass(b, "stale", stale);
+ var bg = $("bb-grid"), bu = $("bb-up");
+  if (bg) setClass(bg, "stale", stale);
+  if (bu) { bu.className = "up" + (stale ? " stale" : ""); bu.innerHTML = stale ? "⚠ 연결 끊김 · " + age + "분 전(" + BUS_UPD + ") 정보예요" : BUS_UPD + " 업데이트"; }
   if (f) f.innerHTML = stale ? "<span class='stale'>⚠ 연결 끊김 · " + age + "분 전(" + BUS_UPD + ") 정보예요</span>" : BUS_UPD + " 업데이트 · " + BUS_LEGEND;
 }
 
@@ -768,6 +875,54 @@ var TIMETABLE = {
     }
   }
 };
+/* 부산 도시철도 1호선 부전역 열차시각표 (부산교통공사 누리집, 2026년 12월 기준)
+   down: 다대포해수욕장 방면, up: 노포 방면. '*' 표시는 신평까지만 가는 열차 */
+var METRO = {
+  down: {"wk": "05:35 05:44 05:55 06:06 06:17 06:28 06:39 06:49 06:58 07:07 07:16 07:23 07:28 07:33 07:38 07:43 07:48 07:52 07:56 08:00 08:04 08:08 08:12 08:16 08:20 08:24 08:28 08:32 08:36 08:40 08:44 08:48 08:52 08:56 09:00 09:04 09:08 09:13 09:18 09:24 09:30 09:36 09:43 09:49 09:56 10:02 10:09 10:15 10:22 10:28 10:35 10:41 10:48 10:54 11:01 11:07 11:14 11:20 11:27 11:33 11:40 11:46 11:53 11:59 12:06 12:12 12:19 12:25 12:32 12:38 12:45 12:51 12:58 13:04 13:11 13:17 13:24 13:30 13:37 13:43 13:50 13:56 14:03 14:09 14:16 14:22 14:29 14:35 14:42 14:48 14:55 15:01 15:08 15:14 15:21 15:27 15:34 15:40 15:47 15:53 16:00 16:06 16:12 16:18 16:24 16:30 16:36 16:42 16:47 16:52 16:57 17:02 17:07 17:12 17:17 17:22 17:27 17:32 17:37 17:42 17:47 17:52 17:56 18:00 18:04 18:08 18:12 18:16 18:20 18:24 18:28 18:32 18:36 18:40 18:44 18:48 18:52 18:56 19:00 19:04 19:08 19:12 19:16 19:20 19:24 19:28 19:33 19:38 19:43 19:48 19:55 20:03 20:11 20:19 20:27 20:35 20:43 20:51 20:59 21:07 21:15 21:23 21:31 21:39 21:47 21:56 22:06 22:16 22:26 22:36 22:46 22:57 23:08 23:20 23:32 23:42 23:58*", "sat": "05:35 05:44 05:55 06:06 06:17 06:28 06:39 06:48 06:57 07:06 07:15 07:22 07:29 07:36 07:43 07:50 07:57 08:04 08:11 08:18 08:25 08:32 08:39 08:46 08:53 09:00 09:07 09:13 09:19 09:25 09:31 09:37 09:43 09:49 09:55 10:01 10:07 10:13 10:19 10:25 10:31 10:37 10:43 10:49 10:55 11:01 11:07 11:13 11:19 11:25 11:31 11:37 11:43 11:49 11:55 12:01 12:07 12:13 12:18 12:24 12:29 12:35 12:40 12:46 12:51 12:57 13:02 13:08 13:13 13:19 13:24 13:30 13:35 13:41 13:46 13:52 13:57 14:03 14:08 14:14 14:19 14:25 14:30 14:36 14:41 14:47 14:52 14:58 15:03 15:09 15:14 15:20 15:25 15:31 15:36 15:42 15:47 15:53 15:58 16:04 16:09 16:15 16:20 16:26 16:31 16:37 16:42 16:48 16:53 16:59 17:04 17:10 17:15 17:21 17:26 17:32 17:37 17:43 17:48 17:54 17:59 18:04 18:09 18:14 18:19 18:24 18:29 18:34 18:39 18:44 18:49 18:55 19:01 19:07 19:13 19:19 19:25 19:31 19:37 19:43 19:49 19:55 20:01 20:07 20:14 20:22 20:30 20:38 20:46 20:56 21:06 21:16 21:26 21:36 21:46 21:56 22:06 22:16 22:26 22:36 22:46 22:56 23:08 23:20 23:32 23:42 23:58*", "hol": "05:35 05:44 05:55 06:06 06:17 06:28 06:39 06:48 06:57 07:06 07:15 07:22 07:29 07:36 07:43 07:50 07:57 08:04 08:11 08:18 08:25 08:32 08:39 08:46 08:53 09:00 09:07 09:13 09:19 09:25 09:31 09:37 09:43 09:49 09:55 10:01 10:07 10:13 10:19 10:25 10:31 10:37 10:43 10:49 10:55 11:01 11:07 11:13 11:19 11:25 11:31 11:37 11:43 11:49 11:55 12:01 12:07 12:13 12:19 12:25 12:31 12:37 12:43 12:49 12:55 13:01 13:07 13:13 13:19 13:25 13:31 13:37 13:43 13:49 13:55 14:01 14:07 14:13 14:19 14:25 14:31 14:37 14:43 14:49 14:55 15:01 15:07 15:13 15:19 15:25 15:31 15:37 15:43 15:49 15:55 16:01 16:07 16:13 16:19 16:25 16:31 16:37 16:43 16:49 16:55 17:01 17:07 17:13 17:19 17:25 17:31 17:37 17:43 17:49 17:55 18:01 18:07 18:13 18:19 18:24 18:30 18:35 18:41 18:47 18:53 18:59 19:05 19:11 19:17 19:23 19:29 19:35 19:41 19:48 19:54 20:01 20:09 20:17 20:25 20:33 20:41 20:49 20:57 21:06 21:16 21:26 21:36 21:46 21:56 22:06 22:16 22:26 22:36 22:46 22:56 23:08 23:20 23:32 23:42 23:58*"},
+  up: {"wk": "05:40 05:55 06:08 06:21 06:33 06:45 06:57 07:09 07:20 07:29 07:37 07:43 07:49 07:55 08:00 08:05 08:09 08:14 08:18 08:23 08:27 08:32 08:36 08:41 08:45 08:50 08:54 08:59 09:03 09:08 09:13 09:18 09:23 09:28 09:33 09:38 09:44 09:50 09:56 10:02 10:08 10:14 10:20 10:26 10:32 10:38 10:44 10:50 10:56 11:02 11:09 11:15 11:22 11:28 11:35 11:41 11:48 11:54 12:01 12:07 12:14 12:20 12:27 12:33 12:40 12:46 12:53 12:59 13:06 13:12 13:19 13:25 13:32 13:38 13:45 13:51 13:58 14:04 14:11 14:17 14:24 14:30 14:37 14:43 14:50 14:56 15:03 15:09 15:16 15:22 15:29 15:35 15:42 15:48 15:55 16:01 16:08 16:14 16:21 16:27 16:33 16:39 16:45 16:51 16:57 17:02 17:07 17:12 17:17 17:22 17:27 17:32 17:37 17:41 17:45 17:49 17:53 17:57 18:01 18:05 18:09 18:13 18:17 18:21 18:25 18:29 18:33 18:37 18:41 18:45 18:49 18:53 18:57 19:02 19:07 19:12 19:17 19:22 19:27 19:32 19:37 19:42 19:47 19:52 19:57 20:02 20:07 20:12 20:18 20:24 20:30 20:36 20:42 20:48 20:54 21:00 21:06 21:12 21:18 21:24 21:30 21:36 21:42 21:48 21:54 22:01 22:09 22:19 22:29 22:39 22:49 22:59 23:11 23:23 23:35 23:47 00:02", "sat": "05:40 05:55 06:08 06:21 06:33 06:45 06:57 07:09 07:20 07:28 07:36 07:44 07:52 08:00 08:08 08:15 08:22 08:29 08:36 08:43 08:50 08:57 09:04 09:11 09:17 09:23 09:29 09:35 09:41 09:47 09:53 09:59 10:05 10:11 10:17 10:23 10:29 10:35 10:41 10:47 10:53 10:59 11:05 11:11 11:17 11:23 11:29 11:35 11:41 11:47 11:53 11:59 12:05 12:11 12:17 12:23 12:29 12:35 12:41 12:47 12:53 12:59 13:05 13:11 13:17 13:23 13:29 13:35 13:41 13:47 13:53 13:59 14:05 14:11 14:16 14:22 14:27 14:33 14:38 14:44 14:49 14:55 15:00 15:06 15:11 15:17 15:22 15:28 15:33 15:39 15:44 15:50 15:55 16:01 16:06 16:12 16:17 16:23 16:28 16:34 16:39 16:45 16:50 16:56 17:01 17:07 17:12 17:17 17:22 17:27 17:32 17:37 17:42 17:47 17:52 17:57 18:02 18:07 18:12 18:17 18:22 18:27 18:33 18:38 18:44 18:49 18:55 19:00 19:06 19:11 19:17 19:22 19:28 19:33 19:39 19:45 19:51 19:57 20:03 20:09 20:15 20:21 20:27 20:33 20:39 20:45 20:51 20:57 21:03 21:09 21:17 21:25 21:33 21:41 21:49 21:59 22:09 22:19 22:29 22:39 22:49 22:59 23:11 23:23 23:35 23:47 00:02", "hol": "05:40 05:55 06:08 06:21 06:33 06:45 06:57 07:09 07:20 07:28 07:36 07:44 07:52 08:00 08:08 08:15 08:22 08:29 08:36 08:43 08:50 08:57 09:04 09:11 09:17 09:23 09:29 09:35 09:41 09:47 09:53 09:59 10:05 10:11 10:17 10:23 10:29 10:35 10:41 10:47 10:53 10:59 11:05 11:11 11:17 11:23 11:29 11:35 11:41 11:47 11:53 11:59 12:05 12:11 12:17 12:23 12:29 12:35 12:41 12:47 12:53 12:59 13:05 13:11 13:17 13:23 13:29 13:35 13:41 13:47 13:53 13:59 14:05 14:11 14:17 14:23 14:29 14:35 14:41 14:47 14:53 14:59 15:05 15:11 15:17 15:23 15:29 15:35 15:41 15:47 15:53 15:59 16:05 16:11 16:17 16:23 16:29 16:35 16:41 16:47 16:53 16:59 17:05 17:11 17:17 17:23 17:28 17:34 17:39 17:45 17:50 17:56 18:01 18:07 18:12 18:18 18:23 18:29 18:34 18:40 18:46 18:53 18:59 19:06 19:12 19:19 19:25 19:32 19:38 19:45 19:51 19:58 20:04 20:11 20:17 20:24 20:30 20:37 20:43 20:50 20:56 21:03 21:09 21:17 21:25 21:33 21:41 21:49 21:59 22:09 22:19 22:29 22:39 22:49 22:59 23:11 23:23 23:35 23:47 00:02"},
+  // [역번호, 역 이름, 부전역에서 걸리는 분, 갈아타는 노선]  (같은 열차가 두 역에 서는 시각 차이로 계산)
+  stations: [
+    [95, "다대포해수욕장", 52],
+    [96, "다대포항", 49],
+    [97, "낫개", 47],
+    [98, "신장림", 44],
+    [99, "장림", 43],
+    [100, "동매", 40],
+    [101, "신평", 37],
+    [102, "하단", 34],
+    [103, "당리", 33],
+    [104, "사하", 31],
+    [105, "괴정", 29],
+    [106, "대티", 28],
+    [107, "서대신", 26],
+    [108, "동대신", 23],
+    [109, "토성", 20],
+    [110, "자갈치", 18],
+    [111, "남포", 16],
+    [112, "중앙", 14],
+    [113, "부산역", 12, "KTX·SRT"],
+    [114, "초량", 11],
+    [115, "부산진", 9],
+    [116, "좌천", 7],
+    [117, "범일", 6],
+    [118, "범내골", 4],
+    [119, "서면", 2, "2호선"],
+    [121, "양정", 2],
+    [122, "시청", 4],
+    [123, "연산", 6, "3호선"],
+    [124, "교대", 8, "동해선"],
+    [125, "동래", 10, "4호선"],
+    [126, "명륜", 12],
+    [127, "온천장", 14],
+    [128, "부산대", 16],
+    [129, "장전", 18],
+    [130, "구서", 20],
+    [131, "두실", 22],
+    [132, "남산", 23],
+    [133, "범어사", 25],
+    [134, "노포", 28]
+  ]
+};
 // 시간표에서 지금 이후 두 대 → "다음 14:25 · 14:40"
 // 대시보드가 실시간 정보로 스스로 익힌 시간표 (있으면 이걸 먼저 씀)
 var LEARNED = {};
@@ -905,9 +1060,11 @@ window.onBus = function (d, again) {   // again: 저장된 정보로 다시 그�
            "<div class='bdirs'>" + cards[c2] + (cards[c2 + 1] || "") + "</div></div>";
     g++;
   }
-  out += "<div class='bfoot' id='bfoot'>" + d.updated + " 업데이트 · " + BUS_LEGEND + "</div>";
+  out += "<div class='metro' id='metro'></div><div class='bfoot' id='bfoot'>" + d.updated + " 업데이트 · " + BUS_LEGEND + "</div>";
   $("bus-grid").innerHTML = goHtml(GO) + out;
+  renderMetroStrip();
   fitBoard();
+  if (idx > -1 && list[idx].id === "bus") renderBusBoard();
   checkStale();
 };
 function goHtml(GO) {
@@ -962,6 +1119,131 @@ function fitBoard() {
     }
   }
 }
+
+/* ---------------- 지하철: 부전역 시간표와 도착 시각 계산 ---------------- */
+var MDEST = "", MWALK = 7, MCACHE = {};
+try { MDEST = localStorage.getItem("metroDest") || ""; MWALK = +(localStorage.getItem("metroWalk") || 7) || 7; } catch (e) {}
+// 운행일 기준: 새벽 4시 전은 전날 시간표의 24시 이후로 셈
+function metroNow() {
+  var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+  if (d.getHours() < 4) { m += 1440; d = new Date(d.getTime() - 86400000); }
+  var wd = d.getDay();
+  return { m: m, dt: (wd === 0 || isHolidayDay(d)) ? "hol" : wd === 6 ? "sat" : "wk" };
+}
+function metroTrains(dir, dt) {
+  var k = dir + dt; if (MCACHE[k]) return MCACHE[k];
+  var a = METRO[dir][dt].split(" "), out = [];
+  for (var i = 0; i < a.length; i++) {
+    var t = a[i].replace("*", ""), h = +t.slice(0, 2), mi = +t.slice(3, 5);
+    out.push({ m: (h < 4 ? h + 24 : h) * 60 + mi, t: t, sp: a[i].indexOf("*") > -1 });
+  }
+  return (MCACHE[k] = out);
+}
+// from 분 이후 열차 n대. full: 신평에서 끝나는 열차는 뺌 (신평보다 먼 역으로 갈 때)
+function metroNext(dir, from, n, full) {
+  var L = metroTrains(dir, metroNow().dt), out = [];
+  for (var i = 0; i < L.length && out.length < n; i++) if (L[i].m >= from && !(full && L[i].sp)) out.push(L[i]);
+  return out;
+}
+function hm(m) { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ":" + pad(m % 60); }
+function metroStation(code) { for (var i = 0; i < METRO.stations.length; i++) if (String(METRO.stations[i][0]) === String(code)) return METRO.stations[i]; return null; }
+// 메인 버스 칸 아래 한 줄: 부전역 양방향 이번·다음 열차
+function renderMetroStrip() {
+  var el = $("metro"); if (!el) return;
+  var n = metroNow(), dirs = [["up", "노포행"], ["down", "다대포행"]], h = "<span class='mk'>1</span><span class='mn'>부전역</span>";
+  for (var i = 0; i < 2; i++) {
+    var nx = metroNext(dirs[i][0], n.m, 2);
+    h += "<span class='mdir'><span class='md'>" + dirs[i][1] + "</span>";
+    if (!nx.length) h += "<span class='mt'>오늘 운행 끝</span>";
+    for (var j = 0; j < nx.length; j++) {
+      var left = nx[j].m - n.m, cls = left < MWALK ? " miss" : left <= MWALK + 3 ? " soon" : "";
+      h += "<span class='mt" + cls + "'><b>" + left + "</b>분 " + nx[j].t + (nx[j].sp ? " 신평행" : "") + "</span>";
+    }
+    h += "</span>";
+  }
+  el.innerHTML = h + "<span class='mgo hit no-nav' data-act='busboard'>안내판 ›</span>";
+}
+// 안내판 위쪽: 고른 도착역까지 지금 나가면 몇 시에 닿는지
+function renderMetroBox() {
+  var el = $("bb-metro"); if (!el) return;
+  var st = metroStation(MDEST), n = metroNow();
+  if (!st) { el.innerHTML = "<span class='mk'>1</span><span class='mq'><b>부전역에서 지하철을 타면</b>도착역을 고르면 닿는 시각을 계산해요</span><span class='ma'><span class='pick'>도착역 고르기 ›</span></span>"; return; }
+  var dir = st[0] > 120 ? "up" : "down", L = metroNext(dir, n.m + MWALK, 2, st[0] < 101);
+  var head = "<span class='mk'>1</span><span class='mq'>부전역에서<b>" + esc(st[1]) + (st[3] ? " <i>" + esc(st[3]) + "</i>" : "") + "</b>누르면 바꿔요</span>";
+  if (!L.length) { el.innerHTML = head + "<span class='ma'><span class='big'>오늘 열차 운행이 끝났어요</span></span>"; return; }
+  var a = L[0], left = a.m - MWALK - n.m;
+  el.innerHTML = head + "<span class='ma'><span class='big'>" + (left <= 0 ? "지금 나가면" : left + "분 안에 나가면") + "<b>" + hm(a.m + st[2]) + "</b>도착</span>" +
+    "<span class='sm'><b>" + a.t + "</b> 부전 출발 · 승강장까지 " + MWALK + "분" + (L[1] ? " · 다음 열차 " + L[1].t + " → <b>" + hm(L[1].m + st[2]) + "</b> 도착" : "") + "</span></span>";
+}
+function renderMPick() {
+  var g = function (filter, sortDesc) {
+    var a = [], h = "";
+    for (var i = 0; i < METRO.stations.length; i++) if (filter(METRO.stations[i][0])) a.push(METRO.stations[i]);
+    if (sortDesc) a.reverse();
+    for (var k = 0; k < a.length; k++) h += "<button class='pb" + (String(a[k][0]) === String(MDEST) ? " on" : "") + "' data-act='mdest' data-code='" + a[k][0] + "'>" + esc(a[k][1]) +
+      "<small>" + a[k][2] + "분" + (a[k][3] ? " · <b>" + esc(a[k][3]) + "</b>" : "") + "</small></button>";
+    return "<div class='mp-grid'>" + h + "</div>";
+  };
+  $("mp-walk").innerHTML = MWALK + "분";
+  $("mp-list").innerHTML = "<div class='pick-dir'>노포 방면</div>" + g(function (c) { return c > 120; }) +
+                           "<div class='pick-dir'>다대포해수욕장 방면</div>" + g(function (c) { return c < 120; }, true);
+}
+function saveMetro() { try { localStorage.setItem("metroDest", MDEST); localStorage.setItem("metroWalk", MWALK); } catch (e) {} renderMetroBox(); renderMetroStrip(); }
+
+/* ---------------- 버스·지하철 안내판 (정류장 네 곳 사분할) ---------------- */
+function renderBusBoard() {
+  var now = new Date();
+  $("bb-time").innerHTML = pad(now.getHours()) + ":" + pad(now.getMinutes());
+  $("bb-date").innerHTML = (now.getMonth() + 1) + "월 " + now.getDate() + "일 " + WEEK[now.getDay()] + "요일";
+  renderMetroBox();
+  var d = LAST_BUS ? JSON.parse(LAST_BUS) : null;
+  if (!d || !d.stops) return;
+  var stops = [], h = "";
+  for (var o = 0; o < d.stops.length; o++) if (!d.stops[o].showAll) stops.push(d.stops[o]);
+  for (var o2 = 0; o2 < d.stops.length; o2++) if (d.stops[o2].showAll) stops.push(d.stops[o2]);
+  for (var s = 0; s < stops.length && s < 4; s++) {
+    var st = stops[s], nm = String(st.name).split(" · "), compact = !st.showAll, walk = CONFIG.walkMin[nm[0]] || 0, pins = PINS[st.name] || [], rows = [];
+    for (var i = 0; i < st.arrivals.length; i++) {
+      var a = st.arrivals[i], tt = null, key;
+      if (compact) { if (a.min1 === null) continue; key = a.min1; }
+      else { tt = a.min1 === null ? ttText(st.name, a.line) : null; key = a.min1 !== null ? a.min1 : (tt && tt.min !== null ? tt.min : 999); }
+      rows.push({ a: a, tt: tt, k: key });
+    }
+    rows.sort(function (x, y) { return x.k - y.k; });   // 곧 도착하는 버스부터 (정류장 안내기와 같은 순서)
+    var rh = "";
+    for (var r = 0; r < rows.length; r++) {
+      var A = rows[r].a, T = rows[r].tt, m = A.min1 !== null ? A.min1 : (T ? T.min : null);
+      var miss = walk && m !== null && m < walk, soon = !miss && m !== null && (walk ? m <= walk + 3 : m <= 3);
+      var ma = /마을/.test(A.type || "") || /[가-힣]/.test(A.line);
+      var sub = compact ? (A.min2 !== null && A.min2 !== undefined ? "다음 " + A.min2 + "분" : "")
+                        : (T ? T.text : A.min1 === null ? schedText(A.sched) : (A.sta1 ? A.sta1 + "정거장 전" : "") + (A.low1 ? " 저상" : "") + (A.min2 !== null && A.min2 !== undefined ? "<br>다음 " + A.min2 + "분" : ""));
+      var big = m === null ? "<span class='bm'></span>" : (A.min1 !== null && m <= 1 ? "<span class='bm now'>곧 도착</span>" : "<span class='bm'><b>" + m + "</b>분</span>");
+      rh += "<div class='br" + (soon ? " soon" : "") + (miss ? " miss" : "") + (pins.indexOf(A.line) > -1 ? " pin" : "") + "'><span class='bn" + (ma ? " ma" : "") + "'>" +
+            esc(String(A.line).replace("부산진구", "진구")) + "</span><span class='bx'>" + sub + "</span>" + big + "</div>";
+    }
+    if (!rh) rh = "<div class='bb-wait' style='font-size:1.6vw'>" + esc(st.error || "도착 예정 버스 없음") + "</div>";
+    h += "<div class='bq'><div class='bq-in'><div class='bq-h'><span class='bq-n'>" + esc(nm[0]) + "</span><span class='bq-d'>" + esc(nm[1] || "") + "</span>" +
+         (walk ? "<span class='bq-w'>걸어서 " + walk + "분</span>" : "<span class='bq-w'>집 앞</span>") + "</div>" +
+         "<div class='bq-l" + (compact ? " two" : "") + "'>" + rh + "</div><div class='bq-more'></div></div></div>";
+  }
+  $("bb-grid").innerHTML = h;
+  $("bb-foot").innerHTML = "<span class='lg'><span><i style='background:#FFB224'></i>지금 나가면 맞춰 탐</span><span><i style='background:#5E6C82'></i>걸어가는 동안 떠남</span><span><i style='background:#20B37A'></i>마을버스</span></span><span class='up' id='bb-up'></span>";
+  fitBusBoard();
+  checkStale();
+}
+function fitBusBoard() {
+  var ls = $("bb-grid").getElementsByClassName("bq-l");
+  for (var i = 0; i < ls.length; i++) {
+    var l = ls[i], cut = 0, guard = 30;
+    while (l.scrollHeight > l.clientHeight + 1 && guard--) {
+      var rows = l.getElementsByClassName("br"); if (rows.length <= 1) break;
+      l.removeChild(rows[rows.length - 1]); cut++;
+    }
+    var more = l.parentNode.getElementsByClassName("bq-more")[0];
+    if (more) more.innerHTML = cut ? "외 " + cut + "대 더 오고 있어요" : "";
+  }
+}
+function showId(id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) { show(i); return; } }
 
 /* ---------------- 날씨 음성 브리핑 (오늘 / 이번 주) ---------------- */
 var BR = { day: { info: null, src: "", id: "", label: "▶ 오늘 브리핑" }, week: { info: null, src: "", id: "", label: "▶ 주간 브리핑" } };
@@ -1057,12 +1339,18 @@ $("pick-q").oninput = renderPick;
 document.addEventListener("click", function (e) {
   var el = e.target;
   while (el && el !== document && !(el.getAttribute && el.getAttribute("data-act"))) el = el.parentNode;
-  if (!el || el === document) { if (e.target === $("pick")) closePick(); return; }   // 바깥 어두운 곳을 누르면 닫힘
+  if (!el || el === document) { if (e.target === $("pick")) closePick(); if (e.target === $("mpick")) $("mpick").style.display = "none"; return; }   // 바깥 어두운 곳을 누르면 닫힘
   var act = el.getAttribute("data-act");
   if (act === "open") openPick();
   else if (act === "close") closePick();
   else if (act === "clear") { PINS = {}; pickMsg(""); savePins(); renderPick(); }
-  else if (act === "cal") show(1);
+  else if (act === "cal") showId("calendar");
+  else if (act === "busboard") showId("bus");
+  else if (act === "mopen") { renderMPick(); $("mpick").style.display = ""; }
+  else if (act === "mclose") $("mpick").style.display = "none";
+  else if (act === "mdest") { MDEST = el.getAttribute("data-code"); saveMetro(); $("mpick").style.display = "none"; }
+  else if (act === "mwalk") { MWALK = Math.max(1, Math.min(30, MWALK + (+el.getAttribute("data-d")))); saveMetro(); renderMPick(); }
+  else if (act === "mclear") { MDEST = ""; saveMetro(); renderMPick(); }
   else if (act === "home") show(0);
   else if (act === "calprev" || act === "calnext" || act === "calnow") {
     var nx = act === "calnow" ? 0 : CAL_OFF + (act === "calnext" ? 1 : -1);
@@ -1321,6 +1609,7 @@ function show(i) {
   }
   if (id === "home") renderEvents();
   if (id === "calendar") { renderCalendar(); renderEvents(); renderDday(); }
+  if (id === "bus") renderBusBoard();
   if (photoTimer) { clearInterval(photoTimer); photoTimer = null; }
   if (id === "photo") { nextPhoto(); photoTimer = setInterval(nextPhoto, CONFIG.photoSeconds * 1000); }
 
@@ -1331,16 +1620,19 @@ function show(i) {
   resetRotate();
 }
 /* 메인 화면에 고정. 달력은 버튼으로만 열고, 안 만지면 잠시 뒤 메인으로 돌아옴 */
+var VIEW_BUS = /(^|[#&?])view=bus(&|$)/.test(location.hash + "&" + location.search);   // 주소 뒤 #view=bus → 안내판에 고정
 function resetRotate() {
   if (rotateTimer) clearTimeout(rotateTimer);
-  if (idx !== 0) rotateTimer = setTimeout(function () { show(0); }, CONFIG.returnHomeSec * 1000);
+  var id = list[idx].id;
+  if (VIEW_BUS) { if (id !== "bus") rotateTimer = setTimeout(function () { showId("bus"); }, CONFIG.returnHomeSec * 1000); return; }
+  if (idx !== 0) rotateTimer = setTimeout(function () { show(0); }, (id === "bus" ? CONFIG.busBoardSec : CONFIG.returnHomeSec) * 1000);
 }
 
 document.addEventListener("touchstart", function () { if (idx !== 0) resetRotate(); }, false);
 // 아침 첫 터치: 오늘 브리핑을 하루 한 번 들려줌 (아이패드는 터치 없이 소리를 못 틀어서)
 function maybeAutoBrief() {
   var d = new Date(), h = d.getHours();
-  if (h < CONFIG.morning[0] || h >= CONFIG.morning[1] || !BR.day.info || briefOn) return;
+  if (h < CONFIG.morning[0] || h >= CONFIG.morning[1] || !BR.day.info || briefOn || list[idx].id !== "home") return;
   try { if (localStorage.getItem("autobrief") === ymd(d)) return; localStorage.setItem("autobrief", ymd(d)); } catch (e) { return; }
   playBrief("day");
 }
@@ -1363,6 +1655,7 @@ function refit() {
     renderEvents();
     if (LAST_BUS) window.onBus(JSON.parse(LAST_BUS), true);
     if (idx > -1 && list[idx].id === "calendar") renderCalendar();
+    if (idx > -1 && list[idx].id === "bus") renderBusBoard();
   }, 300);
 }
 window.addEventListener("resize", refit, false);
@@ -1380,12 +1673,12 @@ loadNotice();          setInterval(loadNotice, 60 * 1000);
 loadBrief();           setInterval(loadBrief, 30 * 60 * 1000);
 loadLearned();         setInterval(loadLearned, 60 * 60 * 1000);
 setInterval(function () { renderEvents(); }, 60 * 1000); // 지난 일정 흐리게 갱신
-show(0);
+if (VIEW_BUS) showId("bus"); else show(0);
 setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000);
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206141023";
+var PAGE_VERSION = "20261206142744";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
