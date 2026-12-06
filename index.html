@@ -96,7 +96,45 @@
   .dd b { display: inline-block; min-width: 10vw; font-weight: 500; }
   .memo { font-size: 1.9vw; opacity: 0.75; margin-top: 1vw; line-height: 1.5; }
 
-  /* ---------- 홈 구조: 본문 + 아래 뉴스 띠 ---------- */
+  /* ---------- 홈 (세로 3단) ---------- */
+  #s-home { -webkit-flex-direction: column; flex-direction: column; }
+  .hrow { display: -webkit-flex; display: flex; min-height: 0; margin-bottom: 1.2vw; }
+  .hrow > .panel, .hrow > .bus-grid { margin-bottom: 0; }
+  .top { -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+  .mid { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+  .clock-p { -webkit-flex: 0 0 36%; flex: 0 0 36%; margin-right: 1.2vw; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; }
+  .clock-p .time { font-size: 9.5vw; }
+  .clock-p .date { font-size: 2vw; }
+  .weather-p { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+  .sched-p { -webkit-flex: 0 0 30%; flex: 0 0 30%; margin-right: 1.2vw; }
+  .up-p { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+  .sched-p .ev { font-size: 1.8vw; }
+  .sched-p .ev .t { width: 6.4vw; }
+
+  /* 버스 2x2 */
+  .bus-grid { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: stretch; align-content: stretch; }
+  .bcard { width: 49.2%; width: calc(50% - 0.6vw); background: rgba(255,255,255,0.06); border-radius: 1.6vw; padding: 1.3vw 1.5vw; overflow: hidden; margin-bottom: 1.2vw; }
+  .bcard:nth-child(odd) { margin-right: 1.2vw; }
+  .bcard:nth-child(3), .bcard:nth-child(4) { margin-bottom: 0; }
+  .bcard .bh { font-size: 1.85vw; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bcard .bd { font-size: 1.4vw; opacity: 0.5; margin: 0.1vw 0 0.6vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bcard .bus { padding: 0.35vw 0; font-size: 1.6vw; }
+  .bcard .bus .no { min-width: 5.6vw; font-size: 1.45vw; padding: 0.2vw 0.6vw; margin-right: 1vw; }
+  .bcard .bus .m { font-size: 2.2vw; }
+  .bcard .bus .s { font-size: 1.35vw; }
+  .bcard .bus .nx { font-size: 1.35vw; }
+  .bcard .empty { font-size: 1.5vw; }
+  .bus .no.ma { background: #3aa76d; }   /* 마을버스 */
+  .bus-upd { font-size: 1.2vw; opacity: 0.4; float: right; font-weight: 400; }
+
+  /* 아랫줄 두 줄 */
+  .econ-bar { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding: 1vw 2vw; }
+  .eb-line { font-size: 1.8vw; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-transition: opacity 0.5s; transition: opacity 0.5s; }
+  .eb-tag { display: inline-block; min-width: 9vw; font-size: 1.45vw; color: #ffc77f; margin-right: 1vw; }
+  .eb-line .src { font-size: 1.4vw; opacity: 0.45; margin-left: 0.8vw; }
+  #eb-term .eb-tag { color: #7fc4ff; }
+
+  /* (예전 구조용) */
   #s-home { -webkit-flex-direction: column; flex-direction: column; }
   .main { display: -webkit-flex; display: flex; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
   @media (orientation: portrait) { .main { -webkit-flex-direction: column; flex-direction: column; } }
@@ -157,25 +195,13 @@
 
 <!-- ===== 화면 1: 홈 (분할) ===== -->
 <div class="screen" id="s-home">
- <div class="main">
-  <div class="col left">
-    <div class="panel fixed">
+  <!-- 윗줄: 시간 | 날씨 -->
+  <div class="hrow top">
+    <div class="panel clock-p">
       <div class="time" id="h-time">--:--</div>
       <div class="date" id="h-date"></div>
     </div>
-    <div class="panel fixed" id="bus-panel" style="display:none">
-      <div class="label" id="bus-label">버스 도착</div>
-      <div id="bus-body"></div>
-    </div>
-    <div class="panel grow">
-      <div class="label">오늘 일정</div>
-      <div id="h-today"><div class="empty">불러오는 중…</div></div>
-      <div class="day-h" id="h-tmr-h">내일</div>
-      <div id="h-tmr"></div>
-    </div>
-  </div>
-  <div class="col right">
-    <div class="panel fixed">
+    <div class="panel weather-p">
       <div class="row">
         <div class="w-now" id="w-now">--°</div>
         <div class="w-desc" id="w-desc"></div>
@@ -183,16 +209,26 @@
       </div>
       <div class="row hours" id="w-hours"></div>
     </div>
-    <div class="panel grow">
-      <div class="label">경제 뉴스</div>
-      <div id="econ-list"><div class="empty">불러오는 중…</div></div>
+  </div>
+  <!-- 가운데: 일정 | 버스 4곳 -->
+  <div class="hrow mid">
+    <div class="panel sched-p">
+      <div class="label">오늘 일정</div>
+      <div id="h-today"><div class="empty">불러오는 중…</div></div>
+      <div class="day-h" id="h-tmr-h">내일</div>
+      <div id="h-tmr"></div>
     </div>
-    <div class="panel fixed">
-      <div class="label" id="term-label">오늘의 경제용어</div>
-      <div id="term-today"></div>
+    <div class="bus-grid" id="bus-grid" style="display:none"></div>
+    <div class="panel up-p" id="up-alt">
+      <div class="label">이후 일정</div>
+      <div id="upcoming-home"></div>
     </div>
   </div>
- </div>
+  <!-- 아랫줄: 주요 경제뉴스 한 줄 + 경제용어 한 줄 -->
+  <div class="panel econ-bar">
+    <div class="eb-line" id="eb-news"><span class="eb-tag">경제</span><span class="muted">뉴스 불러오는 중…</span></div>
+    <div class="eb-line" id="eb-term"></div>
+  </div>
 </div>
 
 <!-- ===== 화면: 뉴스 (분할) ===== -->
@@ -253,8 +289,8 @@ var CONFIG = {
 
   // 버스: 이 시간대에만 홈 화면에 버스 칸을 띄우고 갱신해요 (공공데이터 하루 호출량 절약)
   bus: true,
-  busHours: [[6, 10], [17, 22]],    // 06~10시, 17~22시
-  busRefreshSec: 60,
+  busHours: [[6, 10], [17, 21]],    // 06~10시, 17~21시
+  busRefreshSec: 120,               // 정류장 4곳 × 2분마다 = 하루 약 960번 호출
 
   // 경제 뉴스: 홈 오른쪽 칸 + 뉴스 화면
   news: true,
@@ -437,66 +473,38 @@ function inBusHours() {
   for (var i = 0; i < CONFIG.busHours.length; i++) if (h >= CONFIG.busHours[i][0] && h < CONFIG.busHours[i][1]) return true;
   return false;
 }
+function showBus(on) {
+  $("bus-grid").style.display = on ? "" : "none";
+  $("up-alt").style.display = on ? "none" : "";   // 버스 시간이 아니면 그 자리에 다가오는 일정
+}
 function loadBus() {
   var on = CONFIG.bus && CONFIG.calUrl && inBusHours();
-  $("bus-panel").style.display = on ? "" : "none";
-  if (on) jsonp("bus", "onBus");
+  if (!on) { showBus(false); return; }
+  jsonp("bus", "onBus");
 }
-var BUS = null, busIdx = 0, busPauseUntil = 0;
 window.onBus = function (d) {
-  if (d && d.error && d.error.indexOf("BUS_KEY") > -1) { BUS = null; $("bus-panel").style.display = "none"; return; } // 버스 키 설정 전엔 칸 숨김
-  if (!d || d.error) { BUS = null; $("bus-body").innerHTML = "<div class='empty'>" + esc(d && d.error ? d.error : "버스 정보 오류") + "</div>"; return; }
-  BUS = d;
-  if (busIdx >= d.stops.length) busIdx = 0;
-  renderBus();
+  if (d && d.error && d.error.indexOf("BUS_KEY") > -1) { showBus(false); return; } // 버스 키 설정 전엔 숨김
+  showBus(true);
+  if (!d || d.error) { $("bus-grid").innerHTML = "<div class='bcard'><div class='empty'>" + esc(d && d.error ? d.error : "버스 정보 오류") + "</div></div>"; return; }
+  var h = "";
+  for (var s = 0; s < d.stops.length && s < 4; s++) {
+    var st = d.stops[s], nm = String(st.name).split(" · ");
+    h += "<div class='bcard'><div class='bh'>" + esc(nm[0]) + (s === 0 ? "<span class='bus-upd'>" + d.updated + "</span>" : "") + "</div>" +
+         "<div class='bd'>" + esc(nm[1] || "") + "</div>";
+    if (st.error) h += "<div class='empty'>" + esc(st.error) + "</div>";
+    else if (!st.arrivals.length) h += "<div class='empty'>도착 예정 버스 없음</div>";
+    for (var i = 0; i < st.arrivals.length && i < 3; i++) {
+      var a = st.arrivals[i], ma = /[가-힣]/.test(a.line);  // '부산진구11' 같은 마을버스
+      var m = a.min1 === null ? "<span class='m'>-</span><span class='s'>정보 없음</span>"
+            : "<span class='m" + (a.min1 <= 3 ? " soon" : "") + "'>" + (a.min1 <= 1 ? "곧 도착" : a.min1 + "분") + "</span>" +
+              (a.sta1 ? "<span class='s'>" + a.sta1 + "정거장" + (a.low1 ? " · 저상" : "") + "</span>" : (a.low1 ? "<span class='s'>저상</span>" : ""));
+      h += "<div class='bus'><span class='no" + (ma ? " ma" : "") + "'>" + esc(String(a.line).replace("부산진구", "진구")) + "</span>" + m +
+           (a.min2 !== null ? "<span class='nx'>다음 " + a.min2 + "분</span>" : "") + "</div>";
+    }
+    h += "</div>";
+  }
+  $("bus-grid").innerHTML = h;
 };
-function renderBus() {
-  if (!BUS || !BUS.stops.length) return;
-  var st = BUS.stops[busIdx], h = "";
-  if (st.error) h += "<div class='empty'>" + esc(st.error) + "</div>";
-  else if (!st.arrivals.length) h += "<div class='empty'>도착 예정 버스 없음</div>";
-  for (var i = 0; i < st.arrivals.length && i < 3; i++) {
-    var a = st.arrivals[i];
-    var m = a.min1 === null ? "<span class='m'>-</span><span class='s'>운행 정보 없음</span>"
-          : "<span class='m" + (a.min1 <= 3 ? " soon" : "") + "'>" + (a.min1 <= 1 ? "곧 도착" : a.min1 + "분") + "</span>" +
-            (a.sta1 !== null ? "<span class='s'>" + a.sta1 + "정거장 전" + (a.low1 ? " · 저상" : "") + "</span>" : "");
-    h += "<div class='bus'><span class='no'>" + esc(a.line) + "</span>" + m +
-         (a.min2 !== null ? "<span class='nx'>다음 " + a.min2 + "분</span>" : "") + "</div>";
-  }
-  // 정류장 표시 점
-  var dots = "";
-  if (BUS.stops.length > 1) {
-    dots = "<span class='bus-dots'>";
-    for (var k = 0; k < BUS.stops.length; k++) dots += "<i" + (k === busIdx ? " class='on'" : "") + "></i>";
-    dots += "</span>";
-  }
-  var body = $("bus-body");
-  body.style.opacity = 0;
-  setTimeout(function () {
-    body.innerHTML = h;
-    $("bus-label").innerHTML = esc(st.name) + " <span style='opacity:.6'>· " + BUS.updated + "</span>" + dots;
-    body.style.opacity = 1;
-  }, 250);
-}
-function nextStop(step) {
-  if (!BUS || BUS.stops.length < 2) return;
-  busIdx = (busIdx + step + BUS.stops.length) % BUS.stops.length;
-  renderBus();
-}
-/* 버스 칸 안에서 밀거나 탭하면 정류장 전환 (화면 전체 전환과 분리) */
-(function () {
-  var p = $("bus-panel"), sx = null;
-  p.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; e.stopPropagation(); }, false);
-  p.addEventListener("touchend", function (e) {
-    e.stopPropagation();
-    if (sx === null) return;
-    var dx = e.changedTouches[0].clientX - sx; sx = null;
-    nextStop(dx > 40 ? -1 : 1);
-    busPauseUntil = new Date().getTime() + 30000;   // 직접 넘기면 30초간 자동 전환 멈춤
-    resetRotate();                                  // 버스 보는 동안 화면이 넘어가지 않게
-  }, false);
-})();
-setInterval(function () { if (new Date().getTime() > busPauseUntil) nextStop(1); }, 10000);
 
 /* ---------------- 뉴스 ---------------- */
 var NEWS = [], TICK = [], tickIdx = 0;
@@ -525,13 +533,28 @@ function termHtml(i, cls) {
   return "<div class='" + (cls || "") + "'><div class='term-t'>" + esc(t.t) + "</div><div class='term-d'>" + esc(t.d) + "</div>" +
          (t.e ? "<div class='term-e'>예) " + esc(t.e) + "</div>" : "") + "</div>";
 }
-/* 메인의 '오늘의 경제용어'는 딱 하나: 오늘 뉴스에 나온 용어 중 하나(날짜마다 바뀜), 없으면 사전에서 하나 */
-function renderTermToday() {
-  if (typeof TERMS === "undefined" || !TERMS.length) return;
+/* 아랫줄: 주요 경제뉴스 한 줄 + 그 뉴스 속 용어 한 줄 (뉴스가 넘어갈 때 함께 바뀜) */
+var barIdx = 0;
+function dailyTerm() {
   var d = new Date(), day = Math.floor((d - new Date(d.getFullYear(), 0, 1)) / 86400000);
-  var pick = TICK.length ? TICK[day % TICK.length] : day % TERMS.length;
-  $("term-today").innerHTML = termHtml(pick);
-  $("term-label").innerHTML = TICK.length ? "오늘 뉴스 속 경제용어" : "오늘의 경제용어";
+  return TICK.length ? TICK[day % TICK.length] : day % TERMS.length;
+}
+function renderTermToday() {  // 뉴스가 없을 때를 대비한 기본 표시
+  if (typeof TERMS === "undefined" || !TERMS.length || NEWS.length) return;
+  var t = TERMS[dailyTerm()];
+  $("eb-term").innerHTML = "<span class='eb-tag'>💡 " + esc(t.t) + "</span>" + esc(t.d);
+}
+function rotateBar() {
+  if (!NEWS.length) return;
+  var top = Math.min(NEWS.length, 6), it = NEWS[barIdx++ % top];
+  var ti = it.terms.length ? it.terms[0] : dailyTerm(), t = TERMS[ti];
+  var n = $("eb-news"), m = $("eb-term");
+  n.style.opacity = m.style.opacity = 0;
+  setTimeout(function () {
+    n.innerHTML = "<span class='eb-tag'>경제 뉴스</span>" + esc(it.title) + "<span class='src'>" + esc(it.source) + "</span>";
+    m.innerHTML = "<span class='eb-tag'>💡 " + esc(t.t) + "</span>" + esc(t.d);
+    n.style.opacity = m.style.opacity = 1;
+  }, 500);
 }
 
 window.onNews = function (d) {
@@ -556,7 +579,6 @@ window.onNews = function (d) {
   var home = "", full = "", used = {}, termList = "", n = 0;
   TICK = [];
   for (var j = 0; j < NEWS.length; j++) {
-    if (j < 4) home += item(NEWS[j], 0);
     if (j < 9) full += item(NEWS[j], 3);
     for (var t = 0; t < NEWS[j].terms.length; t++) {
       var ti = NEWS[j].terms[t];
@@ -566,10 +588,9 @@ window.onNews = function (d) {
       if (n < 4) { termList += termHtml(ti, "tbox"); n++; }
     }
   }
-  $("econ-list").innerHTML = home || "<div class='empty'>뉴스 없음</div>";
   $("news-l").innerHTML = full || "<div class='empty'>뉴스 없음</div>";
   $("news-terms").innerHTML = termList || "<div class='empty'>오늘 뉴스에서 찾은 용어가 없어요</div>";
-  renderTermToday();
+  if (barIdx === 0) rotateBar();
 };
 function eventsOn(day) { // 해당 날짜에 걸친 일정 (공휴일 제외)
   var out = [], d0 = new Date(day.getFullYear(), day.getMonth(), day.getDate()), d1 = new Date(d0.getTime() + 86400000);
@@ -604,7 +625,7 @@ function listFor(day, max, now) {
 }
 function renderEvents() {
   var msg = CAL_MSG;
-  if (msg) { $("h-today").innerHTML = "<div class='empty'>" + msg + "</div>"; $("h-tmr").innerHTML = ""; $("upcoming").innerHTML = "<div class='empty'>" + msg + "</div>"; return; }
+  if (msg) { $("h-today").innerHTML = "<div class='empty'>" + msg + "</div>"; $("h-tmr").innerHTML = ""; $("upcoming").innerHTML = $("upcoming-home").innerHTML = "<div class='empty'>" + msg + "</div>"; return; }
   if (!EVENTS) return;
   var now = new Date(), tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   $("h-today").innerHTML = listFor(now, 6, now) || "<div class='empty'>오늘 일정 없음</div>";
@@ -620,6 +641,14 @@ function renderEvents() {
     if (dayHtml) up += "<div class='day-h'>" + (k === 0 ? "오늘" : k === 1 ? "내일" : (day.getMonth() + 1) + "/" + day.getDate() + " " + WEEK[day.getDay()]) + "</div>" + dayHtml;
   }
   $("upcoming").innerHTML = up || "<div class='empty'>7일 안에 일정 없음</div>";
+  // 홈(버스 시간 외): 오늘·내일은 왼쪽에 있으니 모레부터 10일
+  var uh = "", c = 0;
+  for (var q = 2; q < 12 && c < 8; q++) {
+    var dq = new Date(now.getFullYear(), now.getMonth(), now.getDate() + q), eq = eventsOn(dq), hq = "";
+    for (var z = 0; z < eq.length && c < 8; z++) { if (!eq[z].holiday) { hq += evRow(eq[z], null); c++; } }
+    if (hq) uh += "<div class='day-h'>" + (dq.getMonth() + 1) + "/" + dq.getDate() + " " + WEEK[dq.getDay()] + "</div>" + hq;
+  }
+  $("upcoming-home").innerHTML = uh || "<div class='empty'>모레부터 열흘간 일정 없음</div>";
 }
 
 /* ---------------- 달력 ---------------- */
@@ -730,7 +759,7 @@ loadCalendar();        setInterval(loadCalendar, 10 * 60 * 1000);
 loadBus();             setInterval(loadBus, CONFIG.busRefreshSec * 1000);
 loadNews();            setInterval(loadNews, 15 * 60 * 1000);
 setInterval(function () { renderEvents(); }, 60 * 1000); // 지난 일정 흐리게 갱신
-renderTermToday();      setInterval(renderTermToday, 60 * 60 * 1000);
+renderTermToday();      setInterval(rotateBar, 12 * 1000);
 show(0);
 setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000);
 </script>
