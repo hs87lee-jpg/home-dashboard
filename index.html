@@ -17,7 +17,7 @@
 
   /* ---------- 화면 전환 ---------- */
   .screen { position: fixed; top: 0; left: 0; right: 0; bottom: 0; padding: 1.4vw; opacity: 0; visibility: hidden;
-    -webkit-transition: opacity 0.8s, visibility 0.8s; transition: opacity 0.8s, visibility 0.8s;
+    -webkit-transition: opacity 0.2s, visibility 0.2s; transition: opacity 0.2s, visibility 0.2s;
     display: -webkit-flex; display: flex; }
   .screen.active { opacity: 1; visibility: visible; }
 
@@ -440,7 +440,7 @@
   .bb-metro .ma .sm { display: block; font-size: 1.35vw; color: #93A1B5; margin-top: 0.3vw; }
   .bb-metro .ma .sm b { color: #F3F6FB; font-weight: 600; }
   .bb-metro .pick { font-size: 1.8vw; font-weight: 700; color: #F3F6FB; }
-  .bb-home { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 1.4vw; font-size: 1.6vw; font-weight: 700; color: #C9D3E0; background: #15233A; border-radius: 1.2vw; padding: 1.2vw 1.6vw; cursor: pointer; }
+  .bb-home { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 1.4vw; font-size: 1.9vw; font-weight: 800; color: #0D1626; background: #F3F6FB; border-radius: 1.2vw; padding: 1.6vw 2.2vw; cursor: pointer; }
   .bb-grid { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: stretch; align-content: stretch; margin: -0.6vw; }
   .bq { width: 50%; height: 50%; padding: 0.6vw; display: -webkit-flex; display: flex; }
   .bq:nth-child(-n+2) { height: 58%; }   /* 노선 많은 송상현광장에 더 많은 자리 */
@@ -514,6 +514,18 @@
   /* 칸 제목 크기 통일 */
   .sec-h, .bgh .nm { font-size: 1.9vw; font-weight: 700; }
 
+  /* 가족별 구분: 첫 글자 동그라미 */
+  .who { display: inline-block; vertical-align: 0.1em; width: 1.7vw; height: 1.7vw; line-height: 1.7vw; border-radius: 50%; color: #fff; font-size: 1.05vw; font-weight: 800; text-align: center; font-style: normal; margin-right: 0.5vw; }
+  .ev .n .who { margin-left: 0.1vw; }
+  .ev.up .n i + .who { margin-left: 0; }
+  .m-ev b { font-weight: 800; }
+  .c-dday .lg { margin-right: 1.4vw; font-weight: 600; color: var(--foam); }
+  .c-dday .lg .who { margin-right: 0.4vw; }
+  /* 누를 때 반응 */
+  [data-act], .refresh, .brief-btn { -webkit-transition: -webkit-transform 0.08s, opacity 0.08s; transition: transform 0.08s, opacity 0.08s; }
+  .pressed { -webkit-transform: scale(0.96); transform: scale(0.96); opacity: 0.6; }
+  .mh .mbtn + .mbtn { margin-left: 0.8vw; }
+
   /* 탈 버스 고르기: 2개까지 */
   .pb.full { opacity: 0.35; }
   .pick-msg { font-size: 1.6vw; font-weight: 600; color: #D23F3F; min-height: 2.4vw; margin-top: 1vw; }
@@ -577,9 +589,9 @@
 <!-- ===== 화면: 버스·지하철 안내판 (정류장 네 곳 사분할) ===== -->
 <div class="screen" id="s-bus">
   <div class="bb-top no-nav">
-    <div class="bb-clock"><span id="bb-time">--:--</span><span id="bb-date"></span></div>
+    <div class="bb-clock" data-act="home"><span id="bb-time">--:--</span><span id="bb-date"></span></div>
     <div class="bb-metro hit" id="bb-metro" data-act="mopen"></div>
-    <span class="bb-home hit" data-act="home">메인으로</span>
+    <span class="bb-home hit" data-act="home">‹ 메인</span>
   </div>
   <div class="bb-grid" id="bb-grid"><div class="bb-wait">버스 정보를 불러오는 중이에요</div></div>
   <div class="bb-foot" id="bb-foot"></div>
@@ -609,11 +621,10 @@
 <!-- 지하철 도착역 고르기 -->
 <div class="modal no-nav" id="mpick" style="display:none">
   <div class="sheet">
-    <div class="mh"><b>도착역</b><span class="mh-sub"></span><button class="mbtn" data-act="mclose">완료</button></div>
+    <div class="mh"><b>도착역</b><span class="mh-sub" id="mp-sub"></span><button class="mbtn ghost" data-act="mclear" id="mp-reset">초기화</button><button class="mbtn" data-act="mclose">완료</button></div>
     <input id="mp-q" class="pick-q" type="text" placeholder="역 이름 찾기" autocomplete="off">
     <div class="mp-walk">집에서 부전역 승강장까지<button class="mbtn ghost" data-act="mwalk" data-d="-1">−</button><b id="mp-walk">7분</b><button class="mbtn ghost" data-act="mwalk" data-d="1">+</button></div>
     <div id="mp-list"></div>
-    <div class="mf"><button class="mbtn ghost" data-act="mclear">도착역 지우기</button></div>
   </div>
 </div>
 
@@ -638,6 +649,12 @@ var CONFIG = {
 
   // 화면: 메인에 고정. 달력은 일정 칸의 '달력 ›' 버튼으로 열기
   returnHomeSec: 90,                // 달력 화면을 안 만지고 이 시간(초)이 지나면 메인으로 돌아옴
+  // 가족별 구분: 일정 제목에 이름이 있으면 그 사람 색과 첫 글자로 표시 (이름·색은 바꿔도 돼요)
+  family: [
+    { name: "상석", color: "#2F6FE0" },
+    { name: "현주", color: "#D9488F" },
+    { name: "지안", color: "#1C9467" }
+  ],
   maxPins: 2,                       // '탈 버스'는 2개까지
   busBoardSec: 600,                 // 안내판을 안 만지고 이 시간(초)이 지나면 메인으로
   eveningFrom: 18,                  // 이 시각부터 일정 칸 맨 위에 '내일'
@@ -714,9 +731,14 @@ function outingHtml() {
   var h = (OUT.rain ? "<span class='rain'>☂ 우산</span>" : "") + (OUT.dust ? "<span class='dust'>😷 마스크</span>" : "") + (OUT.cold ? "<span class='cold'>🧣 따뜻하게</span>" : "");
   return h ? "<span class='outing'>" + h + "</span>" : "";
 }
+var TICK_KEY = "";
 function tick() {
   var d = new Date();
   var hm = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  // 아이패드 미니3 배려: 분이 바뀌거나 화면 상태가 바뀔 때만 다시 그림 (5초마다 같은 내용을 다시 쓰지 않음)
+  var key = hm + "|" + (isNight() && Date.now() > PEEK_UNTIL) + "|" + idx + "|" + BUS_AT;
+  if (key === TICK_KEY) return;
+  TICK_KEY = key;
   $("h-time").innerHTML = hm;
   $("p-time").innerHTML = hm;
   $("h-date").innerHTML = (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일";
@@ -758,6 +780,7 @@ function renderNight() {
 /* 버스 정보가 오래되면 회색으로, 출발 안내는 숨김 */
 var BUS_AT = 0, BUS_UPD = "";
 var BUS_LEGEND = "주황: 지금 나가면 맞춰 탐 · 다음: 걸어가는 동안 떠나 다음 차";
+function setHtml(el, h) { if (el && el.innerHTML !== h) el.innerHTML = h; }   // 같으면 다시 쓰지 않음
 function checkStale() {
   var b = $("bus-grid"), f = $("bfoot");
   if (!BUS_AT || !b) return;
@@ -765,8 +788,8 @@ function checkStale() {
   setClass(b, "stale", stale);
  var bg = $("bb-grid"), bu = $("bb-up");
   if (bg) setClass(bg, "stale", stale);
-  if (bu) { bu.className = "up" + (stale ? " stale" : ""); bu.innerHTML = stale ? "⚠ 연결 끊김 · " + age + "분 전(" + BUS_UPD + ") 정보예요" : BUS_UPD + " 업데이트"; }
-  if (f) f.innerHTML = stale ? "<span class='stale'>⚠ 연결 끊김 · " + age + "분 전(" + BUS_UPD + ") 정보예요</span>" : BUS_UPD + " 업데이트 · " + BUS_LEGEND;
+  if (bu) { bu.className = "up" + (stale ? " stale" : ""); setHtml(bu, stale ? "⚠ 연결 끊김 · " + age + "분 전(" + BUS_UPD + ") 정보예요" : BUS_UPD + " 업데이트"); }
+  if (f) setHtml(f, stale ? "<span class='stale'>⚠ 연결 끊김 · " + age + "분 전(" + BUS_UPD + ") 정보예요</span>" : BUS_UPD + " 업데이트 · " + BUS_LEGEND);
 }
 
 /* ---------------- 날씨 ---------------- */
@@ -869,7 +892,7 @@ window.onCal = function (data) {
   COUNTS = data.counts || null;
   renderEvents();
   if (idx > -1 && list[idx].id === "calendar") renderCalendar();
-  if (isNight()) tick();
+  if (isNight()) { TICK_KEY = ""; tick(); }
 };
 function jsonp(type, cb) {
   var old = $("jsonp-" + type); if (old) old.parentNode.removeChild(old);
@@ -1186,16 +1209,18 @@ function fitBoard() {
     gs[0].style.webkitFlex = gs[0].style.flex = "0 0 " + h0 + "px";
     gs[1].style.webkitFlex = gs[1].style.flex = "0 0 " + (tot - h0) + "px";
   }
-  // 2) 그래도 넘치면 아래쪽 버스부터 줄임
-  var cards = $("bus-grid").getElementsByClassName("bcard");
-  for (var i = 0; i < cards.length; i++) {
-    var c = cards[i], guard = 20;
-    while (c.scrollHeight > c.clientHeight + 1 && guard--) {
-      var rows = c.querySelectorAll(".chip-bus, .bus");
-      if (rows.length <= 1) break;
-      rows[rows.length - 1].parentNode.removeChild(rows[rows.length - 1]);
-    }
+  // 2) 그래도 넘치면 아래쪽 버스부터 줄임: 위치를 한 번에 읽고, 칸 밖 줄을 한 번에 지움
+  cutOverflow($("bus-grid").getElementsByClassName("bcard"), ".chip-bus, .bus");
+}
+function cutOverflow(boxes, sel) {
+  var kill = [], counts = [];
+  for (var i = 0; i < boxes.length; i++) {
+    var bottom = boxes[i].getBoundingClientRect().bottom + 1, rows = boxes[i].querySelectorAll(sel), n = 0;
+    for (var r = 1; r < rows.length; r++) if (rows[r].getBoundingClientRect().bottom > bottom) { for (var k = r; k < rows.length; k++) { kill.push(rows[k]); n++; } break; }
+    counts.push(n);
   }
+  for (var j = 0; j < kill.length; j++) kill[j].parentNode.removeChild(kill[j]);
+  return counts;
 }
 
 /* ---------------- 지하철: 부전역 시간표와 도착 시각 계산 ---------------- */
@@ -1315,6 +1340,9 @@ function mBtn(d) {
 function renderMPick() {
   var q = ($("mp-q").value || "").replace(/\s/g, ""), h = "", i, k;
   $("mp-walk").innerHTML = MWALK + "분";
+  var cd = metroDest(MDEST);
+  $("mp-reset").style.display = cd ? "" : "none";   // 초기화: 부전역 양방향 안내로 돌아감
+  $("mp-sub").innerHTML = cd ? "지금 " + esc(cd.name) + "역 · 초기화하면 부전역 양방향 안내로 돌아가요" : "";
   var all = [];
   for (i = 0; i < METRO.stations.length; i++) all.push(metroDest("1:" + METRO.stations[i][0]));
   for (k = 2; k <= 4; k++) for (i = 0; i < METRO.xfer[k].st.length; i++) all.push(metroDest(k + ":" + METRO.xfer[k].st[i][0]));
@@ -1394,15 +1422,10 @@ function renderBusBoard() {
   checkStale();
 }
 function fitBusBoard() {
-  var ls = $("bb-grid").getElementsByClassName("bq-l");
+  var ls = $("bb-grid").getElementsByClassName("bq-l"), cuts = cutOverflow(ls, ".br");
   for (var i = 0; i < ls.length; i++) {
-    var l = ls[i], cut = 0, guard = 30;
-    while (l.scrollHeight > l.clientHeight + 1 && guard--) {
-      var rows = l.getElementsByClassName("br"); if (rows.length <= 1) break;
-      l.removeChild(rows[rows.length - 1]); cut++;
-    }
-    var more = l.parentNode.getElementsByClassName("bq-more")[0];
-    if (more) more.innerHTML = cut ? "외 " + cut + "대 더 오고 있어요" : "";
+    var more = ls[i].parentNode.getElementsByClassName("bq-more")[0];
+    if (more) more.innerHTML = cuts[i] ? "외 " + cuts[i] + "대 더 오고 있어요" : "";
   }
 }
 function showId(id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) { show(i); return; } }
@@ -1588,6 +1611,17 @@ function isHolidayDay(day) {
   for (var j = 0; j < evs.length; j++) if (evs[j].holiday && evs[j].pub !== false) return true;   // 기념일(이브 등)은 빨간 날 아님
   return false;
 }
+// 일정 제목에서 가족 이름 찾기 → { c: 색, b: 첫 글자 동그라미, t: 이름을 뺀 제목 }
+function whoOf(e) {
+  var t = String(e.title || "");
+  if (!e.holiday) for (var i = 0; i < CONFIG.family.length; i++) {
+    var f = CONFIG.family[i], at = t.indexOf(f.name);
+    if (at < 0) continue;
+    var rest = at === 0 ? t.slice(f.name.length).replace(/^[\s·:,()\-]+/, "") : t;
+    return { c: f.color, b: "<span class='who' style='background:" + f.color + "'>" + esc(f.name.charAt(0)) + "</span>", t: rest || t, name: f.name };
+  }
+  return { c: e.holiday ? (e.pub !== false ? "#D23F3F" : "#B7C0CC") : (e.color || "#7fc4ff"), b: "", t: t, name: "" };
+}
 function evRow(e, now) {
   var s = parseLocal(e.start), en = parseLocal(e.end);
   var cls = "ev";
@@ -1595,8 +1629,9 @@ function evRow(e, now) {
   else if (now && !e.allDay && s <= now && en > now) cls += " now";
   var t = e.holiday ? (e.pub !== false ? "공휴일" : "기념일") : e.allDay ? "종일" : pad(s.getHours()) + ":" + pad(s.getMinutes());
   if (e.holiday) cls += e.pub !== false ? " hol" : " obs";
-  return "<div class='" + cls + "'><span class='bar' style='background:" + (e.holiday ? (e.pub !== false ? "#D23F3F" : "#B7C0CC") : (e.color || "#7fc4ff")) + "'></span>" +
-         "<span class='t'>" + t + "</span><span class='n'>" + esc(e.title) + "</span></div>";
+  var w = whoOf(e);
+  return "<div class='" + cls + "'><span class='bar' style='background:" + w.c + "'></span>" +
+         "<span class='t'>" + t + "</span><span class='n'>" + w.b + esc(w.t) + "</span></div>";
 }
 function listFor(day, max, now) {
   var evs = eventsOn(day), h = "", n = 0;
@@ -1605,24 +1640,42 @@ function listFor(day, max, now) {
   return h;
 }
 // 목록을 칸 높이에 맞춰 넣고, 넘치는 건 '외 N개'로
+// 목록을 칸에 맞추기: 전부 한 번 그리고 → 위치를 한 번 읽고 → 넘치는 것만 지움 ('외 N개' 한 줄 자리 남김)
+// (하나씩 넣었다 뺐다 하면 그때마다 화면 배치를 다시 계산해서 아이패드 미니3에서 느려짐)
+function fitList(box, items, limitBottom, min) {
+  var more = function (k) { return k < items.length ? "외 " + (items.length - k) + "개" : ""; };
+  box.innerHTML = items.join("") + "<div class='empty more'>외 0개</div>";
+  var kids = box.children, mEl = kids[kids.length - 1], mH = mEl.offsetHeight, lim = limitBottom(), e = 0, keepEl = 0, k = 0;
+  var bottoms = [];
+  for (var i = 0; i < items.length; i++) { e += (items[i].match(/<div/g) || [1]).length; bottoms.push([e, kids[e - 1].getBoundingClientRect().bottom]); }
+  if (bottoms.length && bottoms[bottoms.length - 1][1] <= lim) { k = items.length; keepEl = e; }
+  else for (var j = bottoms.length - 1; j >= 0; j--) if (bottoms[j][1] + mH <= lim) { k = j + 1; keepEl = bottoms[j][0]; break; }
+  if (k < (min || 0)) { k = Math.min(min, items.length); keepEl = k ? bottoms[k - 1][0] : 0; }
+  while (kids.length > keepEl + 1) box.removeChild(kids[keepEl]);
+  if (k === items.length) box.removeChild(mEl); else mEl.innerHTML = more(k);
+  return k;
+}
 function fitInto(box, items, emptyMsg) {
   if (!items.length) { box.innerHTML = "<div class='empty'>" + emptyMsg + "</div>"; return; }
-  for (var n = items.length; n > 0; n--) {
-    box.innerHTML = items.slice(0, n).join("") + (n < items.length ? "<div class='empty more'>외 " + (items.length - n) + "개</div>" : "");
-    if (box.scrollHeight <= box.clientHeight + 1 || box.clientHeight === 0) return;
-  }
+  if (!box.clientHeight) { box.innerHTML = items.join(""); return; }
+  fitList(box, items, function () { return box.getBoundingClientRect().bottom + 1; }, 1);
 }
 function fitUpcoming(items) {
-  var box = $("h-tmr"), col = box.parentNode, n = items.length, MIN = Math.min(3, items.length);
+  var box = $("h-tmr"), col = box.parentNode, MIN = Math.min(3, items.length);
   var fits = function () { return col.scrollHeight <= col.clientHeight + 1; };
-  var put = function (k) { box.innerHTML = k ? items.slice(0, k).join("") + (k < items.length ? "<div class='empty more'>외 " + (items.length - k) + "개</div>" : "") : "<div class='empty'>2주 안에 일정 없음</div>"; };
-  for (; n > MIN; n--) { put(n); if (fits()) return; }
-  put(MIN); if (fits()) return;
+  if (!items.length) box.innerHTML = "<div class='empty'>2주 안에 일정 없음</div>";
+  else {
+    var pb = parseFloat(getComputedStyle(col).paddingBottom) || 0;
+    fitList(box, items, function () { return col.getBoundingClientRect().bottom - pb + 1; }, MIN);
+  }
+  if (fits()) return;
   // 다가오는 일정은 최소 3개를 지킴: 넘치면 오늘 목록을 아래부터 줄임
   var top = $("h-today"), guard = 10;
   while (!fits() && guard--) { var evs = top.getElementsByClassName("ev"); if (evs.length <= 1) break; evs[evs.length - 1].parentNode.removeChild(evs[evs.length - 1]); }
 }
+var EV_AT = 0;
 function renderEvents() {
+  EV_AT = Date.now();
   var msg = CAL_MSG;
   if (msg) { $("h-today").innerHTML = "<div class='empty'>" + msg + "</div>"; $("h-tmr").innerHTML = ""; $("upcoming").innerHTML = $("upcoming-home").innerHTML = "<div class='empty'>" + msg + "</div>"; return; }
   if (!EVENTS) return;
@@ -1646,9 +1699,10 @@ function renderEvents() {
     var du = new Date(now.getFullYear(), now.getMonth(), now.getDate() + u), eu = eventsOn(du), first = true;
     for (var w = 0; w < eu.length; w++) {
       var su = parseLocal(eu[w].start), hl = eu[w].holiday, pb = hl && eu[w].pub !== false;
-      items.push("<div class='ev up" + (hl ? (pb ? " hol" : " obs") : "") + "'><span class='bar' style='background:" + (hl ? (pb ? "#D23F3F" : "#B7C0CC") : (eu[w].color || "#7fc4ff")) + "'></span>" +
+      var wh2 = whoOf(eu[w]);
+      items.push("<div class='ev up" + (hl ? (pb ? " hol" : " obs") : "") + "'><span class='bar' style='background:" + wh2.c + "'></span>" +
         "<span class='d'>" + (first ? (u === 1 ? "내일" : (du.getMonth() + 1) + "/" + du.getDate() + " " + WEEK[du.getDay()]) : "") + "</span>" +
-        "<span class='n'>" + (hl ? "<i>" + (pb ? "공휴일" : "기념일") + "</i>" : eu[w].allDay ? "" : "<i>" + pad(su.getHours()) + ":" + pad(su.getMinutes()) + "</i>") + esc(eu[w].title) + "</span></div>");
+        "<span class='n'>" + (hl ? "<i>" + (pb ? "공휴일" : "기념일") + "</i>" : eu[w].allDay ? "" : "<i>" + pad(su.getHours()) + ":" + pad(su.getMinutes()) + "</i>") + wh2.b + esc(wh2.t) + "</span></div>");
       first = false;
     }
   }
@@ -1664,7 +1718,7 @@ function renderEvents() {
     var lab = (k === 0 ? "오늘" : k === 1 ? "내일" : (day.getMonth() + 1) + "/" + day.getDate() + " " + WEEK[day.getDay()]) + (k > 1 ? "<b>D-" + k + "</b>" : "");
     for (var r = 0; r < rows.length; r++) { parts.push((r === 0 ? "<div class='day-h'>" + lab + "</div>" : "") + rows[r]); total++; }
   }
-  fitInto($("upcoming"), parts, "2주 안에 일정이 없어요");
+  if (idx > -1 && list[idx].id === "calendar") fitInto($("upcoming"), parts, "2주 안에 일정이 없어요");   // 숨은 화면은 열 때 맞춤
   // 홈(버스 시간 외): 오늘·내일은 왼쪽에 있으니 모레부터 10일
   var uh = "", c = 0;
   for (var q = 2; q < 12 && c < 8; q++) {
@@ -1699,7 +1753,8 @@ function renderCalendar() {
           else body += "<div class='m-ev obs'>" + esc(evs[i].title) + "</div>";   // 기념일은 회색으로
           continue;
         }
-        if (cnt < maxEv) { body += "<div class='m-ev' style='border-left-color:" + (evs[i].color || "#7fc4ff") + "'>" + esc(evs[i].title) + "</div>"; cnt++; } else extra++;
+        var wm = whoOf(evs[i]);
+        if (cnt < maxEv) { body += "<div class='m-ev' style='border-left-color:" + wm.c + "'>" + (wm.name ? "<b style='color:" + wm.c + "'>" + esc(wm.name.charAt(0)) + "</b> " : "") + esc(wm.t) + "</div>"; cnt++; } else extra++;
       }
       if (!inMonth) cls.push("other");
       if (c === 0 || hol) cls.push("sun"); else if (c === 6) cls.push("sat");
@@ -1714,17 +1769,21 @@ function renderCalendar() {
   fitCells();
 }
 function fitCells() {
-  var cells = $("cal-body").getElementsByClassName("m-cell");
+  // 칸마다 위치를 한 번에 읽고(빠름), 넘치는 일정을 '+N'으로 바꿈. '+N' 한 줄 자리를 남겨 둠
+  var cells = $("cal-body").getElementsByClassName("m-cell"), plan = [], lineH = 0;
   for (var i = 0; i < cells.length; i++) {
-    var c = cells[i], cut = 0, mm = c.getElementsByClassName("m-more")[0], base = mm ? +mm.innerHTML.replace("+", "") : 0, guard = 12;
-    while (c.scrollHeight > c.clientHeight + 1 && guard--) {
-      var evs = c.getElementsByClassName("m-ev"), last = null;
-      for (var j = evs.length - 1; j >= 0; j--) if (!hasClass(evs[j], "hol")) { last = evs[j]; break; }
-      if (!last) break;
-      last.parentNode.removeChild(last); cut++;
-      if (!mm) { mm = document.createElement("div"); mm.className = "m-more"; c.appendChild(mm); }
-      mm.innerHTML = "+" + (base + cut);
-    }
+    var c = cells[i], evs = c.getElementsByClassName("m-ev"), bottom = c.getBoundingClientRect().bottom - 2, cut = [];
+    if (!evs.length) continue;
+    if (!lineH) lineH = evs[0].offsetHeight;
+    if (evs[evs.length - 1].getBoundingClientRect().bottom <= bottom) continue;
+    for (var j = 0; j < evs.length; j++) if (!hasClass(evs[j], "hol") && evs[j].getBoundingClientRect().bottom > bottom - lineH) cut.push(evs[j]);
+    plan.push([c, cut]);
+  }
+  for (var p = 0; p < plan.length; p++) {
+    var cc = plan[p][0], ct = plan[p][1], mm = cc.getElementsByClassName("m-more")[0], base = mm ? +mm.innerHTML.replace("+", "") : 0;
+    for (var q = 0; q < ct.length; q++) ct[q].parentNode.removeChild(ct[q]);
+    if (!mm) { mm = document.createElement("div"); mm.className = "m-more"; cc.appendChild(mm); }
+    mm.innerHTML = "+" + (base + ct.length);
   }
 }
 
@@ -1738,7 +1797,9 @@ function renderDday() {
     if (diff < 0) continue;
     parts.push("<span>" + esc(CONFIG.ddays[i].name) + "<b>" + (diff === 0 ? "오늘" : "D-" + diff) + "</b></span>");
   }
-  $("dd-body").innerHTML = parts.join("");
+  var lg = "";
+  for (var f = 0; f < CONFIG.family.length; f++) lg += "<span class='lg'><span class='who' style='background:" + CONFIG.family[f].color + "'>" + esc(CONFIG.family[f].name.charAt(0)) + "</span>" + esc(CONFIG.family[f].name) + "</span>";
+  $("dd-body").innerHTML = lg + parts.join("");
 }
 
 /* ---------------- 사진 ---------------- */
@@ -1771,9 +1832,12 @@ function show(i) {
     var el = $("s-" + CONFIG.screens[k].id);
     if (el) setClass(el, "active", CONFIG.screens[k].id === id);
   }
-  if (id === "home") renderEvents();
-  if (id === "calendar") { renderCalendar(); renderEvents(); renderDday(); }
-  if (id === "bus") renderBusBoard();
+  // 화면은 바로 바꾸고, 내용 그리기는 그다음 순간에 (누르자마자 반응하게)
+  setTimeout(function () {
+    if (id === "home" && Date.now() - EV_AT > 60000) renderEvents();
+    if (id === "calendar") { renderCalendar(); renderEvents(); renderDday(); }
+    if (id === "bus") renderBusBoard();
+  }, 30);
   if (photoTimer) { clearInterval(photoTimer); photoTimer = null; }
   if (id === "photo") { nextPhoto(); photoTimer = setInterval(nextPhoto, CONFIG.photoSeconds * 1000); }
 
@@ -1793,6 +1857,17 @@ function resetRotate() {
 }
 
 document.addEventListener("touchstart", function () { if (idx !== 0) resetRotate(); }, false);
+// 누를 때 반응: 버튼이 살짝 눌렸다 돌아옴 (눌렸는지 바로 알 수 있게)
+var PRESSED = null;
+function unpress() { if (PRESSED) { var p = PRESSED; PRESSED = null; setTimeout(function () { setClass(p, "pressed", false); }, 120); } }
+document.addEventListener("touchstart", function (e) {
+  var el = e.target;
+  while (el && el !== document && !(el.getAttribute && (el.getAttribute("data-act") || el.id === "refresh" || hasClass(el, "brief-btn")))) el = el.parentNode;
+  if (el && el !== document) { setClass(el, "pressed", true); PRESSED = el; }
+}, true);
+document.addEventListener("touchend", unpress, true);
+document.addEventListener("touchcancel", unpress, true);
+document.addEventListener("touchmove", unpress, true);
 // 화면 넘기기: 옆으로 크게 밀 때만 (그냥 누르면 넘어가지 않음). 왼쪽으로 밀면 다음 화면, 오른쪽으로 밀면 이전 화면
 var SW = null;
 document.addEventListener("touchstart", function (e) {
@@ -1816,7 +1891,7 @@ document.addEventListener("touchend", function (e) {
 }, false);
 // 밤 화면을 누르면 1분 동안 전체 화면
 (function () {
-  function peek(e) { if (e) { e.preventDefault(); e.stopPropagation(); } PEEK_UNTIL = Date.now() + 60000; tick(); }
+  function peek(e) { if (e) { e.preventDefault(); e.stopPropagation(); } PEEK_UNTIL = Date.now() + 60000; TICK_KEY = ""; tick(); }
   $("nightview").addEventListener("touchend", peek, false);
   $("nightview").addEventListener("click", peek, false);
 })();
@@ -1852,7 +1927,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206150800";
+var PAGE_VERSION = "20261206151732";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
