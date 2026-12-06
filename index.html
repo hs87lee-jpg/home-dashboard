@@ -100,7 +100,7 @@
   .memo { font-size: 1.9vw; opacity: 0.75; margin-top: 1vw; line-height: 1.5; }
 
   /* ---------- 홈: 집 안의 정류장 안내판 ---------- */
-  #s-home { -webkit-flex-direction: column; flex-direction: column; padding: 2.2vw 2.6vw 1.6vw; }
+  #s-home { -webkit-flex-direction: column; flex-direction: column; padding: 2.2vw 2.6vw 2.8vw; }
   .num { font-family: "Big Shoulders Display", "Avenir Next Condensed", "DIN Condensed", sans-serif; font-variant-numeric: tabular-nums; }
 
   /* 윗줄: 상자 없이 열린 띠 */
@@ -180,6 +180,44 @@
   .chip-bus .cm i { font-style: normal; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 1.15vw; font-weight: 500; color: var(--mist); margin-right: 0.3vw; }
   .bus-upd { float: right; font-size: 1.25vw; font-weight: 400; color: var(--mist); margin-top: 0.4vw; }
 
+  /* ---------- 가족 달력 화면 ---------- */
+  #s-calendar { -webkit-flex-direction: column; flex-direction: column; padding: 2.2vw 2.6vw 2.4vw; }
+  .c-top { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-bottom: 1.4vw; }
+  .c-title { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+  #cal-head { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 5.4vw; font-weight: 700; line-height: 1; }
+  #cal-head small { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; font-size: 2.6vw; font-weight: 700; margin-left: 0.3vw; }
+  .c-year { font-size: 1.8vw; color: var(--mist); margin-left: 1.2vw; }
+  .c-dday { font-size: 1.6vw; color: var(--mist); }
+  .c-dday b { color: var(--foam); font-weight: 700; margin-left: 0.4vw; }
+  .c-dday span + span { margin-left: 2vw; }
+  .c-body { display: -webkit-flex; display: flex; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
+  .c-month { -webkit-flex: 1.8 1 0; flex: 1.8 1 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+             background: var(--tide); border-radius: 1.4vw; padding: 1.2vw 1.2vw 0.8vw; margin-right: 1.4vw; min-width: 0; }
+  .m-wk, .m-row { display: -webkit-flex; display: flex; }
+  .m-wk div { -webkit-flex: 1 1 0; flex: 1 1 0; font-size: 1.3vw; font-weight: 600; color: var(--mist); padding: 0 0.6vw 0.6vw; }
+  .m-wk .sun { color: #D23F3F; } .m-wk .sat { color: #1E6FD9; }
+  .m-grid { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-height: 0; }
+  .m-row { -webkit-flex: 1 1 0; flex: 1 1 0; min-height: 0; }
+  .m-row + .m-row { border-top: 1px solid var(--line); }
+  .m-cell { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; padding: 0.5vw 0.5vw 0.3vw; overflow: hidden; }
+  .m-cell .d { display: inline-block; font-size: 1.6vw; font-weight: 600; min-width: 2.6vw; line-height: 2.6vw; text-align: center; border-radius: 1.3vw; margin-bottom: 0.2vw; }
+  .m-cell.sun .d, .m-cell .hol { color: #D23F3F; } .m-cell.sat .d { color: #1E6FD9; }
+  .m-cell.other { opacity: 0.3; }
+  .m-cell.past .d { color: var(--mist); }
+  .m-cell.today .d { background: var(--foam); color: #fff; }
+  .m-ev { font-size: 1.25vw; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 0.5vw; border-left: 0.3vw solid; margin-bottom: 0.15vw; }
+  .m-ev.hol { border-left-color: transparent; padding-left: 0; font-weight: 600; }
+  .m-more { font-size: 1.05vw; color: var(--mist); padding-left: 0.8vw; }
+  .c-up { -webkit-flex: 1 1 0; flex: 1 1 0; background: var(--tide); border-radius: 1.4vw; padding: 1.6vw 1.8vw; min-width: 0; overflow: hidden;
+          display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  .c-up-h { font-size: 2vw; font-weight: 700; margin-bottom: 0.6vw; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+  #upcoming { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  #upcoming .day-h { font-size: 1.35vw; font-weight: 600; color: var(--mist); margin: 1vw 0 0.2vw; }
+  #upcoming .day-h:first-child { margin-top: 0; }
+  #upcoming .day-h b { color: var(--city); margin-left: 0.5vw; }
+  #upcoming .ev { font-size: 1.75vw; padding: 0.45vw 0; border-bottom: 0; }
+  #upcoming .ev .t { width: 6vw; color: var(--mist); opacity: 1; font-size: 1.5vw; }
+
   /* 가족 공지 (휴대폰에서 보냄) */
   .notice { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
     margin: -0.6vw 0 1.6vw; padding: 1.4vw 2.2vw; border-radius: 1.4vw; background: rgba(224,120,0,0.13); color: var(--foam); }
@@ -187,8 +225,7 @@
   .notice .tx { -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 2.9vw; font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .notice .by { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.5vw; color: var(--mist); margin-left: 1.6vw; text-align: right; line-height: 1.5; }
   /* 공지가 있으면 경제 뉴스 줄을 빼고 그 자리만큼 공지를 크게 */
-  #s-home.has-notice .h-econ { display: none; }
-  #s-home.has-notice .h-mid { margin-bottom: 1.4vw; }
+  #s-home.has-notice .h-mid { margin-bottom: 0; }
   #s-home.has-notice .h-clock .time { font-size: 12vw; }
   /* 외출 준비 */
   .outing { float: right; margin-right: 1.2vw; }
@@ -318,44 +355,17 @@
       <div id="upcoming-home"></div>
     </div>
   </div>
-  <div class="h-econ">
-    <div class="eb-line" id="eb-news"><span class="eb-tag">경제</span><span class="muted">뉴스 불러오는 중…</span></div>
-    <div class="eb-line" id="eb-term"></div>
-  </div>
 </div>
 
-<!-- ===== 화면: 뉴스 (분할) ===== -->
-<div class="screen" id="s-news">
-  <div class="col left" style="-webkit-flex-basis:54%;flex-basis:54%">
-    <div class="panel grow"><div class="label">경제 뉴스</div><div id="news-l"></div></div>
-  </div>
-  <div class="col right">
-    <div class="panel grow"><div class="label">뉴스 속 경제용어</div><div id="news-terms"></div></div>
-  </div>
-</div>
-
-<!-- ===== 화면 2: 달력 + 다가오는 일정 (분할) ===== -->
+<!-- ===== 화면 2: 가족 달력 ===== -->
 <div class="screen" id="s-calendar">
-  <div class="col left" style="-webkit-flex-basis:52%;flex-basis:52%">
-    <div class="panel grow">
-      <div class="cal-head" id="cal-head"></div>
-      <table class="cal" id="cal-body"></table>
-    </div>
-    <div class="panel fixed">
-      <div class="row" id="w-week"></div>
-    </div>
+  <div class="c-top">
+    <div class="c-title"><span id="cal-head"></span><span class="c-year" id="cal-year"></span></div>
+    <div class="c-dday" id="dd-body"></div>
   </div>
-  <div class="col right">
-    <div class="panel grow">
-      <div class="label">다가오는 일정</div>
-      <div id="upcoming"></div>
-    </div>
-    <div class="panel fixed" id="heat-panel">
-      <div class="label">최근 12주 일정</div>
-      <table class="heat" id="heat"></table>
-      <div class="heat-foot"><span id="heat-sum"></span><span id="dd-body"></span></div>
-      <div id="memo" style="display:none"></div>
-    </div>
+  <div class="c-body">
+    <div class="c-month"><div class="m-wk" id="cal-wk"></div><div class="m-grid" id="cal-body"></div></div>
+    <div class="c-up"><div class="c-up-h">다가오는 2주</div><div id="upcoming"></div></div>
   </div>
 </div>
 
@@ -369,7 +379,6 @@
 <div id="pager"></div>
 <div id="night"></div>
 
-<script src="terms.js"></script>
 <script>
 /* ===================== 설정 (여기만 고치면 돼요) ===================== */
 var CONFIG = {
@@ -397,7 +406,6 @@ var CONFIG = {
   screens: [
     { id: "home",     sec: 60 },
     { id: "calendar", sec: 25 },
-    { id: "news",     sec: 20 },
     { id: "photo",    sec: 30 }     // 사진이 없으면 자동으로 건너뜀
   ],
 
@@ -542,7 +550,7 @@ function loadWeather() {
             Math.round(dl.temperature_2m_max[n]) + "° <span class='lo'>" + Math.round(dl.temperature_2m_min[n]) + "°</span>" +
             "<div class='pop'>☂ " + (dl.precipitation_probability_max[n] || 0) + "%</div></div>";
     }
-    $("w-week").innerHTML = wk;
+    if ($("w-week")) $("w-week").innerHTML = wk;
   });
 }
 
@@ -569,6 +577,7 @@ var CAL_MSG = "";
 var COUNTS = null;
 /* 최근 12주 히트맵: 열 = 주(왼쪽이 과거), 행 = 요일 */
 function renderHeat() {
+  if (!$("heat-panel")) return;   // 달력 화면에서 히트맵은 뺐음
   if (!COUNTS) { $("heat-panel").style.display = "none"; return; }
   $("heat-panel").style.display = "";
   var today = new Date(); today.setHours(0, 0, 0, 0);
@@ -865,92 +874,6 @@ function showNotice() {
   el.style.display = "";
 }
 
-/* ---------------- 뉴스 ---------------- */
-var NEWS = [], TICK = [], tickIdx = 0;
-function loadNews() { if (CONFIG.news && CONFIG.calUrl) jsonp("news", "onNews"); }
-
-/* 경제용어: 긴 표기부터 맞춰서 '금리'가 '기준금리'를 가로채지 않게 */
-var TERM_KEYS = [];
-(function () {
-  if (typeof TERMS === "undefined") return;
-  for (var i = 0; i < TERMS.length; i++) {
-    var words = TERMS[i].m ? TERMS[i].m : [TERMS[i].t].concat(TERMS[i].a || []);
-    for (var j = 0; j < words.length; j++) TERM_KEYS.push({ w: words[j], i: i });
-  }
-  TERM_KEYS.sort(function (a, b) { return b.w.length - a.w.length; });
-})();
-function termsIn(title) {
-  var found = [], seen = {};
-  for (var k = 0; k < TERM_KEYS.length; k++) {
-    var key = TERM_KEYS[k];
-    if (!seen[key.i] && title.toUpperCase().indexOf(key.w.toUpperCase()) > -1) { seen[key.i] = 1; found.push(key.i); }
-  }
-  return found;
-}
-function termHtml(i, cls) {
-  var t = TERMS[i];
-  return "<div class='" + (cls || "") + "'><div class='term-t'>" + esc(t.t) + "</div><div class='term-d'>" + esc(t.d) + "</div>" +
-         (t.e ? "<div class='term-e'>예) " + esc(t.e) + "</div>" : "") + "</div>";
-}
-/* 아랫줄: 주요 경제뉴스 한 줄 + 그 뉴스 속 용어 한 줄 (뉴스가 넘어갈 때 함께 바뀜) */
-var barIdx = 0;
-function dailyTerm() {
-  var d = new Date(), day = Math.floor((d - new Date(d.getFullYear(), 0, 1)) / 86400000);
-  return TICK.length ? TICK[day % TICK.length] : day % TERMS.length;
-}
-function renderTermToday() {  // 뉴스가 없을 때를 대비한 기본 표시
-  if (typeof TERMS === "undefined" || !TERMS.length || NEWS.length) return;
-  var t = TERMS[dailyTerm()];
-  $("eb-term").innerHTML = "<span class='eb-tag'>" + esc(t.t) + "</span>" + esc(t.d);
-}
-function rotateBar() {
-  if (!NEWS.length) return;
-  var top = Math.min(NEWS.length, 6), it = NEWS[barIdx++ % top];
-  var ti = it.terms.length ? it.terms[0] : dailyTerm(), t = TERMS[ti];
-  var n = $("eb-news"), m = $("eb-term");
-  n.style.opacity = m.style.opacity = 0;
-  setTimeout(function () {
-    n.innerHTML = "<span class='eb-tag'>경제 뉴스</span>" + esc(it.title) + "<span class='src'>" + esc(it.source) + "</span>";
-    m.innerHTML = "<span class='eb-tag'>" + esc(t.t) + "</span>" + esc(t.d);
-    n.style.opacity = m.style.opacity = 1;
-  }, 500);
-}
-
-window.onNews = function (d) {
-  if (!d || d.error || !d.feeds) return;
-  NEWS = [];
-  var seenTitle = {};
-  for (var f = 0; f < d.feeds.length; f++) {
-    for (var i = 0; i < d.feeds[f].items.length; i++) {
-      var it = d.feeds[f].items[i];
-      if (seenTitle[it.title]) continue; // 피드끼리 겹치는 기사 제거
-      seenTitle[it.title] = 1;
-      it.terms = termsIn(it.title);
-      NEWS.push(it);
-    }
-  }
-  function item(it, chips) {
-    var c = "";
-    for (var k = 0; k < it.terms.length && k < chips; k++) c += "<span class='chip'>" + esc(TERMS[it.terms[k]].t) + "</span>";
-    return "<div class='econ'><span class='n'>" + esc(it.title) + "</span>" + c +
-           "<span class='src'>" + esc(it.source) + (it.time ? "  " + it.time : "") + "</span></div>";
-  }
-  var home = "", full = "", used = {}, termList = "", n = 0;
-  TICK = [];
-  for (var j = 0; j < NEWS.length; j++) {
-    if (j < 9) full += item(NEWS[j], 3);
-    for (var t = 0; t < NEWS[j].terms.length; t++) {
-      var ti = NEWS[j].terms[t];
-      if (used[ti]) continue;
-      used[ti] = 1;
-      TICK.push(ti);
-      if (n < 4) { termList += termHtml(ti, "tbox"); n++; }
-    }
-  }
-  $("news-l").innerHTML = full || "<div class='empty'>뉴스 없음</div>";
-  $("news-terms").innerHTML = termList || "<div class='empty'>오늘 뉴스에서 찾은 용어가 없어요</div>";
-  if (barIdx === 0) rotateBar();
-};
 function eventsOn(day) { // 해당 날짜에 걸친 일정 (공휴일 제외)
   var out = [], d0 = new Date(day.getFullYear(), day.getMonth(), day.getDate()), d1 = new Date(d0.getTime() + 86400000);
   if (!EVENTS) return out;
@@ -981,6 +904,14 @@ function listFor(day, max, now) {
   for (var i = 0; i < evs.length && n < max; i++) { h += evRow(evs[i], now); n++; }
   if (evs.length > max) h += "<div class='empty'>외 " + (evs.length - max) + "개</div>";
   return h;
+}
+// 목록을 칸 높이에 맞춰 넣고, 넘치는 건 '외 N개'로
+function fitInto(box, items, emptyMsg) {
+  if (!items.length) { box.innerHTML = "<div class='empty'>" + emptyMsg + "</div>"; return; }
+  for (var n = items.length; n > 0; n--) {
+    box.innerHTML = items.slice(0, n).join("") + (n < items.length ? "<div class='empty more'>외 " + (items.length - n) + "개</div>" : "");
+    if (box.scrollHeight <= box.clientHeight + 1 || box.clientHeight === 0) return;
+  }
 }
 function fitUpcoming(items) {
   var box = $("h-tmr"), col = box.parentNode, n = items.length;
@@ -1013,15 +944,16 @@ function renderEvents() {
   fitUpcoming(items);
 
 
-  // 다가오는 7일
-  var up = "", shown = 0;
-  for (var k = 0; k < 7 && shown < 9; k++) {
-    var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k);
-    var evs = eventsOn(day), dayHtml = "";
-    for (var i = 0; i < evs.length && shown < 9; i++) { if (!evs[i].holiday) { dayHtml += evRow(evs[i], k === 0 ? now : null); shown++; } }
-    if (dayHtml) up += "<div class='day-h'>" + (k === 0 ? "오늘" : k === 1 ? "내일" : (day.getMonth() + 1) + "/" + day.getDate() + " " + WEEK[day.getDay()]) + "</div>" + dayHtml;
+  // 달력 화면: 다가오는 2주 (칸에 들어가는 만큼, 나머지는 개수)
+  var parts = [], total = 0;
+  for (var k = 0; k < 14; k++) {
+    var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), evs = eventsOn(day), rows = [];
+    for (var i = 0; i < evs.length; i++) if (!evs[i].holiday) rows.push(evRow(evs[i], k === 0 ? now : null));
+    if (!rows.length) continue;
+    var lab = (k === 0 ? "오늘" : k === 1 ? "내일" : (day.getMonth() + 1) + "/" + day.getDate() + " " + WEEK[day.getDay()]) + (k > 1 ? "<b>D-" + k + "</b>" : "");
+    for (var r = 0; r < rows.length; r++) { parts.push((r === 0 ? "<div class='day-h'>" + lab + "</div>" : "") + rows[r]); total++; }
   }
-  $("upcoming").innerHTML = up || "<div class='empty'>7일 안에 일정 없음</div>";
+  fitInto($("upcoming"), parts, "2주 안에 일정이 없어요");
   // 홈(버스 시간 외): 오늘·내일은 왼쪽에 있으니 모레부터 10일
   var uh = "", c = 0;
   for (var q = 2; q < 12 && c < 8; q++) {
@@ -1032,33 +964,32 @@ function renderEvents() {
   $("upcoming-home").innerHTML = uh || "<div class='empty'>모레부터 열흘간 일정 없음</div>";
 }
 
-/* ---------------- 달력 ---------------- */
+/* ---------------- 달력 (칸마다 일정 제목) ---------------- */
 function renderCalendar() {
-  var t = new Date(), y = t.getFullYear(), m = t.getMonth();
-  $("cal-head").innerHTML = y + "년 " + (m + 1) + "월";
-  var first = new Date(y, m, 1).getDay();
-  var html = "<tr>";
-  for (var w = 0; w < 7; w++) html += "<th class='" + (w === 0 ? "sun" : w === 6 ? "sat" : "") + "'>" + WEEK[w] + "</th>";
-  html += "</tr>";
-  var cur = new Date(y, m, 1 - first);
-  for (var r = 0; r < 6; r++) {
-    if (r > 3 && cur.getMonth() !== m) break;
-    html += "<tr>";
+  var t = new Date(), y = t.getFullYear(), m = t.getMonth(), today0 = new Date(y, m, t.getDate());
+  $("cal-head").innerHTML = (m + 1) + "<small>월</small>";
+  $("cal-year").innerHTML = y + "년";
+  var wk = "";
+  for (var w = 0; w < 7; w++) wk += "<div class='" + (w === 0 ? "sun" : w === 6 ? "sat" : "") + "'>" + WEEK[w] + "</div>";
+  $("cal-wk").innerHTML = wk;
+  var first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), rowsN = Math.ceil((first + days) / 7);
+  var cur = new Date(y, m, 1 - first), html = "", maxEv = rowsN > 5 ? 2 : 3;
+  for (var r = 0; r < rowsN; r++) {
+    html += "<div class='m-row'>";
     for (var c = 0; c < 7; c++) {
-      var cls = [];
-      var inMonth = cur.getMonth() === m;
-      if (!inMonth) cls.push("other");
-      if (c === 0 || isHolidayDay(cur)) cls.push("sun"); else if (c === 6) cls.push("sat");
-      if (inMonth && cur.getDate() === t.getDate()) cls.push("today");
-      var dots = "";
-      if (inMonth) {
-        var evs = eventsOn(cur), cnt = 0;
-        for (var i = 0; i < evs.length && cnt < 3; i++) { if (!evs[i].holiday) { dots += "<i style='background:" + (evs[i].color || "#7fc4ff") + "'></i>"; cnt++; } }
+      var cls = ["m-cell"], inMonth = cur.getMonth() === m, evs = eventsOn(cur), hol = "", body = "", cnt = 0, extra = 0;
+      for (var i = 0; i < evs.length; i++) {
+        if (evs[i].holiday) { if (!hol) hol = evs[i].title; continue; }
+        if (cnt < maxEv) { body += "<div class='m-ev' style='border-left-color:" + (evs[i].color || "#7fc4ff") + "'>" + esc(evs[i].title) + "</div>"; cnt++; } else extra++;
       }
-      html += "<td class='" + cls.join(" ") + "'><span class='num'>" + cur.getDate() + "</span><div class='dots'>" + dots + "</div></td>";
+      if (!inMonth) cls.push("other");
+      if (c === 0 || hol) cls.push("sun"); else if (c === 6) cls.push("sat");
+      if (cur.getTime() === today0.getTime()) cls.push("today"); else if (cur < today0) cls.push("past");
+      html += "<div class='" + cls.join(" ") + "'><span class='d'>" + cur.getDate() + "</span>" +
+              (hol ? "<div class='m-ev hol'>" + esc(hol) + "</div>" : "") + body + (extra ? "<div class='m-more'>+" + extra + "</div>" : "") + "</div>";
       cur.setDate(cur.getDate() + 1);
     }
-    html += "</tr>";
+    html += "</div>";
   }
   $("cal-body").innerHTML = html;
 }
@@ -1071,9 +1002,9 @@ function renderDday() {
   for (var i = 0; i < CONFIG.ddays.length && parts.length < 2; i++) {
     var diff = Math.round((parseLocal(CONFIG.ddays[i].date) - today) / 86400000);
     if (diff < 0) continue;
-    parts.push(esc(CONFIG.ddays[i].name) + " <b>" + (diff === 0 ? "오늘" : "D-" + diff) + "</b>");
+    parts.push("<span>" + esc(CONFIG.ddays[i].name) + "<b>" + (diff === 0 ? "오늘" : "D-" + diff) + "</b></span>");
   }
-  $("dd-body").innerHTML = parts.join("&nbsp;&nbsp;&nbsp;");
+  $("dd-body").innerHTML = parts.join("");
 }
 
 /* ---------------- 사진 ---------------- */
@@ -1095,7 +1026,6 @@ function nextPhoto() {
 var list = [];
 for (var s = 0; s < CONFIG.screens.length; s++) {
   if (CONFIG.screens[s].id === "photo" && !CONFIG.photos.length) continue;
-  if (CONFIG.screens[s].id === "news" && !(CONFIG.news && CONFIG.calUrl)) continue;
   list.push(CONFIG.screens[s]);
 }
 var idx = -1, rotateTimer = null;
@@ -1137,18 +1067,16 @@ loadWeather();         setInterval(loadWeather, 30 * 60 * 1000);
 loadAir();             setInterval(loadAir, 60 * 60 * 1000);
 loadCalendar();        setInterval(loadCalendar, 10 * 60 * 1000);
 loadBus();             setInterval(loadBus, CONFIG.busRefreshSec * 1000);
-loadNews();            setInterval(loadNews, 15 * 60 * 1000);
 loadNotice();          setInterval(loadNotice, 60 * 1000);
 loadBrief();           setInterval(loadBrief, 30 * 60 * 1000);
 loadLearned();         setInterval(loadLearned, 60 * 60 * 1000);
 setInterval(function () { renderEvents(); }, 60 * 1000); // 지난 일정 흐리게 갱신
-renderTermToday();      setInterval(rotateBar, 12 * 1000);
 show(0);
 setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000);
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206125559";
+var PAGE_VERSION = "20261206130232";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

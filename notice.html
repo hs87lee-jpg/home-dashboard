@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="공지 보내기">
+<meta name="theme-color" content="#EDF1F6">
+<title>공지 보내기</title>
+<link rel="apple-touch-icon" href="notice-icon.png">
+<link rel="icon" href="notice-icon.png">
+<style>
+  :root { --ink:#EDF1F6; --tide:#FFFFFF; --foam:#1B2433; --mist:#5E6A7D; --amber:#E07800; --city:#2F6FE0; --red:#D23F3F; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--ink); color: var(--foam); font: 17px/1.5 -apple-system, "Apple SD Gothic Neo", sans-serif;
+         padding: calc(env(safe-area-inset-top) + 22px) 18px calc(env(safe-area-inset-bottom) + 30px); }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .sub { margin: 0 0 20px; color: var(--mist); font-size: 15px; }
+  .card { background: var(--tide); border-radius: 18px; padding: 18px; margin-bottom: 16px; }
+  textarea, input { width: 100%; border: 0; background: var(--ink); border-radius: 12px; padding: 14px; font: inherit; color: inherit; -webkit-appearance: none; }
+  textarea { height: 96px; resize: none; font-size: 19px; font-weight: 600; }
+  textarea:focus, input:focus { outline: 2px solid var(--city); }
+  .lab { display: flex; justify-content: space-between; font-size: 14px; color: var(--mist); margin: 16px 0 8px; }
+  .seg { display: flex; background: var(--ink); border-radius: 12px; padding: 4px; }
+  .seg button { flex: 1; border: 0; border-radius: 9px; padding: 11px 0; background: none; font: 600 15px/1 inherit; color: var(--mist); }
+  .seg button.on { background: var(--tide); color: var(--foam); box-shadow: 0 1px 3px rgba(27,36,51,.12); }
+  .send { width: 100%; margin-top: 18px; border: 0; border-radius: 14px; padding: 16px; background: var(--amber); color: #fff; font: 700 18px/1 inherit; }
+  .send:disabled { opacity: .5; }
+  .msg { font-size: 15px; color: var(--mist); min-height: 22px; margin-top: 12px; text-align: center; }
+  .msg.ok { color: #1C9467; } .msg.err { color: var(--red); }
+  .now-h { font-size: 14px; color: var(--mist); margin-bottom: 8px; }
+  .now { display: flex; align-items: center; gap: 12px; }
+  .now .tx { flex: 1; font-size: 18px; font-weight: 700; }
+  .now small { display: block; font-size: 13px; font-weight: 400; color: var(--mist); margin-top: 2px; }
+  .now button { border: 0; background: var(--ink); color: var(--red); border-radius: 10px; padding: 9px 14px; font: 600 15px/1 inherit; }
+  .none { color: var(--mist); font-size: 15px; }
+  .setup { text-align: center; color: var(--mist); padding: 40px 10px; }
+</style>
+</head>
+<body>
+<h1>공지 보내기</h1>
+<p class="sub">거실 아이패드 맨 위에 1분 안에 떠요.<br>공지는 1건만 보이고, 새로 보내면 바뀌어요.</p>
+
+<div id="app">
+  <div class="card">
+    <textarea id="t" maxlength="60" placeholder="예: 오늘 저녁은 외식해요"></textarea>
+    <div class="lab"><span>보내는 사람</span><span id="c">0/60</span></div>
+    <input id="w" maxlength="10" placeholder="예: 엄마">
+    <div class="lab"><span>보여 줄 기간</span></div>
+    <div class="seg" id="days">
+      <button data-d="1" class="on">오늘만</button><button data-d="3">3일</button><button data-d="7">일주일</button><button data-d="0">계속</button>
+    </div>
+    <button class="send" id="s">보내기</button>
+    <div class="msg" id="m"></div>
+  </div>
+  <div class="card">
+    <div class="now-h">지금 떠 있는 공지</div>
+    <div id="l"><div class="none">불러오는 중…</div></div>
+  </div>
+</div>
+
+<script>
+/* 주소 뒤 #api=...&token=... 를 이 휴대폰에 저장해 두고 씀 (공개 파일에는 키를 적지 않음) */
+var API = "", TOKEN = "", days = 1;
+(function () {
+  var h = location.hash.replace(/^#/, "").split("&"), q = {};
+  for (var i = 0; i < h.length; i++) { var kv = h[i].split("="); if (kv[0]) q[kv[0]] = decodeURIComponent(kv[1] || ""); }
+  try {
+    if (q.api && q.token) { localStorage.setItem("n_api", q.api); localStorage.setItem("n_token", q.token); }
+    API = localStorage.getItem("n_api") || ""; TOKEN = localStorage.getItem("n_token") || "";
+  } catch (e) { API = q.api || ""; TOKEN = q.token || ""; }
+})();
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+var seq = 0;
+function call(params, done) {
+  var cb = "__n" + (++seq), s = document.createElement("script"), t = setTimeout(function () { done({ error: "연결이 늦어요. 다시 눌러 주세요." }); }, 20000);
+  window[cb] = function (d) { clearTimeout(t); done(d); s.parentNode.removeChild(s); };
+  s.src = API + "?" + params + "&token=" + encodeURIComponent(TOKEN) + "&callback=" + cb + "&t=" + Date.now();
+  document.body.appendChild(s);
+}
+function show(list) {
+  if (!list || !list.length) { $("l").innerHTML = "<div class='none'>없어요</div>"; return; }
+  var n = list[0];
+  $("l").innerHTML = "<div class='now'><div class='tx'>" + esc(n.text) + "<small>" + (n.who ? esc(n.who) + " · " : "") + esc(n.at) +
+                     (n.until ? "" : " · 계속") + "</small></div><button id='del'>내리기</button></div>";
+  $("del").onclick = function () {
+    $("del").disabled = true;
+    call("type=delnotice&id=" + encodeURIComponent(n.id), function (d) { show(d.notices); });
+  };
+}
+if (!API || !TOKEN) {
+  $("app").innerHTML = "<div class='setup'>처음 한 번은 집 대시보드에서 받은<br>QR 코드로 열어 주세요.</div>";
+} else {
+  try { $("w").value = localStorage.getItem("n_who") || ""; } catch (e) {}
+  $("t").oninput = function () { $("c").textContent = this.value.length + "/60"; };
+  var bs = $("days").getElementsByTagName("button");
+  for (var i = 0; i < bs.length; i++) bs[i].onclick = function () {
+    for (var j = 0; j < bs.length; j++) bs[j].className = "";
+    this.className = "on"; days = +this.getAttribute("data-d");
+  };
+  $("s").onclick = function () {
+    var text = $("t").value.replace(/\s+/g, " ").trim(), m = $("m");
+    if (!text) { m.className = "msg err"; m.textContent = "내용을 적어 주세요"; return; }
+    try { localStorage.setItem("n_who", $("w").value); } catch (e) {}
+    $("s").disabled = true; m.className = "msg"; m.textContent = "보내는 중…";
+    call("type=addnotice&text=" + encodeURIComponent(text) + "&who=" + encodeURIComponent($("w").value) + "&days=" + days, function (d) {
+      $("s").disabled = false;
+      if (!d || d.error) { m.className = "msg err"; m.textContent = "보내지 못했어요. " + (d && d.error ? d.error : ""); return; }
+      $("t").value = ""; $("c").textContent = "0/60";
+      m.className = "msg ok"; m.textContent = "보냈어요. 1분 안에 아이패드에 떠요.";
+      show(d.notices);
+    });
+  };
+  call("type=notice", function (d) { show(d && d.notices); });
+}
+</script>
+</body>
+</html>

@@ -49,6 +49,8 @@ function doGet(e) {
     if (p.type === 'briefaudio') return out(cb, getBriefAudio(p.kind));
     if (p.type === 'learned') return out(cb, getLearned());
     if (p.type === 'notice') return out(cb, getNotices());
+    if (p.type === 'addnotice') return out(cb, { notices: addNotice(p.token, p.text, p.who, +p.days || 0) });
+    if (p.type === 'delnotice') return out(cb, { notices: removeNotice(p.token, p.id) });
     return out(cb, getCalendar());
   } catch (err) {
     return out(cb, { error: String(err) });
@@ -261,12 +263,27 @@ function getBus() {
       var x = a.min1 === null ? 999 : a.min1, y = b.min1 === null ? 999 : b.min1;
       return x - y;
     });
+    if (cfg.showAll) holdLive(cfg.name, arr);   // 마을버스 실시간 정보가 잠깐 끊겨도 직전 값으로 이어 보여 줌
     stops.push({ name: cfg.name || cfg.ars, arrivals: arr, showAll: !!cfg.showAll });
   }
   try { learnArrivals(stops); } catch (e) {}   // 마을버스 시간표 학습
   var result = { updated: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm'), stops: stops };
   cache.put('bus', JSON.stringify(result), 30);   // 30초 캐시
   return result;
+}
+
+// 마을버스 실시간 정보는 1~2분씩 빠질 때가 있어서, 최근 4분 안에 받은 값이 있으면 지난 시간만큼 빼서 이어 씀
+function holdLive(stopName, arr) {
+  var cache = CacheService.getScriptCache(), now = Date.now();
+  for (var i = 0; i < arr.length; i++) {
+    var a = arr[i], key = 'live_' + stopName + '|' + a.line;
+    if (a.min1 !== null) { cache.put(key, JSON.stringify({ m: a.min1, s: a.sta1, t: now }), 600); continue; }
+    var hit = cache.get(key);
+    if (!hit) continue;
+    var last = JSON.parse(hit), gone = (now - last.t) / 60000, left = Math.round(last.m - gone);
+    if (gone <= 4 && left >= 0) { a.min1 = left; a.sta1 = null; a.est = true; a.sched = null; }
+  }
+  arr.sort(function (x, y) { return (x.min1 === null ? 999 : x.min1) - (y.min1 === null ? 999 : y.min1); });
 }
 
 /* ---------------- 마을버스 시간표 스스로 익히기 ----------------
