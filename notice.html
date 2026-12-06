@@ -76,7 +76,7 @@
   <div class="card">
     <div class="now-h">아이패드 외출모드 <span style="font-size:12px">(화면을 검게 하고 불러오기를 멈춰 배터리·발열을 줄여요)</span></div>
     <div class="aw-st" id="aw"><span class="none">불러오는 중…</span></div>
-    <div class="aw-b"><button data-m="away">외출 켜기</button><button data-m="home">외출 끄기</button><button data-m="auto">자동</button></div>
+    <div class="aw-b"><button data-m="away">외출 (화면 끄기)</button><button data-m="home">화면 켜기</button><button data-m="auto">자동</button></div>
     <div class="aw-sch" id="aw-sch"></div>
   </div>
 </div>
@@ -147,16 +147,30 @@ if (!API || !TOKEN) {
     return false;
   }
   function nextChange(t) { var c = sched(t), x = Math.ceil(t / 600000) * 600000; for (var i = 0; i < 288; i++, x += 600000) if (sched(x) !== c) return x; return 0; }
+  function at(t) { var ov = AW.ov; return (ov && (!ov.until || ov.until > t)) ? ov.mode === "away" : sched(t); }
+  function flip(t) { var c = at(t), x = Math.ceil(t / 600000) * 600000; for (var i = 0; i < 432; i++, x += 600000) if (at(x) !== c) return x; return 0; }
+  var WK = ["일", "월", "화", "수", "목", "금", "토"];
+  function whenText(ms) {
+    var d = new Date(ms), n = new Date(), dd = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
+    return (dd === 0 ? "" : dd === 1 ? "내일 " : WK[d.getDay()] + "요일 ") + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function onText(R) {   // 외출 시간대 → 켜진 시간 "06~10시, 16~23시"
+    var on = [], h, i;
+    for (h = 0; h < 24; h++) { var aw = false; for (i = 0; i < R.length; i++) { var a = R[i][0], b = R[i][1]; if (a < b ? (h >= a && h < b) : (h >= a || h < b)) aw = true; } on.push(!aw); }
+    var out = [], st = -1; if (on.every(function (x) { return x; })) return "하루 종일";
+    var from = 0; while (on[from]) from++;
+    for (h = 1; h <= 24; h++) { var k = (from + h) % 24; if (on[k] && st < 0) st = k; if (!on[k] && st >= 0) { out.push(pad(st) + "~" + pad(k || 24) + "시"); st = -1; } }
+    return out.join(", ") || "켜 두지 않음";
+  }
   function showAway(a) {
     if (!a || !a.wk) return; AW = a;
-    var now = Date.now(), ov = a.ov && (!a.ov.until || a.ov.until > now) ? a.ov : null, away = ov ? ov.mode === "away" : sched(now), until = ov ? ov.until : nextChange(now);
+    var now = Date.now(), ov = a.ov && (!a.ov.until || a.ov.until > now) ? a.ov : null, away = at(now), until = flip(now);
     var hm = function (ms) { var d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
-    $("aw").innerHTML = (away ? "외출 중" : "집 모드") + (ov ? " (직접 바꿈" + (ov.by ? " · " + esc(ov.by) : "") + ")" : " (자동)") +
-      "<small>" + (until ? hm(until) + "에 " + (ov ? "다시 자동으로 돌아가요" : (away ? "집 모드로" : "외출 모드로") + " 바뀌어요") : "") + "</small>";
+    $("aw").innerHTML = (away ? "외출 중 (화면 꺼짐)" : "화면 켜짐") + (ov ? " · 직접 바꿈" + (ov.by ? "(" + esc(ov.by) + ")" : "") : " · 자동") +
+      "<small>" + (until ? whenText(until) + "에 " + (away ? "켜져요" : "외출 모드가 돼요") : "") + "</small>";
     var bs = document.querySelectorAll(".aw-b button");
     for (var i = 0; i < bs.length; i++) bs[i].className = (ov ? ov.mode : "auto") === bs[i].getAttribute("data-m") ? "on" : "";
-    var fr = function (R) { var o = []; for (var i = 0; i < R.length; i++) o.push(R[i][0] + "시~" + R[i][1] + "시"); return o.join(", ") || "없음"; };
-    $("aw-sch").innerHTML = "자동: 평일 " + fr(a.wk) + " · 주말 " + fr(a.we) + " (시간은 아이패드 ⚙ 설정에서 바꿔요)";
+    $("aw-sch").innerHTML = "켜 두는 시간: 평일 " + onText(a.wk) + " · 주말·공휴일 " + onText(a.we) + " (아이패드 ⚙ 설정에서 바꿔요)";
   }
   var ab = document.querySelectorAll(".aw-b button");
   for (var q = 0; q < ab.length; q++) ab[q].onclick = function () {

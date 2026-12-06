@@ -536,7 +536,7 @@
   .sw.on .lb { color: var(--foam); }
   .gear { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 1vw; font-size: 1.9vw; line-height: 1; color: var(--mist); }
   /* 외출 화면의 큰 스위치 */
-  #awayview .sw.big { margin: 0 0 1vw; font-size: 2vw; color: #8A93A0; }
+  #awayview .sw.big { font-size: 1.8vw; color: #8A93A0; }
   #awayview .sw.big .tr { width: 6.4vw; height: 3.6vw; border-radius: 1.8vw; background: #2A3442; }
   #awayview .sw.big .tr:after { top: 0.35vw; left: 0.35vw; width: 2.9vw; height: 2.9vw; background: #8A93A0; }
   #awayview .sw.big.on .tr { background: #23467F; }
@@ -545,21 +545,49 @@
 
   /* ---------- 외출모드 ---------- */
   #awayview { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 30; background: #0B1018; color: #7D8796; cursor: pointer; }
-  #awayview .awin { position: absolute; top: 0; left: 0; right: 0; bottom: 13vw; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
-    -webkit-justify-content: center; justify-content: center; -webkit-align-items: center; align-items: center; text-align: center; }
-  #awayview .nt { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 17vw; font-weight: 500; line-height: 0.9; color: #8F99A8; font-variant-numeric: tabular-nums; }
-  #awayview .nd { font-size: 2.2vw; margin-top: 1vw; }
-  #awayview .nx { margin-top: 2.6vw; font-size: 2vw; line-height: 1.75; max-width: 72vw; }
-  #awayview .nx .nl { font-size: 1.6vw; font-weight: 700; margin-top: 0.8vw; }
-  #awayview .nx b { color: #C2CAD5; font-weight: 600; margin-right: 0.8vw; }
-  #awayview .nx div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #awayview .nn { color: #C98A3E; margin-top: 0.8vw; }
+  /* 외출 화면: 왼쪽 시계, 오른쪽 일정·날씨, 아래 상태 줄 */
+  #awayview .awin { position: absolute; top: 0; left: 0; right: 0; bottom: 8vw; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0 5vw; }
+  #awayview .ac { -webkit-flex: 0 0 44%; flex: 0 0 44%; }
+  #awayview .nt { font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 15vw; font-weight: 600; line-height: 0.85; color: #9AA4B2; font-variant-numeric: tabular-nums; }
+  #awayview .nd { font-size: 2.4vw; margin-top: 1.4vw; color: #7D8796; }
+  #awayview .nx { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; padding-left: 4vw; border-left: 1px solid #1F2733; font-size: 2.1vw; line-height: 1.65; }
+  #awayview .nx .nl { font-size: 1.6vw; font-weight: 700; color: #6B7584; margin-top: 1.6vw; }
+  #awayview .nx .nl:first-child { margin-top: 0; }
+  #awayview .nx b { color: #C2CAD5; font-weight: 600; margin-right: 0.9vw; font-variant-numeric: tabular-nums; }
+  #awayview .nx div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #8F99A8; }
+  #awayview .nn { color: #C98A3E !important; margin-top: 1.6vw; white-space: normal !important; }
   body.away #awayview { display: block; }
   body.away .screen, body.away #pager, body.away #nightview { display: none !important; }   /* 그리지 않게 아예 뺌 */
-  #awayview .aw { position: absolute; left: 0; right: 0; bottom: 2.4vw; text-align: center; color: #4A5462; font-size: 1.4vw; line-height: 1.7; }
+  #awayview .aw { position: absolute; left: 5vw; right: 5vw; bottom: 0; height: 8vw; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    border-top: 1px solid #1F2733; color: #6B7584; font-size: 1.6vw; }
   #awayview .aw > span { display: block; }
-  #awayview .aw > .sw { display: -webkit-inline-flex; display: inline-flex; }
+  #awayview .aw > .sw { display: -webkit-inline-flex; display: inline-flex; margin: 0 2vw 0 0; }
+  #awayview #aw-sub { color: #9AA4B2; font-weight: 600; }
+  #awayview .aw .aw-h { margin-left: auto; font-size: 1.35vw; color: #5A6473; }
   #awayview .aw .aw-h { font-size: 1.2vw; color: #3A414C; }
+  .st-mode { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; background: var(--ink); border-radius: 1.2vw; padding: 1.2vw 1.6vw; margin: 0.4vw 0 0.8vw; }
+  .st-mode .st-l { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+  .st-mode .st-l b { display: block; font-size: 2vw; }
+  .st-mode .st-l span { display: block; font-size: 1.45vw; color: var(--mist); margin-top: 0.3vw; }
+  .sw.big2 { margin-left: 1.4vw; }
+  .sw.big2 .tr { width: 7vw; height: 4vw; border-radius: 2vw; margin: 0; }
+  .sw.big2 .tr:after { top: 0.4vw; left: 0.4vw; width: 3.2vw; height: 3.2vw; }
+  .sw.big2.on .tr:after { -webkit-transform: translateX(3vw); transform: translateX(3vw); }
+  .st-auto { min-height: 1vw; margin-bottom: 0.4vw; }
+  .st-auto .mbtn { font-size: 1.5vw; padding: 0.9vw 1.6vw; }
+  .st-auto span { font-size: 1.35vw; color: var(--mist); margin-left: 1vw; }
+  .st-hint { font-size: 1.2vw; font-weight: 500; color: var(--mist); margin-left: 0.8vw; }
+  .hrow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 0.9vw 0 0.2vw; }
+  .hrow .lb { -webkit-flex: 0 0 9.5vw; flex: 0 0 9.5vw; font-size: 1.6vw; font-weight: 700; }
+  .hbar { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; }
+  .hbar .hc { -webkit-flex: 1 1 0; flex: 1 1 0; height: 4.6vw; margin-right: 1px; background: #DDE3EB; }
+  .hbar .hc:first-child { border-radius: 0.7vw 0 0 0.7vw; }
+  .hbar .hc:last-child { border-radius: 0 0.7vw 0.7vw 0; margin-right: 0; }
+  .hbar .hc.on { background: var(--city); }
+  .hbar .hc.now { box-shadow: inset 0 -0.5vw 0 var(--amber); }
+  .hlab { display: -webkit-flex; display: flex; margin-left: 9.5vw; font-size: 1.1vw; color: var(--mist); }
+  .hlab span { -webkit-flex: 1 1 0; flex: 1 1 0; }
+  .hsum { margin-left: 9.5vw; font-size: 1.35vw; font-weight: 600; color: var(--foam); margin-top: 0.3vw; }
   .aw-now { font-size: 1.7vw; font-weight: 600; margin: 0.4vw 0 1vw; }
   .aw-now small { display: block; font-size: 1.3vw; font-weight: 500; color: var(--mist); margin-top: 0.3vw; }
   .aw-btns .mbtn { margin: 0 0.8vw 0.8vw 0; }
@@ -658,19 +686,21 @@
 <!-- 외출모드: 검은 화면만 (불러오기·그리기 모두 멈춤) -->
 <div id="awayview" class="no-nav"><div class="awin" id="aw-info"></div><div class="aw">
   <span class="sw on big" data-act="awtoggle"><span class="lb">외출 모드</span><span class="tr"></span></span>
-  <span id="aw-sub"></span><span class="aw-h">스위치를 누르면 외출 모드를 끄고, 다른 곳을 누르면 10분 동안 화면을 켜요</span>
+  <span id="aw-sub"></span><span class="aw-h">화면을 누르면 10분 동안 켜져요</span>
 </div></div>
 
 <!-- 설정 -->
 <div class="modal no-nav" id="setm" style="display:none">
   <div class="sheet">
     <div class="mh"><b>설정</b><span class="mh-sub"></span><button class="mbtn" data-act="setclose">닫기</button></div>
-    <div class="pick-dir">외출모드</div>
-    <div class="aw-now" id="aw-now"></div>
-    <div class="aw-btns"><button class="mbtn" data-act="awset" data-mode="away">지금 외출</button><button class="mbtn ghost" data-act="awset" data-mode="home">외출 끄기</button><button class="mbtn ghost" data-act="awset" data-mode="auto">자동으로</button></div>
-    <div class="pick-dir">자동 외출 시간</div>
+    <div class="st-mode">
+      <div class="st-l"><b>외출 모드</b><span id="aw-now"></span></div>
+      <span class="sw big2" data-act="awtoggle"><span class="tr"></span></span>
+    </div>
+    <div class="st-auto" id="aw-auto"></div>
+    <div class="pick-dir">화면 켜 두는 시간 <span class="st-hint">시간 칸을 누르면 켜짐·꺼짐이 바뀌어요. 꺼진 시간에는 외출 모드가 돼요</span></div>
     <div id="aw-sched"></div>
-    <div class="aw-note">외출 중에는 화면을 검게 하고 버스·날씨·일정 불러오기를 멈춰요. 공지 보내기 화면에서도 바꿀 수 있어요.</div>
+    <div class="aw-note">외출 모드에서는 어두운 화면에 시계와 일정만 보여 주고, 버스 불러오기와 화면 다시 그리기를 멈춰 배터리와 발열을 줄여요. 공지 보내기 화면에서도 켜고 끌 수 있어요.</div>
   </div>
 </div>
 
@@ -856,8 +886,9 @@ function renderAway(force) {
     h += "<div class='nl'>" + (late ? "내일 " : "오늘 ") + (t.getMonth() + 1) + "월 " + t.getDate() + "일 " + WEEK[t.getDay()] + "요일</div>" + wline(late ? 1 : 0) + dayList(t, 3);
   }
   if (NOTICES.length && !NOTICES[0].ack) h += "<div class='nn'>공지 · " + esc(NOTICES[0].text) + "</div>";
-  $("aw-info").innerHTML = "<div class='nt'>" + pad(d.getHours()) + ":" + pad(d.getMinutes()) + "</div>" +
-    "<div class='nd'>" + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일</div><div class='nx'>" + h + "</div>";
+  $("aw-info").innerHTML = "<div class='ac'><div class='nt'>" + pad(d.getHours()) + ":" + pad(d.getMinutes()) + "</div>" +
+    "<div class='nd'>" + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일</div></div><div class='nx'>" + h + "</div>";
+  var st2 = awayState(Date.now()); $("aw-sub").innerHTML = st2.until ? whenText(st2.until) + "에 켜져요" : "직접 켤 때까지 꺼져 있어요";
 }
 function renderNight() {
   var d = new Date(), late = d.getHours() >= 12, t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (late ? 1 : 0));
@@ -1635,6 +1666,10 @@ document.addEventListener("click", function (e) {
   else if (act === "setclose") $("setm").style.display = "none";
   else if (act === "awtoggle") setAwayMode(awayState(Date.now()).away ? "home" : "away");
   else if (act === "awset") setAwayMode(el.getAttribute("data-mode"));
+  else if (act === "awhour") {
+    var hk = el.getAttribute("data-k"), A = awayHours(AWAYCFG[hk]), hh = +el.getAttribute("data-h");
+    A[hh] = !A[hh]; AWAYCFG[hk] = hoursToAway(A); saveSched();
+  }
   else if (act === "awstep") {
     var R = AWAYCFG[el.getAttribute("data-k")], ri = +el.getAttribute("data-i"), rj = +el.getAttribute("data-j");
     R[ri][rj] = (R[ri][rj] + (+el.getAttribute("data-d")) + 24) % 24;
@@ -1678,7 +1713,7 @@ document.addEventListener("click", function (e) {
 /* ---------------- 가족 공지 ---------------- */
 var NOTICES = [], noticeIdx = 0;
 /* ---------------- 외출모드: 정한 시간에는 검은 화면 + 모든 불러오기·그리기 멈춤 (배터리·발열 줄이기) ---------------- */
-var AWAYCFG = { wk: [[10, 16], [23, 6]], we: [[23, 6]], ov: null }, AWAY = false, AWAY_PEEK = 0, AWAY_TICK = 0;
+var AWAYCFG = { wk: [[10, 16], [23, 6]], we: [[23, 8]], ov: null }, AWAY = false, AWAY_PEEK = 0, AWAY_TICK = 0;
 try { var awc = JSON.parse(localStorage.getItem("awaycfg") || "null"); if (awc && awc.wk) AWAYCFG = awc; } catch (e) {}
 function awaySched(t) {   // 그 시각이 자동 외출 시간대인지
   var d = new Date(t), h = d.getHours() + d.getMinutes() / 60, wd = d.getDay();
@@ -1692,11 +1727,36 @@ function awayNextChange(t) {   // 자동 상태가 바뀌는 다음 시각 (10�
   return 0;
 }
 function awayState(t) {
-  var ov = AWAYCFG.ov;
-  if (ov && (!ov.until || ov.until > t)) return { away: ov.mode === "away", manual: true, until: ov.until };
-  return { away: awaySched(t), manual: false, until: awayNextChange(t) };
+  var ov = AWAYCFG.ov, manual = !!(ov && (!ov.until || ov.until > t));
+  return { away: awayAt(t), manual: manual, until: nextFlip(t), ovUntil: manual ? ov.until : 0 };
 }
 function hmOf(ms) { var d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+// 직접 바꾼 것까지 합쳐서 그 시각에 외출인지
+function awayAt(t) { var ov = AWAYCFG.ov; return (ov && (!ov.until || ov.until > t)) ? ov.mode === "away" : awaySched(t); }
+// 실제로 화면이 다시 켜지는(또는 꺼지는) 시각: 직접 바꾼 시간이 끝난 뒤 자동 시간까지 이어서 계산
+function nextFlip(t) { var cur = awayAt(t), x = Math.ceil(t / 600000) * 600000; for (var i = 0; i < 432; i++, x += 600000) if (awayAt(x) !== cur) return x; return 0; }
+function whenText(ms) {   // "06:00" / "내일 06:00" / "월요일 06:00"
+  if (!ms) return "";
+  var d = new Date(ms), n = new Date(), dd = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
+  return (dd === 0 ? "" : dd === 1 ? "내일 " : WEEK[d.getDay()] + "요일 ") + hmOf(ms);
+}
+// 시간 칸(24개) ↔ 외출 시간대 바꾸기
+function awayHours(R) { var a = []; for (var h = 0; h < 24; h++) { a.push(false); for (var i = 0; i < R.length; i++) { var s0 = R[i][0], e0 = R[i][1]; if (s0 < e0 ? (h >= s0 && h < e0) : (h >= s0 || h < e0)) a[h] = true; } } return a; }
+function hoursToAway(a) {
+  var R = [], all = true, k, start = -1;
+  for (k = 0; k < 24; k++) if (!a[k]) all = false;
+  if (all) return [[0, 0]];
+  var from = 0; while (a[from]) from++;   // 켜진 시간에서 시작해 한 바퀴 돌며 꺼진(외출) 구간을 모음
+  for (k = 1; k <= 24; k++) { var h = (from + k) % 24; if (a[h] && start < 0) start = h; if (!a[h] && start >= 0) { R.push([start, h]); start = -1; } }
+  return R;
+}
+function onRangesText(R) {   // 외출 시간대 → "06~10시, 16~23시" (켜진 시간)
+  var a = awayHours(R), on = [], k; for (k = 0; k < 24; k++) on.push(!a[k]);
+  var r = hoursToAway(on), out = [];
+  if (r.length === 1 && r[0][0] === 0 && r[0][1] === 0) return "하루 종일";
+  for (k = 0; k < r.length; k++) out.push(pad(r[k][0]) + "~" + pad(r[k][1] || 24) + "시");
+  return out.join(", ") || "켜 두지 않음";
+}
 function applyAway() {
   var now = Date.now(), st = awayState(now), want = st.away && now > AWAY_PEEK;
   if (want !== AWAY) {
@@ -1707,7 +1767,7 @@ function applyAway() {
   }
   var sws = document.querySelectorAll(".sw");   // 스위치 모양: 지금 외출모드(자동·직접)인지
   for (var si = 0; si < sws.length; si++) setClass(sws[si], "on", st.away);
-  if (AWAY) $("aw-sub").innerHTML = st.until ? hmOf(st.until) + "에 다시 켜져요" + (st.manual ? " (직접 바꿈)" : "") : (st.manual ? "직접 켤 때까지" : "");
+  if (AWAY) $("aw-sub").innerHTML = st.until ? whenText(st.until) + "에 켜져요" : "직접 켤 때까지 꺼져 있어요";
 }
 function refreshAll() { TICK_KEY = ""; tick(); loadBus(); loadWeather(); loadAir(); loadCalendar(); loadBrief(); loadNotice(); setTimeout(refit, 500); }
 function whenHome(fn) { return function () { if (!AWAY) fn(); }; }
@@ -1735,18 +1795,15 @@ function sendAway(q) { if (CONFIG.calUrl) jsonp("setaway&" + q, "onAway"); }
 // 설정 창
 function renderSettings() {
   var now = Date.now(), st = awayState(now), ov = AWAYCFG.ov;
-  $("aw-now").innerHTML = "지금: " + (st.away ? "외출 중" : "집 모드") + (st.manual ? " (직접 바꿈" + (ov && ov.by ? " · " + esc(ov.by) : "") + ")" : " (자동)") +
-    "<small>" + (st.until ? hmOf(st.until) + "에 " + (st.manual ? "다시 자동으로 돌아가요" : (st.away ? "집 모드로" : "외출 모드로") + " 바뀌어요") : "") + "</small>";
-  var row = function (key, label) {
-    var R = AWAYCFG[key], h = "<div class='aw-row'><span class='lb'>" + label + "</span>";
-    for (var i = 0; i < R.length; i++)
-      h += "<span class='rg'><span class='st' data-act='awstep' data-k='" + key + "' data-i='" + i + "' data-j='0' data-d='-1'>−</span><b>" + R[i][0] + "시</b>" +
-           "<span class='st' data-act='awstep' data-k='" + key + "' data-i='" + i + "' data-j='0' data-d='1'>+</span>&nbsp;~&nbsp;" +
-           "<span class='st' data-act='awstep' data-k='" + key + "' data-i='" + i + "' data-j='1' data-d='-1'>−</span><b>" + R[i][1] + "시</b>" +
-           "<span class='st' data-act='awstep' data-k='" + key + "' data-i='" + i + "' data-j='1' data-d='1'>+</span>" +
-           "<span class='x' data-act='awdel' data-k='" + key + "' data-i='" + i + "'>삭제</span></span>";
-    if (R.length < 3) h += "<span class='add' data-act='awadd' data-k='" + key + "'>+ 시간대</span>";
-    return h + "</div>";
+  $("aw-now").innerHTML = (st.away ? "지금 외출 중" : "지금 화면 켜짐") + " · " + (st.until ? whenText(st.until) + "에 " + (st.away ? "켜져요" : "외출 모드가 돼요") : "");
+  var sws = document.querySelectorAll(".sw"); for (var si = 0; si < sws.length; si++) setClass(sws[si], "on", st.away);
+  $("aw-auto").innerHTML = st.manual ? "<button class='mbtn ghost' data-act='awset' data-mode='auto'>자동으로 되돌리기</button><span>" + (ov && ov.by ? esc(ov.by) + "에서 " : "") + "직접 바꿈 · " + whenText(st.ovUntil) + "부터 다시 자동</span>" : "";
+  var nh = new Date().getHours(), row = function (key, label) {
+    var A = awayHours(AWAYCFG[key]), today = (new Date().getDay() % 6 === 0) === (key === "we"), cells = "";
+    for (var h = 0; h < 24; h++) cells += "<span class='hc" + (A[h] ? "" : " on") + (today && h === nh ? " now" : "") + "' data-act='awhour' data-k='" + key + "' data-h='" + h + "'></span>";
+    return "<div class='hrow'><span class='lb'>" + label + "</span><div class='hbar'>" + cells + "</div></div>" +
+           "<div class='hlab'><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span></div>" +
+           "<div class='hsum'>켜짐 " + onRangesText(AWAYCFG[key]) + "</div>";
   };
   $("aw-sched").innerHTML = row("wk", "평일") + row("we", "주말·공휴일");
 }
@@ -2127,7 +2184,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206191821";
+var PAGE_VERSION = "20261206203813";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
