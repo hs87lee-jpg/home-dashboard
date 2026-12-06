@@ -134,6 +134,10 @@
   .h-sched .ev, .h-up .ev { font-size: 1.8vw; border-bottom-color: var(--line); }
   .h-sched .ev .t { width: 6.2vw; color: var(--mist); opacity: 1; }
   .h-sched .empty, .h-up .empty { color: var(--mist); opacity: 1; }
+  .h-sched .ev.up .d { -webkit-flex: 0 0 6.2vw; flex: 0 0 6.2vw; width: 6.2vw; color: var(--mist); font-size: 1.45vw; }
+  .h-sched .ev.up .n i { font-style: normal; color: var(--mist); font-size: 1.45vw; margin-right: 0.6vw; }
+  .h-sched .more { font-size: 1.4vw; padding-top: 0.4vw; }
+  .h-sched .ev.up { padding: 0.45vw 0; font-size: 1.65vw; }
 
   /* 버스 안내판 2x2 */
   .board { -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; background: var(--tide); border-radius: 1.2vw; padding: 0.6vw 0.4vw; }
@@ -278,7 +282,7 @@
     <div class="h-sched">
       <div class="sec-h">오늘</div>
       <div id="h-today"><div class="empty">불러오는 중…</div></div>
-      <div class="sec-h sub" id="h-tmr-h">내일</div>
+      <div class="sec-h sub" id="h-tmr-h">다가오는 일정</div>
       <div id="h-tmr"></div>
     </div>
     <div class="board" id="bus-grid" style="display:none"></div>
@@ -835,14 +839,36 @@ function listFor(day, max, now) {
   if (evs.length > max) h += "<div class='empty'>외 " + (evs.length - max) + "개</div>";
   return h;
 }
+function fitUpcoming(items) {
+  var box = $("h-tmr"), col = box.parentNode, n = items.length;
+  if (!n) { box.innerHTML = "<div class='empty'>2주 안에 일정 없음</div>"; return; }
+  for (; n > 0; n--) {
+    box.innerHTML = items.slice(0, n).join("") + (n < items.length ? "<div class='empty more'>외 " + (items.length - n) + "개</div>" : "");
+    if (col.scrollHeight <= col.clientHeight + 1) return;
+  }
+  box.innerHTML = "<div class='empty more'>" + items.length + "개 일정</div>";
+}
 function renderEvents() {
   var msg = CAL_MSG;
   if (msg) { $("h-today").innerHTML = "<div class='empty'>" + msg + "</div>"; $("h-tmr").innerHTML = ""; $("upcoming").innerHTML = $("upcoming-home").innerHTML = "<div class='empty'>" + msg + "</div>"; return; }
   if (!EVENTS) return;
   var now = new Date(), tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  $("h-today").innerHTML = listFor(now, 6, now) || "<div class='empty'>오늘 일정 없음</div>";
-  $("h-tmr-h").innerHTML = "내일 " + (tmr.getMonth() + 1) + "/" + tmr.getDate() + " " + WEEK[tmr.getDay()];
-  $("h-tmr").innerHTML = listFor(tmr, 3, null) || "<div class='empty'>일정 없음</div>";
+  $("h-today").innerHTML = listFor(now, 4, now) || "<div class='empty'>오늘 일정 없음</div>";
+  // 다가오는 일정: 내일부터 2주. 한 줄에 [날짜] 시간 제목, 칸에 들어가는 만큼만 보이고 나머지는 개수로
+  var items = [];
+  for (var u = 1; u <= 14; u++) {
+    var du = new Date(now.getFullYear(), now.getMonth(), now.getDate() + u), eu = eventsOn(du), first = true;
+    for (var w = 0; w < eu.length; w++) {
+      if (eu[w].holiday) continue;
+      var su = parseLocal(eu[w].start);
+      items.push("<div class='ev up'><span class='bar' style='background:" + (eu[w].color || "#7fc4ff") + "'></span>" +
+        "<span class='d'>" + (first ? (u === 1 ? "내일" : (du.getMonth() + 1) + "/" + du.getDate() + " " + WEEK[du.getDay()]) : "") + "</span>" +
+        "<span class='n'>" + (eu[w].allDay ? "" : "<i>" + pad(su.getHours()) + ":" + pad(su.getMinutes()) + "</i>") + esc(eu[w].title) + "</span></div>");
+      first = false;
+    }
+  }
+  fitUpcoming(items);
+
 
   // 다가오는 7일
   var up = "", shown = 0;
@@ -977,7 +1003,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206115040";
+var PAGE_VERSION = "20261206115243";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
