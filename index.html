@@ -151,7 +151,7 @@
   .bcard { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; overflow: hidden; }
   .bcard + .bcard { margin-left: 3vw; }
   .chips { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
-  .chip-bus { width: 50%; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.35vw 0; }
+  .chip-bus { width: 50%; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0.28vw 0; }
   .chip-bus:nth-child(odd) { padding-right: 1.4vw; }
   .chip-bus .no { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-width: 5.2vw; text-align: center; font-size: 1.37vw; font-weight: 600; padding: 0.15vw 0.4vw; border-radius: 0.5vw; background: var(--city); color: #fff; }
   .bcard .bh { font-size: 1.76vw; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -235,10 +235,10 @@
   .pickbtn { float: right; font-size: 1.37vw; font-weight: 600; color: var(--city); background: var(--ink); border-radius: 1vw; padding: 0.2vw 0.9vw; margin: 0.1vw 0 0 1vw; }
   .chip-bus.pin { background: rgba(224,120,0,0.10); border-radius: 0.8vw; margin-left: -0.5vw; padding-left: 0.5vw; padding-right: 0.5vw !important; }
   .chip-bus.pin .no:before { content: "★ "; }
-  .chip-bus .nx { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; text-align: right; font-size: 1.37vw; font-weight: 500; color: var(--mist); white-space: nowrap; padding-left: 0.4vw; }
-  .chip-bus .nx + .tm .q { width: 0; padding: 0; }   /* '다음 N분'이 있으면 앞자리 비움 */
-  .chip-bus .nx + .tm .v { min-width: 1.6vw; }
-  .chip-bus .nx { padding-right: 0.4vw; padding-left: 0.2vw; font-size: 1.37vw; letter-spacing: -0.03em; }
+  /* 버스 칸: [번호][›][분][›그다음] — '다음' 글자 대신 › (지하철 줄과 같은 표시) */
+  .chips .chip-bus .tm .q { width: 1.3vw; padding-right: 0.15vw; font-weight: 700; }
+  .chips .chip-bus .tm .v { font-size: 2.5vw; min-width: 2.7vw; }
+  .chip-bus .nx { -webkit-flex: 0 0 4.3vw; flex: 0 0 4.3vw; padding: 0 0 0 0.35vw; font-size: 1.37vw; font-weight: 600; letter-spacing: -0.03em; text-align: left; overflow: hidden; }
   .chip-bus:nth-child(odd) { padding-right: 0.6vw; }
   .chips .chip-bus .no { min-width: 3.9vw; }
   /* 마을버스 줄을 낮게: 세 노선이 늘 들어가게 */
@@ -280,9 +280,9 @@
 
   /* 가족 공지 (휴대폰에서 보냄) */
   .notice { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
-    margin: -0.6vw 0 1.6vw; padding: 1.4vw 2.2vw; border-radius: 1.4vw; background: rgba(224,120,0,0.13); color: var(--foam); }
+    margin: -0.6vw 0 1.1vw; padding: 1vw 2vw; border-radius: 1.2vw; background: rgba(224,120,0,0.13); color: var(--foam); }
   .notice .tag { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.76vw; font-weight: 700; color: #fff; background: var(--amber); border-radius: 0.8vw; padding: 0.3vw 0.9vw; margin-right: 1.6vw; }
-  .notice .tx { word-break: keep-all; -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 2.9vw; font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .notice .tx { word-break: keep-all; -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 2.6vw; font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .notice .by { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.56vw; color: var(--mist); margin-left: 1.6vw; text-align: right; line-height: 1.5; }
   /* 공지가 있을 때 */
   #s-home.has-notice .h-mid { margin-bottom: 0; }
@@ -920,7 +920,7 @@ function renderNight() {
 }
 /* 버스 정보가 오래되면 회색으로, 출발 안내는 숨김 */
 var BUS_AT = 0, BUS_UPD = "";
-var BUS_LEGEND = "주황: 지금 나가면 탐 · 회색: 걸어가는 동안 떠남";
+var BUS_LEGEND = "주황: 지금 나가면 탐 · ›: 다음 차";
 function setHtml(el, h) { if (el && el.innerHTML !== h) el.innerHTML = h; }   // 같으면 다시 쓰지 않음
 function checkStale() {
   var b = $("bus-grid"), f = $("bfoot");
@@ -1268,8 +1268,10 @@ window.onBus = function (d, again) {   // again: 저장된 정보로 다시 그�
         var hot = walk ? ca.min1 <= walk + 3 : ca.min1 <= 3;   // 걸어가는 정류장: 지금 나가면 딱 맞는 버스
         var after = (ca.after !== null && ca.after !== undefined) ? ca.after : (!walk && ca.min2 !== null && ca.min2 !== undefined ? ca.min2 : null);
         h += "<div class='chip-bus" + (pinned ? " pin" : "") + (wide ? " wide" : "") + "'><span class='no'>" + esc(ca.line) + "</span>" +
-             (wide ? "<span class='after'>" + (after !== null ? "그다음 " + after + "분" : "") + "</span>" : auto ? "<span class='nx'>다음 " + ca.after + "분</span>" : "") +
-             timeHtml(ca.min1, { hot: hot, q: ca.next ? "다음" : "", nowAt: walk ? undefined : 1 }) + "</div>";
+             (wide ? "<span class='after'>" + (after !== null ? "그다음 " + after + "분" : "") + "</span>" : "") +
+             timeHtml(ca.min1, { hot: hot, q: ca.next ? "›" : "", nowAt: walk ? undefined : 1 }) +
+             // 칸마다 같은 자리: 5~6분 버스는 '›13분'(그다음 차), 나머지는 빈칸 → 숫자 줄이 세로로 맞음
+             (wide ? "" : "<span class='nx'>" + (auto ? "›" + ca.after + "분" : "") + "</span>") + "</div>";
       }
       h += "</div></div>";
       continue;
@@ -1329,7 +1331,7 @@ function lineBottoms(g) {
     if (!b.length && cs[c].lastElementChild) b.push(Math.ceil(cs[c].lastElementChild.getBoundingClientRect().bottom - top));
     per.push(b); n = Math.max(n, b.length);
   }
-  return { n: Math.max(1, n), need: function (k) { var m = 0; for (var c = 0; c < per.length; c++) if (per[c].length) m = Math.max(m, per[c][Math.min(k, per[c].length) - 1]); return m + 2; } };
+  return { n: Math.max(1, n), need: function (k) { var m = 0; for (var c = 0; c < per.length; c++) if (per[c].length) m = Math.max(m, per[c][Math.min(k, per[c].length) - 1]); return m + 1; } };
 }
 /* 칸보다 내용이 많으면 겹치지 않게 아래쪽 버스부터 줄임 */
 function fitBoard() {
@@ -1340,11 +1342,9 @@ function fitBoard() {
   if (gs.length === 2) {
     var best = null;
     for (var ka = 1; ka <= L[0].n; ka++) if (L[0].need(ka) + L[1].need(L[1].n) <= tot) best = { sc: 0, ha: L[0].need(ka), hb: L[1].need(L[1].n) };   // 동의과학대는 세 노선 모두
-    if (!best) for (var ka = 1; ka <= L[0].n; ka++) for (var kb = 1; kb <= L[1].n; kb++) {
-      var ha = L[0].need(ka), hb = L[1].need(kb);
-      if (ha + hb > tot) continue;
-      var sc = (ka + kb) * 100 + Math.min(ka, kb);
-      if (!best || sc > best.sc) best = { sc: sc, ha: ha, hb: hb };
+    // 자리가 모자라면 동의과학대 세 노선을 먼저 지키고, 송상현광장 줄을 줄임 (그래도 모자라면 동의과학대도)
+    if (!best) for (var kb = L[1].n; kb >= 1 && !best; kb--) for (var ka = L[0].n; ka >= 1; ka--) {
+      if (L[0].need(ka) + L[1].need(kb) <= tot) { best = { ha: L[0].need(ka), hb: L[1].need(kb) }; break; }
     }
     var h0 = best ? best.ha : Math.floor(tot / 2);   // 남는 자리는 아래 묶음 밑으로 (위에서부터 차곡차곡)
     gs[0].style.webkitFlex = gs[0].style.flex = "0 0 " + h0 + "px";
@@ -2211,7 +2211,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206211052";
+var PAGE_VERSION = "20261206211852";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
