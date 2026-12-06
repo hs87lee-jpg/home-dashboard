@@ -1,6 +1,6 @@
 /**
  * 아이패드 홈 대시보드용 중계 스크립트 (캘린더 · 버스 · 날씨 브리핑 · 가족 공지)
- * 대시보드가 ?type=cal | bus | brief | notice | acknotice 등으로 요청하면 결과를 돌려줍니다.
+ * 대시보드가 ?type=cal | bus | brief | notice | acknotice | setaway 등으로 요청하면 결과를 돌려줍니다.
  */
 
 /* ===================== 설정 ===================== */
@@ -41,7 +41,8 @@ function doGet(e) {
     if (p.type === 'brief') return out(cb, getBrief());
     if (p.type === 'briefaudio') return out(cb, getBriefAudio(p.kind));
     if (p.type === 'learned') return out(cb, getLearned());
-    if (p.type === 'notice') return out(cb, getNotices());
+    if (p.type === 'notice') return out(cb, { notices: noticeList(), away: getAway() });
+    if (p.type === 'setaway') return out(cb, { notices: noticeList(), away: setAway(p) });
     if (p.type === 'addnotice') return out(cb, { notices: addNotice(p.token, p.text, p.who, +p.days || 0) });
     if (p.type === 'delnotice') return out(cb, { notices: removeNotice(p.token, p.id) });
     if (p.type === 'acknotice') return out(cb, { notices: ackNotice(p.id) });
@@ -368,6 +369,37 @@ function getLearned() {
   var result = { tables: out, days: stats };
   cache.put('learned', JSON.stringify(result), 3600);   // 1시간 캐시
   return result;
+}
+
+/* ---------------- 외출모드 (배터리·발열 줄이기) ----------------
+ * wk: 평일, we: 주말·공휴일 외출 시간대 [시작시, 끝시] (끝이 작으면 다음 날까지)
+ * ov: 직접 바꾼 것 { mode: 'away' | 'home', until: 이 시각(ms)까지 유지, 지나면 다시 자동 } */
+var AWAY_DEFAULT = { wk: [[10, 16], [23, 6]], we: [[23, 6]], ov: null };
+
+function getAway() {
+  var raw = PropertiesService.getScriptProperties().getProperty('away');
+  var a = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(AWAY_DEFAULT));
+  if (a.ov && a.ov.until && a.ov.until < Date.now()) a.ov = null;
+  return a;
+}
+function parseRanges(s) {   // "10-16,23-6" → [[10,16],[23,6]]
+  var out = [], parts = String(s || '').split(',');
+  for (var i = 0; i < parts.length && out.length < 4; i++) {
+    var m = parts[i].match(/^\s*(\d{1,2})\s*-\s*(\d{1,2})\s*$/);
+    if (!m) continue;
+    var a = +m[1], b = +m[2];
+    if (a >= 0 && a <= 23 && b >= 0 && b <= 24 && a !== b) out.push([a, b % 24]);
+  }
+  return out;
+}
+function setAway(p) {
+  var a = getAway();
+  if (p.mode === 'away' || p.mode === 'home') a.ov = { mode: p.mode, until: +p.until || 0, by: String(p.who || '').slice(0, 10), at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm') };
+  else if (p.mode === 'auto') a.ov = null;
+  if (p.wk !== undefined) a.wk = parseRanges(p.wk);
+  if (p.we !== undefined) a.we = parseRanges(p.we);
+  PropertiesService.getScriptProperties().setProperty('away', JSON.stringify(a));
+  return a;
 }
 
 /* ---------------- 가족 공지 (휴대폰에서 보내면 대시보드 맨 위에 표시) ----------------

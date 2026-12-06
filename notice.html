@@ -41,6 +41,12 @@
   .ack { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--mist); }
   .ack.ok { color: #1C9467; }
   .now button { min-height: 44px; }
+  .aw-st { font-size: 18px; font-weight: 700; }
+  .aw-st small { display: block; font-size: 13px; font-weight: 400; color: var(--mist); margin-top: 2px; }
+  .aw-b { display: flex; gap: 8px; margin-top: 12px; }
+  .aw-b button { flex: 1; border: 0; border-radius: 12px; min-height: 46px; background: var(--ink); color: var(--foam); font: 600 15px/1 inherit; }
+  .aw-b button.on { background: var(--foam); color: #fff; }
+  .aw-sch { font-size: 13px; color: var(--mist); margin-top: 10px; }
   .setup { text-align: center; color: var(--mist); padding: 40px 10px; }
 </style>
 </head>
@@ -66,6 +72,12 @@
   <div class="card">
     <div class="now-h">지금 떠 있는 공지</div>
     <div id="l"><div class="none">불러오는 중…</div></div>
+  </div>
+  <div class="card">
+    <div class="now-h">아이패드 외출모드 <span style="font-size:12px">(화면을 검게 하고 불러오기를 멈춰 배터리·발열을 줄여요)</span></div>
+    <div class="aw-st" id="aw"><span class="none">불러오는 중…</span></div>
+    <div class="aw-b"><button data-m="away">외출 켜기</button><button data-m="home">외출 끄기</button><button data-m="auto">자동</button></div>
+    <div class="aw-sch" id="aw-sch"></div>
   </div>
 </div>
 
@@ -126,7 +138,37 @@ if (!API || !TOKEN) {
   // 빠른 문구: 누르면 내용 칸에 채움 (보내기는 직접)
   var qb = $("quick").getElementsByTagName("button");
   for (var k = 0; k < qb.length; k++) qb[k].onclick = function () { $("t").value = this.textContent; $("c").textContent = this.textContent.length + "/60"; };
-  function refresh() { call("type=notice", function (d) { if (d && !d.error) show(d.notices); }); }
+  // 외출모드: 아이패드와 같은 규칙으로 계산 (공휴일은 아이패드에서만 주말로 봄)
+  var AW = null;
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function sched(t) {
+    var d = new Date(t), h = d.getHours() + d.getMinutes() / 60, R = (d.getDay() === 0 || d.getDay() === 6) ? AW.we : AW.wk;
+    for (var i = 0; i < R.length; i++) { var a = R[i][0], b = R[i][1]; if (a < b ? (h >= a && h < b) : (h >= a || h < b)) return true; }
+    return false;
+  }
+  function nextChange(t) { var c = sched(t), x = Math.ceil(t / 600000) * 600000; for (var i = 0; i < 288; i++, x += 600000) if (sched(x) !== c) return x; return 0; }
+  function showAway(a) {
+    if (!a || !a.wk) return; AW = a;
+    var now = Date.now(), ov = a.ov && (!a.ov.until || a.ov.until > now) ? a.ov : null, away = ov ? ov.mode === "away" : sched(now), until = ov ? ov.until : nextChange(now);
+    var hm = function (ms) { var d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+    $("aw").innerHTML = (away ? "외출 중" : "집 모드") + (ov ? " (직접 바꿈" + (ov.by ? " · " + esc(ov.by) : "") + ")" : " (자동)") +
+      "<small>" + (until ? hm(until) + "에 " + (ov ? "다시 자동으로 돌아가요" : (away ? "집 모드로" : "외출 모드로") + " 바뀌어요") : "") + "</small>";
+    var bs = document.querySelectorAll(".aw-b button");
+    for (var i = 0; i < bs.length; i++) bs[i].className = (ov ? ov.mode : "auto") === bs[i].getAttribute("data-m") ? "on" : "";
+    var fr = function (R) { var o = []; for (var i = 0; i < R.length; i++) o.push(R[i][0] + "시~" + R[i][1] + "시"); return o.join(", ") || "없음"; };
+    $("aw-sch").innerHTML = "자동: 평일 " + fr(a.wk) + " · 주말 " + fr(a.we) + " (시간은 아이패드 ⚙ 설정에서 바꿔요)";
+  }
+  var ab = document.querySelectorAll(".aw-b button");
+  for (var q = 0; q < ab.length; q++) ab[q].onclick = function () {
+    if (!AW) return;
+    var m = this.getAttribute("data-m"), who = $("w").value || "휴대폰";
+    $("aw").innerHTML = "<span class='none'>바꾸는 중…</span>";
+    call("type=setaway&mode=" + m + "&who=" + encodeURIComponent(who) + (m === "auto" ? "" : "&until=" + nextChange(Date.now())), function (d) {
+      if (d && d.away) { showAway(d.away); $("aw-sch").innerHTML += "<br>아이패드에는 3분 안에 반영돼요."; }
+      else $("aw").innerHTML = "<span class='none'>바꾸지 못했어요. 다시 눌러 주세요.</span>";
+    });
+  };
+  function refresh() { call("type=notice", function (d) { if (d && !d.error) { show(d.notices); showAway(d.away); } }); }
   refresh();
   setInterval(refresh, 30000);   // 아이패드에서 '확인'을 누르면 여기서도 보이게
 }
