@@ -113,7 +113,13 @@
   .h-wx .w-now { font-size: 4.4vw; font-weight: 300; }
   .h-wx .w-desc { font-size: 1.7vw; color: var(--mist); line-height: 1.55; margin-left: 2vw; }
   .h-wx .air-mini { font-size: 1.6vw; color: var(--mist); }
-  .h-wx .hours { display: -webkit-flex; display: flex; margin-top: 1.6vw; }
+  .wx-split { display: -webkit-flex; display: flex; margin-top: 1.2vw; }
+  .wx-today { -webkit-flex: 4 1 0; flex: 4 1 0; padding-right: 1.4vw; border-right: 1px solid var(--line); }
+  .wx-week { -webkit-flex: 5 1 0; flex: 5 1 0; padding-left: 1.4vw; }
+  .wx-h { font-size: 1.35vw; font-weight: 600; color: var(--mist); margin-bottom: 0.4vw; }
+  .h-wx .hours { display: -webkit-flex; display: flex; }
+  .h-wx .hour .lo { color: var(--mist); }
+  .h-wx .hour.sun .dn { color: #D23F3F; } .h-wx .hour.sat .dn { color: #1E6FD9; }
   .h-wx .hour { font-size: 1.5vw; color: var(--mist); }
   .h-wx .hour .ico { font-size: 2.2vw; margin: 0.3vw 0; }
   .h-wx .hour b { color: var(--foam); font-weight: 400; }
@@ -250,7 +256,10 @@
         <div class="w-desc" id="w-desc"></div>
         <div class="air-mini" id="air"></div>
       </div>
-      <div class="hours" id="w-hours"></div>
+      <div class="wx-split">
+        <div class="wx-today"><div class="wx-h">오늘</div><div class="hours" id="w-hours"></div></div>
+        <div class="wx-week"><div class="wx-h">이번 주</div><div class="hours" id="w-week-home"></div></div>
+      </div>
     </div>
   </div>
   <div class="h-mid">
@@ -450,13 +459,24 @@ function loadWeather() {
     var key = ymd(now) + "T" + pad(now.getHours()) + ":00", start = 0;
     for (var i = 0; i < hr.time.length; i++) { if (hr.time[i] === key) { start = i; break; } }
     var h = "";
-    for (var k = 0; k < 18; k += 3) {
+    for (var k = 0; k < 12; k += 3) {
       var j = start + k; if (j >= hr.time.length) break;
       h += "<div class='hour'>" + (k === 0 ? "지금" : hr.time[j].slice(11, 13) + "시") +
            "<span class='ico'>" + wx(hr.weather_code[j])[0] + "</span><b>" + Math.round(hr.temperature_2m[j]) + "°</b>" +
            "<div class='pop'>" + (hr.precipitation_probability[j] || 0) + "%</div></div>";
     }
     $("w-hours").innerHTML = h;
+
+    // 메인: 내일부터 5일
+    var wh = "";
+    for (var q = 1; q < dl.time.length && q <= 5; q++) {
+      var dq = parseLocal(dl.time[q]);
+      wh += "<div class='hour" + (dq.getDay() === 0 ? " sun" : dq.getDay() === 6 ? " sat" : "") + "'><span class='dn'>" + WEEK[dq.getDay()] + "</span>" +
+            "<span class='ico'>" + wx(dl.weather_code[q])[0] + "</span><b>" + Math.round(dl.temperature_2m_max[q]) + "°</b> <span class='lo'>" +
+            Math.round(dl.temperature_2m_min[q]) + "°</span>" +
+            "<div class='pop'>" + (dl.precipitation_probability_max[q] || 0) + "%</div></div>";
+    }
+    $("w-week-home").innerHTML = wh;
 
     var wk = "";
     for (var n = 1; n < dl.time.length; n++) {
@@ -847,7 +867,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206110806";
+var PAGE_VERSION = "20261206111034";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
