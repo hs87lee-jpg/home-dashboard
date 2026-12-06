@@ -48,6 +48,25 @@
   .aw-b button.on { background: var(--foam); color: #fff; }
   .aw-sch { font-size: 13px; color: var(--mist); margin-top: 10px; }
   .setup { text-align: center; color: var(--mist); padding: 40px 10px; }
+  /* 가정통신문 */
+  .shoot { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1C9467; color: #fff; font: 700 17px/1 inherit; }
+  .shoot input { display: none; }
+  .li { background: var(--ink); border-radius: 14px; padding: 12px; margin-top: 10px; }
+  .li .r { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .li .r:first-child { margin-top: 0; }
+  .li input[type=text], .li input[type=date], .li input[type=time] { background: var(--tide); padding: 10px; border-radius: 10px; font-size: 16px; min-width: 0; }
+  .li input[type=date] { flex: 1.3; } .li input[type=time] { flex: 1; }
+  .li .k { display: flex; background: var(--tide); border-radius: 10px; padding: 3px; flex: 0 0 auto; }
+  .li .k button { border: 0; background: none; border-radius: 8px; padding: 8px 10px; font: 600 14px/1 inherit; color: var(--mist); }
+  .li .k button.on { background: var(--foam); color: #fff; }
+  .li .x { flex: 0 0 auto; border: 0; background: none; color: var(--red); font: 600 15px/1 inherit; min-height: 40px; padding: 0 6px; }
+  .li label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mist); }
+  .li label input { -webkit-appearance: checkbox; appearance: auto; flex: 0 0 22px; width: 22px; height: 22px; padding: 0; margin: 0; }
+  .pv { display: flex; gap: 10px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--ink); }
+  .pv:first-child { border-top: 0; }
+  .pv .d { flex: 0 0 auto; font-weight: 700; font-size: 15px; min-width: 64px; }
+  .pv .tx { flex: 1; font-size: 15px; } .pv .tx small { display: block; color: var(--mist); font-size: 13px; }
+  .pv button { border: 0; background: var(--ink); color: var(--mist); border-radius: 10px; min-height: 40px; padding: 0 12px; font: 600 14px/1 inherit; }
 </style>
 </head>
 <body>
@@ -72,6 +91,14 @@
   <div class="card">
     <div class="now-h">지금 떠 있는 공지</div>
     <div id="l"><div class="none">불러오는 중…</div></div>
+  </div>
+  <div class="card">
+    <div class="now-h">지안이 가정통신문 · 유치원 일정 <span style="font-size:12px">(사진을 찍으면 날짜·준비물을 읽어 와요)</span></div>
+    <label class="shoot"><input type="file" id="ph" accept="image/*">📷 사진 찍기 / 고르기</label>
+    <div class="msg" id="pm"></div>
+    <div id="rv"></div>
+    <div class="now-h" style="margin-top:14px">아이패드에 보이는 준비물</div>
+    <div id="pl"><div class="none">불러오는 중…</div></div>
   </div>
   <div class="card">
     <div class="now-h">아이패드 절전모드 <span style="font-size:12px">(어두운 큰 시계 화면으로 바꾸고 불러오기를 멈춰 배터리·발열을 줄여요)</span></div>
@@ -182,7 +209,91 @@ if (!API || !TOKEN) {
       else $("aw").innerHTML = "<span class='none'>바꾸지 못했어요. 다시 눌러 주세요.</span>";
     });
   };
-  function refresh() { call("type=notice", function (d) { if (d && !d.error) { show(d.notices); showAway(d.away); } }); }
+  /* ---------- 가정통신문: 사진 → 읽기 → 확인·고치기 → 저장 ---------- */
+  var RV = [];
+  function md(dt) { var p = dt.split("-"); var d = new Date(+p[0], +p[1] - 1, +p[2]); return (+p[1]) + "/" + (+p[2]) + " " + WK[d.getDay()]; }
+  function showPrep(list) {
+    if (!list || !list.length) { $("pl").innerHTML = "<div class='none'>없어요</div>"; return; }
+    var h = "";
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i];
+      h += "<div class='pv'><span class='d'>" + md(x.date) + "</span><span class='tx'>" + (x.kind === "due" ? "📄 " : "🎒 ") + esc(x.title) + (x.kind === "due" ? " (까지)" : "") +
+           "<small>" + esc((x.prep.length ? x.prep.join(", ") : "") + (x.note ? (x.prep.length ? " · " : "") + x.note : "")) + "</small></span>" +
+           "<button data-id='" + esc(x.id) + "'>지우기</button></div>";
+    }
+    $("pl").innerHTML = h;
+    var b = $("pl").getElementsByTagName("button");
+    for (var j = 0; j < b.length; j++) b[j].onclick = function () { this.disabled = true; call("type=delprep&id=" + encodeURIComponent(this.getAttribute("data-id")), function (d) { if (d && d.prep) showPrep(d.prep); }); };
+  }
+  function post(body, done) {
+    body.token = TOKEN;
+    fetch(API, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain;charset=utf-8" } })
+      .then(function (r) { return r.json(); }).then(done).catch(function (e) { done({ error: "연결 실패: " + e.message }); });
+  }
+  function shrink(file, done) {   // 긴 변 1600px JPEG로 줄여 보냄 (글자는 충분히 읽힘)
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      done(c.toDataURL("image/jpeg", 0.82).split(",")[1]);
+    };
+    img.onerror = function () { done(null); };
+    img.src = url;
+  }
+  function drawRV() {
+    if (!RV.length) { $("rv").innerHTML = ""; return; }
+    var h = "";
+    for (var i = 0; i < RV.length; i++) {
+      var x = RV[i];
+      h += "<div class='li' data-i='" + i + "'>" +
+        "<div class='r'><span class='k'><button data-k='event' class='" + (x.kind === "event" ? "on" : "") + "'>일정</button><button data-k='due' class='" + (x.kind === "due" ? "on" : "") + "'>제출</button></span>" +
+        "<input type='text' data-f='title' value='" + esc(x.title) + "' placeholder='무엇' style='flex:1'><button class='x'>빼기</button></div>" +
+        "<div class='r'><input type='date' data-f='date' value='" + esc(x.date) + "'><input type='time' data-f='time' value='" + esc(x.time) + "'></div>" +
+        "<div class='r'><input type='text' data-f='prep' value='" + esc(x.prep.join(", ")) + "' placeholder='준비물 (쉼표로 나눠요)' style='flex:1'></div>" +
+        (x.note ? "<div class='r'><input type='text' data-f='note' value='" + esc(x.note) + "' style='flex:1'></div>" : "") +
+        (x.kind === "event" ? "<div class='r'><label><input type='checkbox' data-f='cal'" + (x.cal ? " checked" : "") + ">가족 캘린더에 '지안 " + esc(x.title) + "' 일정으로 넣기</label></div>" : "") +
+        (x.date ? "" : "<div class='r' style='color:var(--red);font-size:14px'>날짜를 넣어 주세요</div>") + "</div>";
+    }
+    $("rv").innerHTML = h + "<button class='send' id='sv'>확인했어요, 저장하기</button>";
+    var rows = $("rv").getElementsByClassName("li");
+    for (var r = 0; r < rows.length; r++) (function (el, it) {
+      var ins = el.getElementsByTagName("input");
+      for (var q = 0; q < ins.length; q++) ins[q].onchange = function () {
+        var f = this.getAttribute("data-f");
+        if (f === "cal") it.cal = this.checked; else if (f === "prep") it.prep = this.value.split(/[,，、]/).map(function (s) { return s.trim(); }).filter(String); else it[f] = this.value;
+        if (f === "date" || f === "title") drawRV();
+      };
+      var kb = el.querySelectorAll(".k button");
+      for (var z = 0; z < kb.length; z++) kb[z].onclick = function () { it.kind = this.getAttribute("data-k"); drawRV(); };
+      el.querySelector(".x").onclick = function () { RV.splice(RV.indexOf(it), 1); drawRV(); };
+    })(rows[r], RV[r]);
+    $("sv").onclick = function () {
+      for (var i = 0; i < RV.length; i++) if (!RV[i].date || !RV[i].title) { $("pm").className = "msg err"; $("pm").textContent = "날짜와 내용을 모두 넣어 주세요"; return; }
+      this.disabled = true; $("pm").className = "msg"; $("pm").textContent = "저장하는 중…";
+      post({ type: "saveprep", items: RV }, function (d) {
+        if (!d || d.error) { $("sv").disabled = false; $("pm").className = "msg err"; $("pm").textContent = "저장하지 못했어요. " + (d && d.error ? d.error : ""); return; }
+        var nc = RV.filter(function (x) { return x.kind === "event" && x.cal; }).length;
+        RV = []; drawRV(); showPrep(d.prep);
+        $("pm").className = "msg ok"; $("pm").textContent = "저장했어요." + (nc ? " 캘린더에 일정 " + nc + "개를 넣었어요." : "") + " 아이패드에는 3분 안에 떠요.";
+      });
+    };
+  }
+  $("ph").onchange = function () {
+    var f = this.files && this.files[0]; this.value = "";
+    if (!f) return;
+    $("pm").className = "msg"; $("pm").textContent = "사진을 읽는 중… (10~20초)"; RV = []; drawRV();
+    shrink(f, function (b64) {
+      if (!b64) { $("pm").className = "msg err"; $("pm").textContent = "사진을 열지 못했어요"; return; }
+      post({ type: "readletter", image: b64, mime: "image/jpeg" }, function (d) {
+        if (!d || d.error) { $("pm").className = "msg err"; $("pm").textContent = "읽지 못했어요. " + (d && d.error ? d.error : ""); return; }
+        RV = (d.items || []).map(function (x) { x.cal = x.kind === "event"; return x; });
+        $("pm").className = "msg"; $("pm").textContent = RV.length ? "읽은 내용을 확인하고 고쳐 주세요" : "날짜가 있는 일정이나 준비물을 찾지 못했어요";
+        drawRV();
+      });
+    });
+  };
+  function refresh() { call("type=notice", function (d) { if (d && !d.error) { show(d.notices); showAway(d.away); if (d.prep) showPrep(d.prep); } }); }
   refresh();
   setInterval(refresh, 30000);   // 아이패드에서 '확인'을 누르면 여기서도 보이게
 }

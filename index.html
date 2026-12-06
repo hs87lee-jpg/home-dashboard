@@ -133,6 +133,16 @@
   .h-up { -webkit-flex: 1 1 auto; flex: 1 1 auto; overflow: hidden; background: var(--tide); border-radius: 1.2vw; padding: 1.6vw 2vw; }
   .sec-h { font-size: 2.05vw; font-weight: 700; color: var(--foam); margin-bottom: 0.4vw; }
   .sec-h.sub { font-size: 1.56vw; color: var(--mist); font-weight: 500; margin-top: 1.4vw; }
+  /* 지안이 준비물 (가정통신문에서): 일정 위에, 있을 때만 */
+  #h-prep { background: rgba(28,148,103,0.10); border-radius: 0.9vw; padding: 0.6vw 1vw; margin-bottom: 1.2vw; }
+  #h-prep .pp { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; font-size: 1.56vw; line-height: 1.45; color: var(--foam); }
+  #h-prep .pp + .pp { margin-top: 0.3vw; }
+  #h-prep .pp .w { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-weight: 700; color: #1C9467; margin-right: 0.7vw; }
+  #h-prep .pp .t { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #h-prep .pp .t b { font-weight: 700; }
+  #h-prep .pp .t span { color: var(--mist); }
+  #awayview .np { text-align: center; max-width: 80vw; margin: 1.8vw auto 0; font-size: 1.95vw; color: #4FB58C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #awayview .np + .np { margin-top: 0.4vw; }
   .h-sched .ev, .h-up .ev { font-size: 1.76vw; border-bottom: 0; }
   .h-sched .ev .bar { border-radius: 0.3vw; }
   .h-sched .ev .t { width: 6.2vw; color: var(--mist); opacity: 1; }
@@ -673,6 +683,7 @@
   </div>
   <div class="h-mid">
     <div class="h-sched">
+      <div id="h-prep" style="display:none"></div>
       <div class="sec-h"><span class="go hit no-nav" data-act="cal">달력 ›</span><span id="h-a-h">오늘</span></div>
       <div id="h-today"><div class="empty">불러오는 중…</div></div>
       <div class="sec-h sub" id="h-mid-h" style="display:none">오늘 남은 일정</div>
@@ -924,6 +935,8 @@ function renderAway(force) {
     cols.push("<div class='nl'>" + (late ? "내일 " : "오늘 ") + (t.getMonth() + 1) + "월 " + t.getDate() + "일 " + WEEK[t.getDay()] + "요일</div>" + wline(late ? 1 : 0) + dayList(t, 3));
   }
   h = "<div class='nxs" + (cols.length < 2 ? " one" : "") + "'><div class='nx'>" + cols.join("</div><div class='nx'>") + "</div></div>";
+  var PL = prepLines(2);
+  for (var pi = 0; pi < PL.length; pi++) h += "<div class='np'>" + PL[pi].icon + " " + PL[pi].when + " " + esc(PL[pi].title) + (PL[pi].stuff ? " · " + esc(PL[pi].stuff) : "") + "</div>";
   if (NOTICES.length && !NOTICES[0].ack) h += "<div class='nn'>공지 · " + esc(NOTICES[0].text) + "</div>";
   $("aw-info").innerHTML = "<div class='ac'><div class='nt'>" + pad(d.getHours()) + ":" + pad(d.getMinutes()) + "</div>" +
     "<div class='nd'>" + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WEEK[d.getDay()] + "요일</div></div>" + h;
@@ -1773,6 +1786,29 @@ document.addEventListener("click", function (e) {
 
 /* ---------------- 가족 공지 ---------------- */
 var NOTICES = [], noticeIdx = 0;
+/* 지안이 준비물: 오늘(저녁 전까지)·내일 일정과 3일 안에 낼 것. 공지와 함께 3분마다 받음 */
+var PREP = [], PREP_KEY = "";
+function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function prepLines(max) {
+  var now = new Date(), t0 = ymd(now), t1 = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)),
+      t3 = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3)), eve = now.getHours() >= CONFIG.eveningFrom, out = [];
+  for (var i = 0; i < PREP.length && out.length < max; i++) {
+    var x = PREP[i], when, p = x.date.split("-"), dd = new Date(+p[0], +p[1] - 1, +p[2]);
+    if (x.kind === "due") { if (x.date > t3) continue; when = x.date === t0 ? "오늘까지" : x.date === t1 ? "내일까지" : (+p[1]) + "/" + (+p[2]) + " " + WEEK[dd.getDay()] + "까지"; }
+    else if (x.date === t0 && !eve) when = "오늘";
+    else if (x.date === t1) when = "내일";
+    else continue;
+    var stuff = x.prep.join(", ") + (x.note ? (x.prep.length ? " · " : "") + x.note : "");
+    out.push({ icon: x.kind === "due" ? "📄" : "🎒", when: when, title: x.title, stuff: stuff });
+  }
+  return out;
+}
+function renderPrep() {
+  var L = prepLines(2), box = $("h-prep"), h = "";
+  for (var i = 0; i < L.length; i++)
+    h += "<div class='pp'><span class='w'>" + L[i].icon + " " + L[i].when + "</span><span class='t'><b>" + esc(L[i].title) + "</b>" + (L[i].stuff ? "<span> · " + esc(L[i].stuff) + "</span>" : "") + "</span></div>";
+  setHtml(box, h); box.style.display = h ? "" : "none";
+}
 /* ---------------- 절전모드: 정한 시간에는 어두운 큰 시계 화면 + 모든 불러오기·그리기 멈춤 (배터리·발열 줄이기) ---------------- */
 var AWAYCFG = { wk: [[10, 16], [23, 6]], we: [[23, 8]], ov: null }, AWAY = false, AWAY_PEEK = 0, AWAY_TICK = 0;
 try { var awc = JSON.parse(localStorage.getItem("awaycfg") || "null"); if (awc && awc.wk) AWAYCFG = awc; } catch (e) {}
@@ -1841,7 +1877,10 @@ function setAwayMode(md) {
   sendAway("mode=" + md + "&who=" + encodeURIComponent("아이패드") + (AWAYCFG.ov ? "&until=" + AWAYCFG.ov.until : ""));
 }
 function setAwayCfg(a) { if (!a || !a.wk) return; AWAYCFG = a; try { localStorage.setItem("awaycfg", JSON.stringify(a)); } catch (e) {} applyAway(); if ($("setm").style.display !== "none") renderSettings(); }
-window.onAway = function (d) { if (d && d.away) setAwayCfg(d.away); if (d && d.notices) window.onNotice(d); };
+window.onAway = function (d) {
+  if (d && d.prep) { var k = JSON.stringify(d.prep); if (k !== PREP_KEY) { PREP_KEY = k; PREP = d.prep; if (AWAY) renderAway(true); else renderEvents(); } }
+  if (d && d.away) setAwayCfg(d.away); if (d && d.notices) window.onNotice(d);
+};
 function sendAway(q) { if (CONFIG.calUrl) jsonp("setaway&" + q, "onAway"); }
 // 화면을 누르면 10분 동안 켬
 (function () {
@@ -1992,6 +2031,7 @@ function renderEvents() {
   EV_AT = Date.now();
   var msg = CAL_MSG;
   if (msg) { $("h-today").innerHTML = "<div class='empty'>" + msg + "</div>"; $("h-tmr").innerHTML = ""; $("upcoming").innerHTML = $("upcoming-home").innerHTML = "<div class='empty'>" + msg + "</div>"; return; }
+  renderPrep();
   if (!EVENTS) return;
   var now = new Date(), tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   var eve = now.getHours() >= CONFIG.eveningFrom;   // 저녁: 맨 위에 내일 (날씨와 일정), 그 아래 오늘 남은 일정
@@ -2245,7 +2285,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261207003447";
+var PAGE_VERSION = "20261207005403";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

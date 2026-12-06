@@ -41,7 +41,8 @@ function doGet(e) {
     if (p.type === 'brief') return out(cb, getBrief());
     if (p.type === 'briefaudio') return out(cb, getBriefAudio(p.kind));
     if (p.type === 'learned') return out(cb, getLearned());
-    if (p.type === 'notice') return out(cb, { notices: noticeList(), away: getAway() });
+    if (p.type === 'notice') return out(cb, { notices: noticeList(), away: getAway(), prep: prepList() });
+    if (p.type === 'delprep') return out(cb, { prep: delPrep(p.id) });
     if (p.type === 'setaway') return out(cb, { notices: noticeList(), away: setAway(p) });
     if (p.type === 'addnotice') return out(cb, { notices: addNotice(p.token, p.text, p.who, +p.days || 0) });
     if (p.type === 'delnotice') return out(cb, { notices: removeNotice(p.token, p.id) });
@@ -736,4 +737,93 @@ function setupBriefings() {
 function testAll() {
   Logger.log(JSON.stringify(getYearStats()).slice(0, 600));
   Logger.log(JSON.stringify(getBus()).slice(0, 1500));
+}
+
+/* ---------------- 가정통신문 → 아이 준비물 (공지 보내기 화면에서 사진 올림) ----------------
+ * 사진은 읽기만 하고 저장하지 않음. 정리된 항목만 'kidprep'에 남김.
+ * 일정(행사)이 있는 항목만 가족 캘린더에 '지안 ...' 일정으로 넣음. */
+var KID_NAME = '지안';
+var LETTER_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+function doPost(e) {
+  var p = {};
+  try { p = JSON.parse(e.postData.contents); } catch (err) { return jsonOut({ error: '요청을 읽지 못했어요' }); }
+  if (p.token !== TOKEN) return jsonOut({ error: 'unauthorized' });
+  try {
+    if (p.type === 'readletter') return jsonOut(readLetter(p.image, p.mime));
+    if (p.type === 'saveprep') return jsonOut({ prep: savePrep(p.items || []) });
+    return jsonOut({ error: '알 수 없는 요청' });
+  } catch (err) { return jsonOut({ error: String(err) }); }
+}
+function jsonOut(d) { return ContentService.createTextOutput(JSON.stringify(d)).setMimeType(ContentService.MimeType.JSON); }
+
+function readLetter(b64, mime) {
+  if (!b64) throw new Error('사진이 없어요');
+  var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd (E)');
+  var prompt = '유치원 가정통신문/일정표 사진이에요. 오늘은 ' + today + '. 아이가 챙기거나 부모가 해야 할 것을 날짜별로 뽑아 주세요.\n' +
+    '- kind: 행사·수업·견학처럼 그날 일정이면 "event", 동의서·회비·신청처럼 기한까지 낼 것이면 "due"\n' +
+    '- date: YYYY-MM-DD (연도가 없으면 오늘 이후 가장 가까운 날). 모르면 ""\n' +
+    '- time: 시작 시각 HH:MM, 없으면 ""\n' +
+    '- title: 짧게 (예: "가을 소풍", "참여수업 동의서 제출")\n' +
+    '- prep: 챙길 준비물을 짧은 낱말로 (예: ["도시락","물통","돗자리"]). 없으면 []\n' +
+    '- note: 꼭 알아야 할 한 줄(복장, 등원 시간 변경 등), 없으면 ""\n' +
+    '사진에 없는 내용은 지어내지 마세요. 매일 하는 일반 안내는 빼 주세요.';
+  var schema = { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+    kind: { type: 'STRING', enum: ['event', 'due'] }, date: { type: 'STRING' }, time: { type: 'STRING' }, title: { type: 'STRING' },
+    prep: { type: 'ARRAY', items: { type: 'STRING' } }, note: { type: 'STRING' } }, required: ['kind', 'date', 'title', 'prep'] } } }, required: ['items'] };
+  var lastErr = '';
+  for (var m = 0; m < LETTER_MODELS.length; m++) {
+    var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + LETTER_MODELS[m] + ':generateContent', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': GEMINI_KEY },
+      payload: JSON.stringify({ contents: [{ parts: [{ inlineData: { mimeType: mime || 'image/jpeg', data: b64 } }, { text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.1, thinkingConfig: { thinkingLevel: 'minimal' } } })
+    });
+    var code = res.getResponseCode(), body = res.getContentText();
+    if (code !== 200) { lastErr += LETTER_MODELS[m] + ' ' + code + ' ' + body.slice(0, 160) + ' | '; continue; }
+    var txt = JSON.parse(body).candidates[0].content.parts[0].text;
+    var items = (JSON.parse(txt).items || []).map(function (it) {
+      return { kind: it.kind === 'due' ? 'due' : 'event', date: /^\d{4}-\d\d-\d\d$/.test(it.date || '') ? it.date : '',
+               time: /^\d\d?:\d\d$/.test(it.time || '') ? it.time : '', title: String(it.title || '').slice(0, 40),
+               prep: (it.prep || []).map(String).slice(0, 12), note: String(it.note || '').slice(0, 60) };
+    });
+    return { items: items, model: LETTER_MODELS[m] };
+  }
+  throw new Error('사진 읽기 실패: ' + lastErr);
+}
+
+function prepList() {
+  var raw = PropertiesService.getScriptProperties().getProperty('kidprep'), list = raw ? JSON.parse(raw) : [];
+  var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  return list.filter(function (x) { return !x.done && x.date >= today; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+}
+function famCal() {
+  for (var i = 0; i < INCLUDE_CALENDARS.length; i++) { var c = CalendarApp.getCalendarsByName(INCLUDE_CALENDARS[i]); if (c.length) return c[0]; }
+  return CalendarApp.getDefaultCalendar();
+}
+// 확인한 항목 저장: 일정(event)이고 '캘린더에 넣기'면 가족 캘린더에도 '지안 제목'으로 추가
+function savePrep(items) {
+  var list = prepList(), cal = null, now = Date.now();
+  for (var i = 0; i < items.length && i < 20; i++) {
+    var it = items[i];
+    if (!/^\d{4}-\d\d-\d\d$/.test(it.date || '') || !String(it.title || '').trim()) continue;
+    var x = { id: String(now + i), kind: it.kind === 'due' ? 'due' : 'event', date: it.date, time: /^\d\d?:\d\d$/.test(it.time || '') ? it.time : '',
+              title: String(it.title).trim().slice(0, 40), prep: (it.prep || []).map(function (s) { return String(s).trim(); }).filter(String).slice(0, 12),
+              note: String(it.note || '').slice(0, 60) };
+    if (x.kind === 'event' && it.cal) {
+      cal = cal || famCal();
+      var desc = (x.prep.length ? '준비물: ' + x.prep.join(', ') + '\n' : '') + (x.note ? x.note + '\n' : '') + '(가정통신문에서 추가)';
+      var ev;
+      if (x.time) { var st = new Date(x.date + 'T' + ('0' + x.time).slice(-5) + ':00+09:00'); ev = cal.createEvent(KID_NAME + ' ' + x.title, st, new Date(st.getTime() + 3600000), { description: desc }); }
+      else ev = cal.createAllDayEvent(KID_NAME + ' ' + x.title, new Date(x.date + 'T00:00:00+09:00'), { description: desc });
+      x.ev = ev.getId();
+    }
+    list.push(x);   // 일정·준비물·제출할 것 모두 준비물 칸에
+  }
+  PropertiesService.getScriptProperties().setProperty('kidprep', JSON.stringify(list.slice(-40)));
+  return prepList();
+}
+function delPrep(id) {
+  var raw = PropertiesService.getScriptProperties().getProperty('kidprep'), list = raw ? JSON.parse(raw) : [];
+  list = list.filter(function (x) { return x.id !== id; });
+  PropertiesService.getScriptProperties().setProperty('kidprep', JSON.stringify(list));
+  return prepList();
 }
