@@ -1681,31 +1681,42 @@ window.onBrief = function (d) {
 };
 window.onBriefAudio_day = function (d) { if (d && d.data) { BR.day.id = d.id; BR.day.src = "data:audio/wav;base64," + d.data; } };
 window.onBriefAudio_week = function (d) { if (d && d.data) { BR.week.id = d.id; BR.week.src = "data:audio/wav;base64," + d.data; } };
+// 소리는 늘 하나만: 시작할 때마다 번호를 올리고, 늦게 오는 콜백(재생 실패·끝남)은 자기 번호가 아니면 무시
+var PLAY_N = 0, LAST_TAP = 0;
 function stopBrief() {
-  if (briefAudio) { try { briefAudio.pause(); } catch (e) {} briefAudio = null; }
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  PLAY_N++;
+  if (briefAudio) { var a = briefAudio; briefAudio = null; try { a.onended = a.onerror = null; a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {} }
+  if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
   if (briefOn) $("brief-btn-" + briefOn).innerHTML = BR[briefOn].label;
   briefOn = "";
 }
-function speakBrief(text) {   // 음성 파일이 없을 때 아이패드 기본 음성으로 읽기
+function speakBrief(text, n) {   // 음성 파일이 없을 때 아이패드 기본 음성으로 읽기
+  if (n !== PLAY_N) return;
   if (!window.speechSynthesis) { stopBrief(); return; }
+  try { speechSynthesis.cancel(); } catch (e) {}
   var u = new SpeechSynthesisUtterance(text.replace(/\n/g, " "));
   u.lang = "ko-KR"; u.rate = 1;
-  u.onend = stopBrief;
+  u.onend = function () { if (n === PLAY_N) stopBrief(); };
   speechSynthesis.speak(u);
 }
 function playBrief(k) {
+  var now = Date.now();
+  if (now - LAST_TAP < 600) return;   // 한 번 누름에 터치·클릭이 둘 다 와도 한 번만
+  LAST_TAP = now;
   var was = briefOn;
   stopBrief();
   if (was === k || !BR[k].info) return;   // 같은 버튼을 다시 누르면 멈춤
+  var n = PLAY_N;
   briefOn = k;
   $("brief-btn-" + k).innerHTML = "■ 멈추기";
-  if (!BR[k].src) { speakBrief(BR[k].info.text); return; }
-  briefAudio = new Audio(BR[k].src);
-  briefAudio.onended = stopBrief;
-  briefAudio.onerror = function () { briefAudio = null; speakBrief(BR[k].info.text); };
-  var pr = briefAudio.play();
-  if (pr && pr.catch) pr.catch(function () { if (briefAudio) { briefAudio = null; speakBrief(BR[k].info.text); } });
+  if (!BR[k].src) { speakBrief(BR[k].info.text, n); return; }
+  var au = new Audio(BR[k].src);
+  briefAudio = au;
+  var fail = function () { if (n !== PLAY_N || briefAudio !== au) return; briefAudio = null; try { au.pause(); } catch (e) {} speakBrief(BR[k].info.text, n); };
+  au.onended = function () { if (n === PLAY_N) stopBrief(); };
+  au.onerror = fail;
+  var pr = au.play();
+  if (pr && pr.catch) pr.catch(fail);
 }
 (function () {   // 버튼을 눌러도 화면이 넘어가지 않게
   function bind(k) {
@@ -2371,7 +2382,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261207080736";
+var PAGE_VERSION = "20261207085502";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
