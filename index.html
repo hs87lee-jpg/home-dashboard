@@ -702,6 +702,13 @@ window.onBrief = function (d) {
   if (!d || d.error === "unauthorized" || !d.text) return;
   BRIEF = d;
   $("brief-btn").style.display = "";
+  // 음성 파일은 새로 만들어졌을 때만 미리 받아 둠 (누르는 순간 바로 재생되도록)
+  if (d.id && d.id !== BRIEF_AUDIO_ID) jsonp("briefaudio", "onBriefAudio");
+};
+var BRIEF_AUDIO_ID = "", BRIEF_SRC = "";
+window.onBriefAudio = function (d) {
+  if (!d || !d.data) return;
+  BRIEF_AUDIO_ID = d.id; BRIEF_SRC = "data:audio/wav;base64," + d.data;
 };
 function stopBrief() {
   if (briefAudio) { try { briefAudio.pause(); } catch (e) {} briefAudio = null; }
@@ -721,8 +728,8 @@ function playBrief() {
   if (!BRIEF) return;
   briefOn = true;
   $("brief-btn").innerHTML = "■ 멈추기";
-  if (!BRIEF.id) { speakBrief(BRIEF.text); return; }
-  briefAudio = new Audio("https://drive.google.com/uc?export=download&id=" + BRIEF.id);
+  if (!BRIEF_SRC) { speakBrief(BRIEF.text); return; }
+  briefAudio = new Audio(BRIEF_SRC);
   briefAudio.onended = stopBrief;
   briefAudio.onerror = function () { briefAudio = null; speakBrief(BRIEF.text); };
   var pr = briefAudio.play();
@@ -1016,7 +1023,7 @@ setTimeout(function () { location.reload(); }, CONFIG.reloadHours * 3600 * 1000)
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261206115620";
+var PAGE_VERSION = "20261206115902";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

@@ -45,6 +45,7 @@ function doGet(e) {
     if (p.type === 'news') return out(cb, getNews());
     if (p.type === 'year') return out(cb, getYearStats());
     if (p.type === 'brief') return out(cb, getBrief());
+    if (p.type === 'briefaudio') return out(cb, getBriefAudio());
     return out(cb, getCalendar());
   } catch (err) {
     return out(cb, { error: String(err) });
@@ -402,6 +403,13 @@ function makeBriefing() {
   props.setProperty('brief_info', JSON.stringify(info));
   Logger.log(JSON.stringify(info));
   return info;
+}
+
+// 음성 파일을 base64로 (드라이브 링크는 브라우저에서 바로 재생되지 않아서)
+function getBriefAudio() {
+  var id = PropertiesService.getScriptProperties().getProperty('brief_id');
+  if (!id) return { error: 'no audio' };
+  return { id: id, data: Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes()) };
 }
 
 function getBrief() {
