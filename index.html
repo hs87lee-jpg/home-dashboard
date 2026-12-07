@@ -141,7 +141,10 @@
   #h-prep .pp .t { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   #h-prep .pp .t b { font-weight: 700; }
   #h-prep .pp .t span { color: var(--mist); }
-  #h-prep .ph { font-size: 1.37vw; font-weight: 700; color: #1C9467; margin-bottom: 0.2vw; }
+  #h-prep .ph { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center;
+                font-size: 1.37vw; font-weight: 700; color: #1C9467; margin-bottom: 0.2vw; }
+  #h-prep .kidb { font-size: 1.37vw; font-weight: 700; color: #fff; background: #1C9467; border-radius: 2vw; padding: 0.35vw 1vw; cursor: pointer; white-space: nowrap; }
+  #h-prep .kidb.cool, .brief-btn.cool { opacity: 0.55; }
   #h-prep .pp.none { color: var(--mist); }
   #h-prep .pp.hit { cursor: pointer; }
   #h-prep .pp .go { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-style: normal; font-weight: 700; color: #1C9467; margin-left: 0.6vw; }
@@ -911,6 +914,7 @@ function tick() {
   if (AWAY) { renderAway(); return; }   // 절전 중에는 절전 화면(시계·다음 날)만, 1분에 한 번
   var d = new Date();
   var hm = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  refreshBriefLabels();
   // 아이패드 미니3 배려: 분이 바뀌거나 화면 상태가 바뀔 때만 다시 그림 (5초마다 같은 내용을 다시 쓰지 않음)
   var key = hm + "|" + (isNight() && Date.now() > PEEK_UNTIL) + "|" + idx + "|" + BUS_AT;
   if (key === TICK_KEY) return;
@@ -1663,7 +1667,40 @@ function moreHint(l) {
 function showId(id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) { show(i); return; } }
 
 /* ---------------- 날씨 음성 브리핑 (오늘 / 이번 주) ---------------- */
-var BR = { day: { info: null, src: "", id: "", label: "▶ 오늘 브리핑" }, week: { info: null, src: "", id: "", label: "▶ 주간 브리핑" } };
+var BR = { day: { info: null, src: "", id: "", label: "▶ 오늘 브리핑" }, week: { info: null, src: "", id: "", label: "▶ 주간 브리핑" },
+           kid: { info: null, src: "", id: "", label: "🐻 날씨 듣기" } };
+/* 한 번 들으면 10분 동안은 다시 재생하지 않음 (아이가 계속 누를 때). 버튼마다 따로, 아이패드에 기억 */
+var BRIEF_COOL = 10;
+function coolLeft(k) { var u = 0; try { u = +(localStorage.getItem("briefcool_" + k) || 0); } catch (e) {} return Math.max(0, Math.ceil((u - Date.now()) / 60000)); }
+function briefLabel(k) { var m = coolLeft(k); return m ? "⏳ " + m + "분 뒤" + (k === "kid" ? "" : "에 다시") : BR[k].label; }
+function refreshBriefLabels() {
+  for (var k in BR) { var b = $("brief-btn-" + k); if (b && briefOn !== k) { setHtml(b, briefLabel(k)); setClass(b, "cool", coolLeft(k) > 0); } }
+}
+/* 지안이용 짧은 날씨 (아이패드 기본 음성): 저녁 6시부터는 내일 이야기 */
+function kidText() {
+  if (!WX) return "지안아, 날씨를 아직 못 받았어. 조금 있다가 다시 눌러 줘!";
+  var now = new Date(), eve = now.getHours() >= CONFIG.eveningFrom, i = eve ? 1 : 0, day = eve ? "내일" : "오늘";
+  var code = WX.weather_code[i], hi = Math.round(WX.temperature_2m_max[i]), lo = Math.round(WX.temperature_2m_min[i]), rain = WX.precipitation_probability_max[i] || 0, L = [];
+  L.push("지안아, 안녕! " + day + " 날씨를 알려 줄게.");
+  var sky = code === 0 ? "해님이 반짝반짝 나와요." : code <= 2 ? "구름이 조금 있어요." : code === 3 ? "구름이 많아서 하늘이 흐려요." :
+            (code === 45 || code === 48) ? "뿌옇게 안개가 껴요." : (code >= 71 && code <= 77) || code === 85 || code === 86 ? "하얀 눈이 와요!" :
+            code >= 95 ? "천둥 번개가 쳐요." : code >= 51 ? "비가 와요." : "";
+  if (sky) L.push(day + "은 " + sky);
+  if (code < 51 && rain >= 50) L.push("비가 올 수도 있어요.");
+  L.push("제일 따뜻할 때는 " + hi + "도, 제일 추울 때는 " + lo + "도예요.");
+  if (rain >= 50 || (code >= 51 && code < 71) || code >= 80) L.push("우산이랑 장화 챙기자!");
+  if (lo <= 5) L.push("많이 추우니까 두꺼운 외투랑 장갑 꼭 챙기자!");
+  else if (lo <= 12) L.push("쌀쌀하니까 겉옷 입고 가자!");
+  else if (hi >= 28) L.push("더우니까 물 많이 마시자!");
+  if (!eve && OUT.dust) L.push("미세먼지가 많으니까 마스크 쓰자!");
+  var fd = ymd(eve ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : now);
+  for (var j = 0; j < PREP.length; j++) if (PREP[j].date === fd) {
+    var x = PREP[j];
+    L.push(day + "은 " + x.title + (x.kind === "due" ? " 내는 날이야." : " 하는 날이야!") + (x.prep.length ? " " + x.prep.join(", ") + " 챙기자." : ""));
+  }
+  L.push(now.getHours() >= 20 ? "잘 자, 지안아!" : eve ? "내일도 신나게 놀자!" : "오늘도 신나게 놀자!");
+  return L.join(" ");
+}
 var briefAudio = null, briefOn = "";
 function loadBrief() { if (CONFIG.calUrl) jsonp("brief", "onBrief"); }
 window.onBrief = function (d) {
@@ -1687,15 +1724,15 @@ function stopBrief() {
   PLAY_N++;
   if (briefAudio) { var a = briefAudio; briefAudio = null; try { a.onended = a.onerror = null; a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {} }
   if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
-  if (briefOn) $("brief-btn-" + briefOn).innerHTML = BR[briefOn].label;
-  briefOn = "";
+  var was = briefOn; briefOn = "";
+  if (was && $("brief-btn-" + was)) { setHtml($("brief-btn-" + was), briefLabel(was)); setClass($("brief-btn-" + was), "cool", coolLeft(was) > 0); }
 }
 function speakBrief(text, n) {   // 음성 파일이 없을 때 아이패드 기본 음성으로 읽기
   if (n !== PLAY_N) return;
   if (!window.speechSynthesis) { stopBrief(); return; }
   try { speechSynthesis.cancel(); } catch (e) {}
   var u = new SpeechSynthesisUtterance(text.replace(/\n/g, " "));
-  u.lang = "ko-KR"; u.rate = 1;
+  u.lang = "ko-KR"; u.rate = briefOn === "kid" ? 0.92 : 1;
   u.onend = function () { if (n === PLAY_N) stopBrief(); };
   speechSynthesis.speak(u);
 }
@@ -1705,10 +1742,18 @@ function playBrief(k) {
   LAST_TAP = now;
   var was = briefOn;
   stopBrief();
-  if (was === k || !BR[k].info) return;   // 같은 버튼을 다시 누르면 멈춤
+  if (was === k) return;   // 같은 버튼을 다시 누르면 멈춤
+  if (k === "kid") BR.kid.info = { text: kidText() };
+  if (!BR[k].info) return;
+  var btn = $("brief-btn-" + k);
+  if (coolLeft(k)) {   // 10분 안에 다시 누름: 소리 없이 잠깐 안내만
+    if (btn) { setHtml(btn, k === "kid" ? "🙂 " + coolLeft(k) + "분 뒤에" : "🙂 방금 들었어요 · " + coolLeft(k) + "분 뒤에"); setTimeout(refreshBriefLabels, 2500); }
+    return;
+  }
+  try { localStorage.setItem("briefcool_" + k, String(now + BRIEF_COOL * 60000)); } catch (e) {}
   var n = PLAY_N;
   briefOn = k;
-  $("brief-btn-" + k).innerHTML = "■ 멈추기";
+  if (btn) { setHtml(btn, "■ 멈추기"); setClass(btn, "cool", false); }
   if (!BR[k].src) { speakBrief(BR[k].info.text, n); return; }
   var au = new Audio(BR[k].src);
   briefAudio = au;
@@ -1776,6 +1821,7 @@ document.addEventListener("click", function (e) {
   else if (act === "clear") { PINS = {}; pickMsg(""); savePins(); renderPick(); }
   else if (act === "cal") showId("calendar");
   else if (act === "busboard") showId("bus");
+  else if (act === "kidbrief") playBrief("kid");
   else if (act === "prepopen") openPrep(el.getAttribute("data-id"));
   else if (act === "prepclose") closePrep();
   else if (act === "prepchk" && PREP_OPEN) {
@@ -1873,7 +1919,8 @@ function prepTab() {
     var p = next.date.split("-"), dd = new Date(+p[0], +p[1] - 1, +p[2]), tm1 = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
     h += line(next, next.date === tm1 ? "내일" : (+p[1]) + "/" + (+p[2]) + " " + WEEK[dd.getDay()]);
   }
-  return "<div class='ph'>" + lab + " 지안이 준비물</div>" + h;
+  return "<div class='ph'><span style='white-space:nowrap'>" + lab + " 지안이 준비물</span><span class='kidb hit no-nav" + (briefOn !== "kid" && coolLeft("kid") ? " cool" : "") + "' id='brief-btn-kid' data-act='kidbrief'>" +
+         (briefOn === "kid" ? "■ 멈추기" : briefLabel("kid")) + "</span></div>" + h;
 }
 function renderPrep() { setHtml($("h-prep"), prepTab()); $("h-prep").style.display = ""; }
 // 준비물 자세히 보기: 날짜·시간, 챙길 것(누르면 ✓, 이 아이패드에만 기억), 알림, 다 챙기면 목록에서 지우기
@@ -2382,7 +2429,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261207085502";
+var PAGE_VERSION = "20261207214928";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
