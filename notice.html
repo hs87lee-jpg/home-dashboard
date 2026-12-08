@@ -231,7 +231,7 @@ if (!API || !TOKEN) {
     for (var i = 0; i < bs2.length; i++) bs2[i].onclick = VC_ACT[bs2[i].getAttribute("data-a")];
   }
   function vcState(msg) {
-    vcShow((VC ? (VC.kind === "my" ? "🎙 내 목소리" : "🤖 AI 목소리") + " · " + esc(VC.at) : "아직 없어요") + "<small>" + esc(msg || "“공지를 확인해 주세요”") + "</small>",
+    vcShow((VC ? (VC.kind === "my" ? "🎙 직접 넣은 목소리" : "🤖 AI 목소리") + " · " + esc(VC.at) : "아직 없어요") + "<small>" + esc(msg || "“공지를 확인해 주세요”") + "</small>",
       "<button data-a='play'>▶ 들어보기</button><button data-a='rec'>🎙 내 목소리로 녹음</button>" + (VC && VC.kind === "my" ? "<button data-a='ai'>🤖 AI로</button>" : ""));
   }
   function vcLoad(after) { call("type=chimeaudio", function (d) { if (d && d.data) { VC = d; } vcState(); if (after) after(); }); }
