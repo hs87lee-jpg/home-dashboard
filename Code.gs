@@ -45,12 +45,15 @@ function doGet(e) {
     if (p.type === 'chimeaudio') return out(cb, getChimeAudio());
     if (p.type === 'chimeai') return out(cb, makeChimeAI());
     if (p.type === 'ring') return out(cb, { notices: ringNotice(p.token, p.id, p.at) });
+    if (p.type === 'pushnotice') return out(cb, pushNotice(p.token, p.id, p.ep));
     if (p.type === 'delprep') return out(cb, { prep: delPrep(p.id) });
     if (p.type === 'vapid') return out(cb, { pub: vapidKeys().pub, n: pushSubs().length });
     if (p.type === 'pushmsg') return out(cb, pushMsg());
     if (p.type === 'pushtest') return out(cb, sendPush(p.ep));
     if (p.type === 'setaway') return out(cb, { notices: noticeList(), away: setAway(p) });
-    if (p.type === 'addnotice') return out(cb, { notices: addNotice(p.token, p.text, p.who, +p.days || 0, +p.ring || 0) });
+    if (p.type === 'addnotice') { var nl = addNotice(p.token, p.text, p.who, +p.days || 0, +p.ring || 0), pr = null;
+      if (p.push === '1') { try { pr = pushNotice(p.token, nl[0].id, p.ep); } catch (e) { pr = { error: String(e) }; } }
+      return out(cb, { notices: nl, push: pr }); }
     if (p.type === 'delnotice') return out(cb, { notices: removeNotice(p.token, p.id) });
     if (p.type === 'acknotice') return out(cb, { notices: ackNotice(p.id) });
     return out(cb, getCalendar());
@@ -949,6 +952,8 @@ function sendPush(only) {
 }
 // 휴대폰이 알림을 받으면 불러가는 내용: 공지 + 오늘 일정 + 지안이 준비물
 function pushMsg() {
+  var pn = PropertiesService.getScriptProperties().getProperty('pushnow');   // 방금 보낸 공지 알림이면 그 내용
+  if (pn) { pn = JSON.parse(pn); if (Date.now() - pn.at < 15 * 60000) return { title: pn.title, body: pn.body }; }
   var tz = 'Asia/Seoul', now = new Date(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), L = [];
   var nt = noticeList();
   L.push(nt.length ? '📢 ' + nt[0].text + (nt[0].who ? ' (' + nt[0].who + ')' : '') : '📢 오늘 공지는 없어요');
@@ -970,6 +975,7 @@ function morningPush() {
   var props = PropertiesService.getScriptProperties(), day = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
   if (props.getProperty('pushday') === day) return;
   props.setProperty('pushday', day);
+  props.deleteProperty('pushnow');   // 아침 알림은 공지 알림 내용이 아니라 아침 요약으로
   if (pushSubs().length) sendPush();
 }
 
@@ -1002,4 +1008,19 @@ function ringNotice(token, id, at) {
   for (var i = 0; i < list.length; i++) if (list[i].id === id) list[i].ring = +at > 0 ? +at : Date.now();
   saveNotices(list);
   return noticeList();
+}
+
+// 공지를 가족 휴대폰(알림 켠 공지 앱)에도 알림으로: 휴대폰은 type=pushmsg로 이 내용을 받아 띄움 (15분 동안 유효)
+function pushNotice(token, id, except) {
+  if (token !== TOKEN) throw new Error('권한이 없어요');
+  var n = noticeList().filter(function (x) { return x.id === id; })[0];
+  if (!n) throw new Error('공지를 찾지 못했어요');
+  PropertiesService.getScriptProperties().setProperty('pushnow', JSON.stringify({ title: '📢 새 공지' + (n.who ? ' · ' + n.who : ''), body: n.text, at: Date.now() }));
+  var l = pushSubs(), sent = 0, fail = 0;
+  for (var i = 0; i < l.length; i++) {
+    if (except && l[i].endpoint === except) continue;
+    var r = sendPush(l[i].endpoint);
+    if (r.sent[0] >= 200 && r.sent[0] < 300) sent++; else fail++;
+  }
+  return { sent: sent, fail: fail, total: l.length };
 }

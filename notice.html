@@ -49,6 +49,9 @@
   .aw-b button.on { background: var(--foam); color: #fff; }
   .aw-sch { font-size: 13px; color: var(--mist); margin-top: 10px; }
   .setup { text-align: center; color: var(--mist); padding: 40px 10px; }
+  .pushchk { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 15px; font-weight: 600; }
+  .pushchk input { -webkit-appearance: checkbox; appearance: auto; flex: 0 0 22px; width: 22px; height: 22px; padding: 0; margin: 0; }
+  .pushchk small { font-weight: 400; color: var(--mist); }
   /* 가정통신문 */
   .shoot { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1C9467; color: #fff; font: 700 17px/1 inherit; }
   .shoot input { display: none; }
@@ -91,6 +94,7 @@
       <button data-r="off" class="on">안 울림</button><button data-r="now">바로</button><button data-r="at">시간 정하기</button>
     </div>
     <input type="time" id="rt" style="display:none;margin-top:8px">
+    <label class="pushchk"><input type="checkbox" id="pn"><span>📱 가족 휴대폰에도 알림 보내기 <small id="pn-n"></small></span></label>
     <button class="send" id="s">보내기</button>
     <div class="msg" id="m"></div>
   </div>
@@ -153,6 +157,12 @@ function ringAt() {   // 보내기 때 고른 울림 시각 (ms), 안 울림이�
   return d.getTime();
 }
 var RING = "off";
+function pushText(r) {   // 휴대폰 알림 결과 한 줄
+  if (!r) return "";
+  if (r.error) return " (휴대폰 알림은 보내지 못했어요)";
+  if (!r.sent && !r.fail) return " (알림을 켠 다른 휴대폰이 없어요)";
+  return " 휴대폰 " + r.sent + "대에 알림을 보냈어요." + (r.fail ? " (" + r.fail + "대 실패)" : "");
+}
 function show(list) {
   if (!list || !list.length) { $("l").innerHTML = "<div class='none'>없어요</div>"; return; }
   var n = list[0];
@@ -160,7 +170,15 @@ function show(list) {
                      (n.until ? "" : " · 계속") + "</small>" +
                      (n.ack ? "<span class='ack ok'>✓ 아이패드에서 확인 " + esc(n.ack) + "</span>" : "<span class='ack'>아직 확인 전</span>") +
                      (n.ring ? "<span class='ack'>🔔 " + (n.ring > Date.now() ? ringClock(n.ring) + "에 울려요" : ringClock(n.ring) + "에 울렸어요") + "</span>" : "") +
-                     "</div><div style='display:flex;flex-direction:column;gap:6px'><button id='rg'>🔔 지금 울리기</button><button id='del'>내리기</button></div></div>";
+                     "</div><div style='display:flex;flex-direction:column;gap:6px'><button id='rg'>🔔 지금 울리기</button><button id='pb'>📱 휴대폰 알림</button><button id='del'>내리기</button></div></div>";
+  $("pb").onclick = function () {
+    $("pb").disabled = true;
+    call("type=pushnotice&id=" + encodeURIComponent(n.id) + "&ep=" + encodeURIComponent(SUB ? SUB.endpoint : ""), function (d) {
+      $("pb").disabled = false;
+      $("m").className = d && !d.error ? "msg ok" : "msg err";
+      $("m").textContent = d && !d.error ? pushText(d).trim() : "휴대폰 알림을 보내지 못했어요. " + (d && d.error ? d.error : "");
+    });
+  };
   $("rg").onclick = function () {
     $("rg").disabled = true;
     call("type=ring&id=" + encodeURIComponent(n.id), function (d) { show(d.notices); $("m").className = "msg ok"; $("m").textContent = "1분 안에 아이패드가 '공지를 확인해 주세요' 해요."; });
@@ -187,11 +205,14 @@ if (!API || !TOKEN) {
     $("s").disabled = true; m.className = "msg"; m.textContent = "보내는 중…";
     if (RING === "at" && !$("rt").value) { m.className = "msg err"; m.textContent = "울릴 시간을 골라 주세요"; $("s").disabled = false; return; }
     var ra = ringAt();
-    call("type=addnotice&text=" + encodeURIComponent(text) + "&who=" + encodeURIComponent($("w").value) + "&days=" + days + "&ring=" + ra, function (d) {
+    var pu = $("pn").checked;
+    try { localStorage.setItem("n_push", pu ? "1" : ""); } catch (e) {}
+    call("type=addnotice&text=" + encodeURIComponent(text) + "&who=" + encodeURIComponent($("w").value) + "&days=" + days + "&ring=" + ra +
+         (pu ? "&push=1&ep=" + encodeURIComponent(SUB ? SUB.endpoint : "") : ""), function (d) {
       $("s").disabled = false;
       if (!d || d.error) { m.className = "msg err"; m.textContent = "보내지 못했어요. " + (d && d.error ? d.error : ""); return; }
       $("t").value = ""; $("c").textContent = "0/60";
-      m.className = "msg ok"; m.textContent = "보냈어요. 1분 안에 아이패드에 떠요." + (ra ? (RING === "now" ? " 뜨면서 소리로도 알려요." : " " + ringClock(ra) + "에 소리로 알려요.") : "");
+      m.className = "msg ok"; m.textContent = "보냈어요. 1분 안에 아이패드에 떠요." + (ra ? (RING === "now" ? " 뜨면서 소리로도 알려요." : " " + ringClock(ra) + "에 소리로 알려요.") : "") + pushText(d.push);
       show(d.notices);
     });
   };
@@ -353,7 +374,12 @@ if (!API || !TOKEN) {
       else puShow("꺼져 있어요<small>" + esc(extra || "켜면 매일 아침 8시에 공지·오늘 일정·준비물이 와요") + "</small>", PUB ? "<button data-a='on' class='on'>알림 켜기</button>" : "");
     }).catch(function () { puShow("이 화면에서는 알림을 켤 수 없어요<small>홈 화면에 추가한 아이콘으로 열어 주세요</small>"); });
   }
-  call("type=vapid", function (d) { if (d && d.pub) PUB = d.pub; puState(); });
+  call("type=vapid", function (d) {
+    if (d && d.pub) PUB = d.pub;
+    puState();
+    if (d && d.n !== undefined) $("pn-n").textContent = "(알림 켠 휴대폰 " + d.n + "대" + (d.n ? ", 이 휴대폰은 빼고" : "") + ")";
+  });
+  try { $("pn").checked = localStorage.getItem("n_push") === "1"; } catch (e) {}
   /* ---------- 가정통신문: 사진 → 읽기 → 확인·고치기 → 저장 ---------- */
   var RV = [];
   function md(dt) { var p = dt.split("-"); var d = new Date(+p[0], +p[1] - 1, +p[2]); return (+p[1]) + "/" + (+p[2]) + " " + WK[d.getDay()]; }
