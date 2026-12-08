@@ -86,12 +86,22 @@
     <div class="seg" id="days">
       <button data-d="1" class="on">오늘만</button><button data-d="3">3일</button><button data-d="7">일주일</button><button data-d="0">계속</button>
     </div>
+    <div class="lab"><span>🔔 아이패드에서 "공지를 확인해 주세요" 소리</span></div>
+    <div class="seg" id="ring">
+      <button data-r="off" class="on">안 울림</button><button data-r="now">바로</button><button data-r="at">시간 정하기</button>
+    </div>
+    <input type="time" id="rt" style="display:none;margin-top:8px">
     <button class="send" id="s">보내기</button>
     <div class="msg" id="m"></div>
   </div>
   <div class="card">
     <div class="now-h">지금 떠 있는 공지</div>
     <div id="l"><div class="none">불러오는 중…</div></div>
+  </div>
+  <div class="card">
+    <div class="now-h">알림 목소리 <span style="font-size:12px">(아이패드가 '띵동' 다음에 틀어요)</span></div>
+    <div class="aw-st" id="vc"><span class="none">불러오는 중…</span></div>
+    <div class="aw-b" id="vc-b"></div>
   </div>
   <div class="card">
     <div class="now-h">지안이 가정통신문 · 유치원 일정 <span style="font-size:12px">(사진을 찍으면 만 4세 반 날짜·준비물만 읽어 와요)</span></div>
@@ -134,12 +144,27 @@ function call(params, done) {
   s.src = API + "?" + params + "&token=" + encodeURIComponent(TOKEN) + "&callback=" + cb + "&t=" + Date.now();
   document.body.appendChild(s);
 }
+function ringClock(t) { var d = new Date(t); return (d.getHours() < 12 ? "오전 " : "오후 ") + ((d.getHours() + 11) % 12 + 1) + ":" + ("0" + d.getMinutes()).slice(-2); }
+function ringAt() {   // 보내기 때 고른 울림 시각 (ms), 안 울림이면 0
+  if (RING === "now") return Date.now();
+  if (RING !== "at" || !$("rt").value) return 0;
+  var p = $("rt").value.split(":"), d = new Date(); d.setHours(+p[0], +p[1], 0, 0);
+  if (d.getTime() < Date.now() - 60000) d.setDate(d.getDate() + 1);   // 지난 시각이면 내일
+  return d.getTime();
+}
+var RING = "off";
 function show(list) {
   if (!list || !list.length) { $("l").innerHTML = "<div class='none'>없어요</div>"; return; }
   var n = list[0];
   $("l").innerHTML = "<div class='now'><div class='tx'>" + esc(n.text) + "<small>" + (n.who ? esc(n.who) + " · " : "") + esc(n.at) +
                      (n.until ? "" : " · 계속") + "</small>" +
-                     (n.ack ? "<span class='ack ok'>✓ 아이패드에서 확인 " + esc(n.ack) + "</span>" : "<span class='ack'>아직 확인 전</span>") + "</div><button id='del'>내리기</button></div>";
+                     (n.ack ? "<span class='ack ok'>✓ 아이패드에서 확인 " + esc(n.ack) + "</span>" : "<span class='ack'>아직 확인 전</span>") +
+                     (n.ring ? "<span class='ack'>🔔 " + (n.ring > Date.now() ? ringClock(n.ring) + "에 울려요" : ringClock(n.ring) + "에 울렸어요") + "</span>" : "") +
+                     "</div><div style='display:flex;flex-direction:column;gap:6px'><button id='rg'>🔔 지금 울리기</button><button id='del'>내리기</button></div></div>";
+  $("rg").onclick = function () {
+    $("rg").disabled = true;
+    call("type=ring&id=" + encodeURIComponent(n.id), function (d) { show(d.notices); $("m").className = "msg ok"; $("m").textContent = "1분 안에 아이패드가 '공지를 확인해 주세요' 해요."; });
+  };
   $("del").onclick = function () {
     $("del").disabled = true;
     call("type=delnotice&id=" + encodeURIComponent(n.id), function (d) { show(d.notices); });
@@ -160,14 +185,73 @@ if (!API || !TOKEN) {
     if (!text) { m.className = "msg err"; m.textContent = "내용을 적어 주세요"; return; }
     try { localStorage.setItem("n_who", $("w").value); } catch (e) {}
     $("s").disabled = true; m.className = "msg"; m.textContent = "보내는 중…";
-    call("type=addnotice&text=" + encodeURIComponent(text) + "&who=" + encodeURIComponent($("w").value) + "&days=" + days, function (d) {
+    if (RING === "at" && !$("rt").value) { m.className = "msg err"; m.textContent = "울릴 시간을 골라 주세요"; $("s").disabled = false; return; }
+    var ra = ringAt();
+    call("type=addnotice&text=" + encodeURIComponent(text) + "&who=" + encodeURIComponent($("w").value) + "&days=" + days + "&ring=" + ra, function (d) {
       $("s").disabled = false;
       if (!d || d.error) { m.className = "msg err"; m.textContent = "보내지 못했어요. " + (d && d.error ? d.error : ""); return; }
       $("t").value = ""; $("c").textContent = "0/60";
-      m.className = "msg ok"; m.textContent = "보냈어요. 1분 안에 아이패드에 떠요.";
+      m.className = "msg ok"; m.textContent = "보냈어요. 1분 안에 아이패드에 떠요." + (ra ? (RING === "now" ? " 뜨면서 소리로도 알려요." : " " + ringClock(ra) + "에 소리로 알려요.") : "");
       show(d.notices);
     });
   };
+  var rb = $("ring").getElementsByTagName("button");
+  for (var r = 0; r < rb.length; r++) rb[r].onclick = function () {
+    for (var j = 0; j < rb.length; j++) rb[j].className = "";
+    this.className = "on"; RING = this.getAttribute("data-r");
+    $("rt").style.display = RING === "at" ? "" : "none";
+    if (RING === "at" && !$("rt").value) { var d = new Date(Date.now() + 30 * 60000); $("rt").value = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  };
+  /* ---------- 알림 목소리: 들어보기 / 내 목소리로 녹음 / AI 목소리로 ---------- */
+  var VC = null, REC = null, REC_CHUNKS = [], REC_BLOB = null;
+  function vcShow(st, btns) {
+    $("vc").innerHTML = st; $("vc-b").innerHTML = btns || "";
+    var bs2 = $("vc-b").getElementsByTagName("button");
+    for (var i = 0; i < bs2.length; i++) bs2[i].onclick = VC_ACT[bs2[i].getAttribute("data-a")];
+  }
+  function vcState(msg) {
+    vcShow((VC ? (VC.kind === "my" ? "🎙 내 목소리" : "🤖 AI 목소리") + " · " + esc(VC.at) : "아직 없어요") + "<small>" + esc(msg || "“공지를 확인해 주세요”") + "</small>",
+      "<button data-a='play'>▶ 들어보기</button><button data-a='rec'>🎙 내 목소리로 녹음</button>" + (VC && VC.kind === "my" ? "<button data-a='ai'>🤖 AI로</button>" : ""));
+  }
+  function vcLoad(after) { call("type=chimeaudio", function (d) { if (d && d.data) { VC = d; } vcState(); if (after) after(); }); }
+  var VC_ACT = {
+    play: function () { if (!VC) return; new Audio("data:" + VC.mime + ";base64," + VC.data).play(); },
+    ai: function () { vcShow("<span class='none'>AI 목소리를 만드는 중… (10초쯤)</span>"); call("type=chimeai", function () { vcLoad(); }); },
+    rec: function () {
+      if (!navigator.mediaDevices || !window.MediaRecorder) { vcState("이 휴대폰은 녹음할 수 없어요"); return; }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+        REC_CHUNKS = [];
+        REC = new MediaRecorder(st);
+        REC.ondataavailable = function (e) { if (e.data && e.data.size) REC_CHUNKS.push(e.data); };
+        REC.onstop = function () {
+          st.getTracks().forEach(function (t) { t.stop(); });
+          REC_BLOB = new Blob(REC_CHUNKS, { type: REC.mimeType || "audio/mp4" });
+          vcShow("녹음했어요 (" + (REC_BLOB.size / 1024 | 0) + "KB)<small>들어 보고 마음에 들면 저장하세요</small>",
+                 "<button data-a='recplay'>▶ 들어보기</button><button data-a='recsave' class='on'>이걸로 저장</button><button data-a='rec'>다시 녹음</button><button data-a='cancel'>취소</button>");
+        };
+        REC.start();
+        vcShow("<span style='color:var(--red)'>● 녹음 중… “공지를 확인해 주세요” 하고 말해 주세요</span><small>5초 뒤 저절로 멈춰요</small>", "<button data-a='stop' class='on'>■ 멈추기</button>");
+        setTimeout(function () { if (REC && REC.state === "recording") REC.stop(); }, 5000);
+      }).catch(function () { vcState("마이크를 쓸 수 없어요. 설정에서 마이크 허용을 켜 주세요"); });
+    },
+    stop: function () { if (REC && REC.state === "recording") REC.stop(); },
+    cancel: function () { REC_BLOB = null; vcState(); },
+    recplay: function () { if (REC_BLOB) new Audio(URL.createObjectURL(REC_BLOB)).play(); },
+    recsave: function () {
+      if (!REC_BLOB) return;
+      vcShow("<span class='none'>저장하는 중…</span>");
+      var fr = new FileReader();
+      fr.onload = function () {
+        var b64 = String(fr.result).split(",")[1], mime = (REC_BLOB.type || "audio/mp4").split(";")[0];
+        postP({ type: "setchime", data: b64, mime: mime }).then(function (d) {
+          if (d && d.error) { vcState("저장하지 못했어요. " + d.error); return; }
+          REC_BLOB = null; vcLoad(function () { vcState("저장했어요. 아이패드는 1분 안에 새 목소리로 바뀌어요"); });
+        }).catch(function () { vcState("저장하지 못했어요. 다시 해 주세요"); });
+      };
+      fr.readAsDataURL(REC_BLOB);
+    }
+  };
+  vcLoad();
   // 빠른 문구: 누르면 내용 칸에 채움 (보내기는 직접)
   var qb = $("quick").getElementsByTagName("button");
   for (var k = 0; k < qb.length; k++) qb[k].onclick = function () { $("t").value = this.textContent; $("c").textContent = this.textContent.length + "/60"; };

@@ -598,6 +598,10 @@
   .sw.on .tr:after { -webkit-transform: translateX(1.8vw); transform: translateX(1.8vw); }
   .sw.on .lb { color: var(--foam); }
   .gear { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 1vw; font-size: 1.9vw; line-height: 1; color: var(--mist); }
+  .mute { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 0.8vw; font-size: 1.56vw; line-height: 1; opacity: 0.7; }
+  @-webkit-keyframes ring { 0%, 100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(1.025); } }
+  @keyframes ring { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+  .notice.ringing { -webkit-animation: ring 0.9s ease-in-out 6; animation: ring 0.9s ease-in-out 6; }
   /* 절전 화면의 큰 스위치 */
   #awayview .sw.big { font-size: 1.76vw; color: #8A93A0; }
   #awayview .sw.big .tr { width: 6.4vw; height: 3.6vw; border-radius: 1.8vw; background: #2A3442; }
@@ -698,6 +702,7 @@
         <span class="brief-btn hit" id="brief-btn-day" style="display:none">▶ 오늘 브리핑</span>
         <span class="brief-btn hit" id="brief-btn-week" style="display:none">▶ 주간 브리핑</span>
         <span class="sw hit no-nav" data-act="awtoggle"><span class="lb">절전</span><span class="tr"></span></span>
+        <span id="mute" class="mute" title="화면을 한 번 누르면 알림 소리가 켜져요">🔇</span>
         <span class="gear hit no-nav" data-act="setopen">⚙</span>
       </div>
       <div class="wx-strip">
@@ -910,6 +915,7 @@ function outingHtml() {
 }
 var TICK_KEY = "";
 function tick() {
+  ringCheck();
   applyAway();
   if (AWAY) { renderAway(); return; }   // 절전 중에는 절전 화면(시계·다음 날)만, 1분에 한 번
   var d = new Date();
@@ -2022,9 +2028,75 @@ function setAwayMode(md) {
 }
 function setAwayCfg(a) { if (!a || !a.wk) return; AWAYCFG = a; try { localStorage.setItem("awaycfg", JSON.stringify(a)); } catch (e) {} applyAway(); if ($("setm").style.display !== "none") renderSettings(); }
 window.onAway = function (d) {
+  if (d && d.chime !== undefined) loadChime(d.chime);
   if (d && d.prep) { var k = JSON.stringify(d.prep); if (k !== PREP_KEY) { PREP_KEY = k; PREP = d.prep; if (AWAY) renderAway(true); else renderEvents(); } }
   if (d && d.away) setAwayCfg(d.away); if (d && d.notices) window.onNotice(d);
 };
+/* ---------------- 공지 알림 소리 ----------------
+ * 공지에 ring(울릴 시각)이 있으면 그 시각에 '띵동' + 저장된 목소리('공지를 확인해 주세요')를 한 번 틀어 줌.
+ * 아이패드(iOS)는 화면을 한 번 눌러야 소리를 낼 수 있어서, 첫 터치에 소리를 깨워 둠. 그 전에는 화면에 🔇 표시 */
+var AC = null, CHIME_BUF = null, CHIME_ID = "", CHIME_WANT = "", SOUND_OK = false;
+function audioCtx() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (C) { try { AC = new C(); } catch (e) {} } } return AC; }
+function unlockSound() {
+  var c = audioCtx();
+  if (!c || SOUND_OK) return;
+  try {
+    if (c.resume) c.resume();
+    var b = c.createBuffer(1, 1, 22050), src = c.createBufferSource();
+    src.buffer = b; src.connect(c.destination); if (src.start) src.start(0); else src.noteOn(0);
+    SOUND_OK = true;
+  } catch (e) {}
+  var m = $("mute"); if (m) m.style.display = SOUND_OK ? "none" : "";
+}
+document.addEventListener("touchend", unlockSound, true);
+document.addEventListener("click", unlockSound, true);
+function loadChime(id) {
+  if (!id || id === CHIME_ID || id === CHIME_WANT) return;
+  CHIME_WANT = id; jsonp("chimeaudio", "onChime");
+}
+window.onChime = function (d) {
+  var c = audioCtx();
+  if (!d || !d.data || !c) { CHIME_WANT = ""; return; }
+  try {
+    var bin = atob(d.data), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    c.decodeAudioData(u.buffer, function (buf) { CHIME_BUF = buf; CHIME_ID = d.id; }, function () { CHIME_WANT = ""; });
+  } catch (e) { CHIME_WANT = ""; }
+};
+function playChime() {
+  stopBrief();
+  var c = audioCtx(), el = $("notice");
+  if (el) { setClass(el, "ringing", true); setTimeout(function () { setClass(el, "ringing", false); }, 12000); }
+  if (!c) return;
+  try {
+    if (c.resume) c.resume();
+    var t = c.currentTime + 0.05, tones = [[1318.5, 0], [1046.5, 0.32]];   // 띵(미) 동(도)
+    for (var i = 0; i < tones.length; i++) {
+      var o = c.createOscillator(), g = c.createGain(), st = t + tones[i][1];
+      o.type = "sine"; o.frequency.value = tones[i][0];
+      g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.5, st + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, st + 0.9);
+      o.connect(g); g.connect(c.destination);
+      if (o.start) { o.start(st); o.stop(st + 0.95); } else { o.noteOn(st); o.noteOff(st + 0.95); }
+    }
+    if (CHIME_BUF) {
+      var s2 = c.createBufferSource(); s2.buffer = CHIME_BUF; s2.connect(c.destination);
+      if (s2.start) s2.start(t + 1.3); else s2.noteOn(t + 1.3);
+    } else if (window.speechSynthesis) {
+      setTimeout(function () { try { var u = new SpeechSynthesisUtterance("공지를 확인해 주세요"); u.lang = "ko-KR"; speechSynthesis.speak(u); } catch (e) {} }, 1300);
+    }
+  } catch (e) {}
+}
+// 5초마다: 울릴 시각이 지났고(20분 안) 아직 안 울린 공지면 한 번 울림. 울렸는지는 아이패드에 기억
+function ringCheck() {
+  var now = Date.now();
+  for (var i = 0; i < NOTICES.length; i++) {
+    var n = NOTICES[i];
+    if (!n.ring || n.ring > now || now - n.ring > 20 * 60000) continue;
+    var key = "rang_" + n.id + "_" + n.ring, done = false;
+    try { done = !!localStorage.getItem(key); localStorage.setItem(key, "1"); } catch (e) {}
+    if (!done) { playChime(); return; }
+  }
+}
 function sendAway(q) { if (CONFIG.calUrl) jsonp("setaway&" + q, "onAway"); }
 // 화면을 누르면 10분 동안 켬
 (function () {
@@ -2429,7 +2501,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261207214928";
+var PAGE_VERSION = "20261208184005";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

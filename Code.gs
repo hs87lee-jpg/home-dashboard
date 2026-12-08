@@ -41,13 +41,16 @@ function doGet(e) {
     if (p.type === 'brief') return out(cb, getBrief());
     if (p.type === 'briefaudio') return out(cb, getBriefAudio(p.kind));
     if (p.type === 'learned') return out(cb, getLearned());
-    if (p.type === 'notice') return out(cb, { notices: noticeList(), away: getAway(), prep: prepList() });
+    if (p.type === 'notice') { var ch = chimeInfo(); return out(cb, { notices: noticeList(), away: getAway(), prep: prepList(), chime: ch ? ch.id : '' }); }
+    if (p.type === 'chimeaudio') return out(cb, getChimeAudio());
+    if (p.type === 'chimeai') return out(cb, makeChimeAI());
+    if (p.type === 'ring') return out(cb, { notices: ringNotice(p.token, p.id, p.at) });
     if (p.type === 'delprep') return out(cb, { prep: delPrep(p.id) });
     if (p.type === 'vapid') return out(cb, { pub: vapidKeys().pub, n: pushSubs().length });
     if (p.type === 'pushmsg') return out(cb, pushMsg());
     if (p.type === 'pushtest') return out(cb, sendPush(p.ep));
     if (p.type === 'setaway') return out(cb, { notices: noticeList(), away: setAway(p) });
-    if (p.type === 'addnotice') return out(cb, { notices: addNotice(p.token, p.text, p.who, +p.days || 0) });
+    if (p.type === 'addnotice') return out(cb, { notices: addNotice(p.token, p.text, p.who, +p.days || 0, +p.ring || 0) });
     if (p.type === 'delnotice') return out(cb, { notices: removeNotice(p.token, p.id) });
     if (p.type === 'acknotice') return out(cb, { notices: ackNotice(p.id) });
     return out(cb, getCalendar());
@@ -455,7 +458,7 @@ function saveNotices(list) { PropertiesService.getScriptProperties().setProperty
 function getNotices() { return { notices: noticeList() }; }
 
 // 보내기 화면에서 호출 (토큰 확인)
-function addNotice(token, text, who, days) {
+function addNotice(token, text, who, days, ring) {
   if (token !== TOKEN) throw new Error('권한이 없어요');
   text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 60);
   if (!text) throw new Error('내용을 적어 주세요');
@@ -466,7 +469,7 @@ function addNotice(token, text, who, days) {
   }
   var list = noticeList();
   list.unshift({ id: String(now.getTime()), text: text, who: String(who || '').trim().slice(0, 10),
-                 at: Utilities.formatDate(now, 'Asia/Seoul', 'M/d HH:mm'), until: until });
+                 at: Utilities.formatDate(now, 'Asia/Seoul', 'M/d HH:mm'), until: until, ring: ring > 0 ? ring : 0 });   // ring: 아이패드가 소리로 알릴 시각
   saveNotices(list);
   return noticeList();
 }
@@ -777,6 +780,7 @@ function doPost(e) {
   try {
     if (p.type === 'readletter') return jsonOut(readLetter(p.image, p.mime));
     if (p.type === 'subscribe') return jsonOut(addPushSub(p.endpoint, p.who));
+    if (p.type === 'setchime') return jsonOut(setChimeMine(p.data, p.mime));
     if (p.type === 'unsubscribe') return jsonOut(delPushSub(p.endpoint));
     if (p.type === 'saveprep') { var sv = savePrep(p.items || []); return jsonOut({ prep: sv.prep, cal: sv.cal }); }
     return jsonOut({ error: '알 수 없는 요청' });
@@ -967,4 +971,35 @@ function morningPush() {
   if (props.getProperty('pushday') === day) return;
   props.setProperty('pushday', day);
   if (pushSubs().length) sendPush();
+}
+
+/* ---------------- 공지 알림 소리 ('공지를 확인해 주세요') ----------------
+ * 공지마다 ring(울릴 시각, ms)을 두면 아이패드가 그 시각에 '띵동' + 저장된 목소리를 틀어 줌.
+ * 목소리는 한 번 만들어 드라이브에 저장: 기본은 AI(브리핑과 같은 목소리), 휴대폰에서 내 목소리로 녹음해 바꿀 수 있음. */
+var CHIME_TEXT = '공지를 확인해 주세요.';
+function chimeInfo() { var raw = PropertiesService.getScriptProperties().getProperty('chime'); return raw ? JSON.parse(raw) : null; }
+function saveChime(bytes, mime, kind) {
+  var props = PropertiesService.getScriptProperties(), old = chimeInfo();
+  var f = briefFolder().createFile(Utilities.newBlob(bytes, mime, '공지 알림 목소리' + (kind === 'my' ? ' (녹음)' : '') + (mime === 'audio/wav' ? '.wav' : '.m4a')));
+  if (old && old.id) { try { DriveApp.getFileById(old.id).setTrashed(true); } catch (e) {} }
+  var info = { id: f.getId(), mime: mime, kind: kind, at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm') };
+  props.setProperty('chime', JSON.stringify(info));
+  return info;
+}
+function makeChimeAI() { var a = ttsWav(CHIME_TEXT); return saveChime(a.bytes, 'audio/wav', 'ai'); }   // 편집기에서 한 번 실행해도 됨
+function getChimeAudio() {
+  var c = chimeInfo() || makeChimeAI();
+  return { id: c.id, mime: c.mime, kind: c.kind, at: c.at, data: Utilities.base64Encode(DriveApp.getFileById(c.id).getBlob().getBytes()) };
+}
+function setChimeMine(b64, mime) {
+  if (!b64 || b64.length > 1400000) throw new Error('녹음이 너무 길어요 (5초 안으로)');
+  return saveChime(Utilities.base64Decode(b64), /^audio\/[\w.+-]+$/.test(mime || '') ? mime : 'audio/mp4', 'my');
+}
+// 이미 올라간 공지를 지금(또는 at 시각에) 울리기
+function ringNotice(token, id, at) {
+  if (token !== TOKEN) throw new Error('권한이 없어요');
+  var list = noticeList();
+  for (var i = 0; i < list.length; i++) if (list[i].id === id) list[i].ring = +at > 0 ? +at : Date.now();
+  saveNotices(list);
+  return noticeList();
 }
