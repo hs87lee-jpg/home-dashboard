@@ -290,7 +290,7 @@
   .bcard .bus { padding: 0.15vw 0; }
   /* 마을버스 줄: [노선][정거장·다음 차 ...][도착 시각][분] */
   .bcard .no.ma { min-width: 5.4vw; }
-  .bcard .bus .at { -webkit-flex: 0 0 4.7vw; flex: 0 0 4.7vw; text-align: right; font-size: 1.56vw; font-weight: 600; color: var(--mist); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bcard .bus .at { -webkit-flex: 0 0 4.4vw; flex: 0 0 4.4vw; text-align: right; font-size: 1.56vw; font-weight: 600; color: var(--mist); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .bcard .bus .s { min-width: 0; }
   .bcard .bus .tm { min-width: 6.6vw; }
   .bcard .bus .tm .q { display: none; }
@@ -304,9 +304,11 @@
   .bcard .bus .s { white-space: nowrap; min-width: 0; }
   .h-sched, .h-mid, .bdirs, .bgroup { min-width: 0; }
   .bcard .no.ma { min-width: 5vw; font-size: 1.56vw; margin-right: 0.8vw; }
-  .bcard .bus .s { font-size: 1.37vw; letter-spacing: -0.01em; }
-  .bcard .bus .tm { min-width: 6.6vw; }
+  .bcard .bus .s { font-size: 1.37vw; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; padding-right: 0.4vw; }
+  .bcard .bus .tm { min-width: 5.4vw; }
   .bcard .bus .tm .q { display: none; }
+  .bcard .bus .tm.now .v { font-size: 1.76vw; }
+  .bcard .bus .at { margin-right: 0.8vw; }
   .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(27,36,51,0.45); }
   .sheet { position: absolute; left: 8vw; right: 8vw; top: 5vw; max-height: 80vh; overflow: auto; -webkit-overflow-scrolling: touch;
            background: var(--tide); border-radius: 2vw; padding: 2.2vw 2.6vw; }
@@ -785,6 +787,8 @@
     <div class="st-auto" id="aw-auto"></div>
     <div class="pick-dir">화면 켜 두는 시간 <span class="st-hint">시간 칸을 누르면 켜짐·꺼짐이 바뀌어요. 꺼진 시간에는 절전 모드가 돼요</span></div>
     <div id="aw-sched"></div>
+    <div class="pick-dir">공지 알림 목소리</div>
+    <div class="st-auto" id="vc-st"></div>
     <div class="aw-note">절전 모드에서는 어두운 화면에 큰 시계와 일정만 보여 주고, 버스 불러오기와 화면 다시 그리기를 멈춰 배터리와 발열을 줄여요. 공지 보내기 화면에서도 켜고 끌 수 있어요.</div>
   </div>
 </div>
@@ -1261,7 +1265,7 @@ function ttText(stopName, line) {
   for (var i = 0; i < times.length && nx.length < 2; i++) if (times[i] >= cur) nx.push(times[i]);
   if (!nx.length) return { min: null, text: "오늘 운행 끝<br>첫차 " + times[0], short: "운행 끝 · 첫차 " + times[0] };
   var p = nx[0].split(":"), left = (+p[0]) * 60 + (+p[1]) - (now.getHours() * 60 + now.getMinutes());
-  return { min: left, text: src + " " + nx[0] + (nx[1] ? "<br>그다음 " + nx[1] : " · 막차"), short: src + (nx[1] ? " · 다음 " + nx[1] : " · 막차") };
+  return { min: left, text: src + " " + nx[0] + (nx[1] ? "<br>그다음 " + nx[1] : " · 막차"), short: (src === "익힌 시간" ? "예상" : "시간표") + (nx[1] ? " · 다음 " + nx[1] : " · 막차") };
 }
 /* 실시간 정보가 없을 때 평소 시간표 안내 */
 function schedText(sc) {
@@ -1828,6 +1832,7 @@ document.addEventListener("click", function (e) {
   else if (act === "cal") showId("calendar");
   else if (act === "busboard") showId("bus");
   else if (act === "kidbrief") playBrief("kid");
+  else if (act === "chimetest") { unlockSound(); playChime(); renderVoice(); }
   else if (act === "prepopen") openPrep(el.getAttribute("data-id"));
   else if (act === "prepclose") closePrep();
   else if (act === "prepchk" && PREP_OPEN) {
@@ -2054,13 +2059,19 @@ function loadChime(id) {
   if (!id || id === CHIME_ID || id === CHIME_WANT) return;
   CHIME_WANT = id; jsonp("chimeaudio", "onChime");
 }
+var CHIME_KIND = "", CHIME_AT = "";
+window.onChimeOk = function () {};
 window.onChime = function (d) {
   var c = audioCtx();
   if (!d || !d.data || !c) { CHIME_WANT = ""; return; }
+  CHIME_KIND = d.kind || ""; CHIME_AT = d.at || "";
   try {
     var bin = atob(d.data), u = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    c.decodeAudioData(u.buffer, function (buf) { CHIME_BUF = buf; CHIME_ID = d.id; }, function () { CHIME_WANT = ""; });
+    c.decodeAudioData(u.buffer, function (buf) {
+      CHIME_BUF = buf; CHIME_ID = d.id; renderVoice();
+      jsonp("chimeok&id=" + encodeURIComponent(d.id), "onChimeOk");   // 휴대폰에서 '아이패드에 적용됨'을 볼 수 있게 알림
+    }, function () { CHIME_WANT = ""; });
   } catch (e) { CHIME_WANT = ""; }
 };
 function playChime() {
@@ -2122,6 +2133,15 @@ function renderSettings() {
            "<div class='hsum'>켜짐 " + onRangesText(AWAYCFG[key]) + "</div>";
   };
   $("aw-sched").innerHTML = row("wk", "평일") + row("we", "주말·공휴일");
+  renderVoice();
+}
+// 설정 창: 알림 목소리가 AI인지 직접 넣은 것인지, 이 아이패드에 준비됐는지, 소리가 켜졌는지
+function renderVoice() {
+  var el = $("vc-st"); if (!el) return;
+  var kind = CHIME_KIND === "my" ? "🎙 직접 넣은 목소리 (더빙)" : CHIME_KIND === "ai" ? "🤖 AI 목소리" : "목소리 정보 없음";
+  var ready = CHIME_BUF ? "✓ 이 아이패드에 준비됨" + (CHIME_AT ? " · " + esc(CHIME_AT) + " 저장본" : "") : CHIME_WANT ? "받는 중…" : "아직 못 받음";
+  el.innerHTML = "<button class='mbtn ghost' data-act='chimetest'>▶ 들어보기</button><span>" + kind + " · " + ready +
+                 (SOUND_OK ? "" : " · 🔇 화면을 한 번 눌러야 소리가 나요") + "</span>";
 }
 var AW_SAVE = null;
 function saveSched() {   // 바꾸고 1.5초 동안 더 안 바꾸면 서버에 저장 (공지 화면과 같이 씀)
@@ -2501,7 +2521,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261208224736";
+var PAGE_VERSION = "20261210073953";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

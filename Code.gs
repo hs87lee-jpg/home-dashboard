@@ -43,6 +43,7 @@ function doGet(e) {
     if (p.type === 'learned') return out(cb, getLearned());
     if (p.type === 'notice') { var ch = chimeInfo(); return out(cb, { notices: noticeList(), away: getAway(), prep: prepList(), chime: ch ? ch.id : '' }); }
     if (p.type === 'chimeaudio') return out(cb, getChimeAudio());
+    if (p.type === 'chimeok') { PropertiesService.getScriptProperties().setProperty('chime_ipad', JSON.stringify({ id: String(p.id || ''), at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm') })); return out(cb, { ok: 1 }); }   // 아이패드가 새 목소리를 받았다고 알림
     if (p.type === 'chimeai') return out(cb, makeChimeAI());
     if (p.type === 'ring') return out(cb, { notices: ringNotice(p.token, p.id, p.at) });
     if (p.type === 'pushnotice') return out(cb, pushNotice(p.token, p.id, p.ep));
@@ -995,7 +996,8 @@ function saveChime(bytes, mime, kind) {
 function makeChimeAI() { var a = ttsWav(CHIME_TEXT); return saveChime(a.bytes, 'audio/wav', 'ai'); }   // 편집기에서 한 번 실행해도 됨
 function getChimeAudio() {
   var c = chimeInfo() || makeChimeAI();
-  return { id: c.id, mime: c.mime, kind: c.kind, at: c.at, data: Utilities.base64Encode(DriveApp.getFileById(c.id).getBlob().getBytes()) };
+  var ip = PropertiesService.getScriptProperties().getProperty('chime_ipad');
+  return { id: c.id, mime: c.mime, kind: c.kind, at: c.at, ipad: ip ? JSON.parse(ip) : null, data: Utilities.base64Encode(DriveApp.getFileById(c.id).getBlob().getBytes()) };
 }
 function setChimeMine(b64, mime) {
   if (!b64 || b64.length > 1400000) throw new Error('녹음이 너무 길어요 (5초 안으로)');
