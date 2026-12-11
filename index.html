@@ -2042,16 +2042,51 @@ window.onAway = function (d) {
  * 아이패드(iOS)는 화면을 한 번 눌러야 소리를 낼 수 있어서, 첫 터치에 소리를 깨워 둠. 그 전에는 화면에 🔇 표시 */
 var AC = null, CHIME_BUF = null, CHIME_ID = "", CHIME_WANT = "", SOUND_OK = false;
 function audioCtx() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (C) { try { AC = new C(); } catch (e) {} } } return AC; }
+// 아이패드는 웹오디오(AudioContext) 소리를 옆 무음 스위치·벨소리 음량에 따라 꺼 버림 → 알림 소리는 브리핑처럼 <audio>로 틂.
+// <audio>도 화면을 한 번 눌렀을 때 한 번 틀어 둔 '그 요소'만 나중에 저절로 틀 수 있어서, 첫 터치에 무음으로 한 번 틀어 둠
+var CHIME_EL = null, CHIME_URL = "", CHIME_RAW = "", CHIME_ERR = "";
 function unlockSound() {
-  var c = audioCtx();
-  if (!c || SOUND_OK) return;
+  if (SOUND_OK) return;
   try {
-    if (c.resume) c.resume();
-    var b = c.createBuffer(1, 1, 22050), src = c.createBufferSource();
-    src.buffer = b; src.connect(c.destination); if (src.start) src.start(0); else src.noteOn(0);
+    if (!CHIME_EL) CHIME_EL = new Audio();
+    CHIME_EL.src = wavUrl(new Float32Array(2205), 22050);
+    var pr = CHIME_EL.play();
+    if (pr && pr.catch) pr.catch(function () {});
     SOUND_OK = true;
   } catch (e) {}
+  var c = audioCtx(); if (c && c.resume) { try { c.resume(); } catch (e) {} }
   var m = $("mute"); if (m) m.style.display = SOUND_OK ? "none" : "";
+}
+// 소리 조각(PCM)을 16비트 WAV data 주소로
+function wavUrl(pcm, sr) {
+  var n = pcm.length, b = new Uint8Array(44 + n * 2), v = new DataView(b.buffer), str = function (o, t) { for (var i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 2, true);
+  for (var i = 0; i < n; i++) { var x = Math.max(-1, Math.min(1, pcm[i])); v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true); }
+  var s = "", CH = 8192;
+  for (var j = 0; j < b.length; j += CH) s += String.fromCharCode.apply(null, b.subarray(j, j + CH));
+  return "data:audio/wav;base64," + btoa(s);
+}
+// 띵(미)·동(도) + 쉼 + 목소리(있으면)를 한 소리로 이어 붙임
+var CHIME_SR = 22050;
+function chimePcm(voice) {
+  var sr = CHIME_SR, lead = 1.3, vs = voice ? voice.length : 0, out = new Float32Array(Math.round(sr * lead) + vs + Math.round(sr * 0.2));
+  var tones = [[1318.5, 0], [1046.5, 0.32]];
+  for (var k = 0; k < tones.length; k++) {
+    var f = tones[k][0], st = Math.round(tones[k][1] * sr), len = Math.round(0.9 * sr);
+    for (var i = 0; i < len && st + i < out.length; i++) {
+      var t = i / sr, env = t < 0.02 ? t / 0.02 : Math.exp(-(t - 0.02) * 7.8);
+      out[st + i] += 0.45 * env * Math.sin(2 * Math.PI * f * t);
+    }
+  }
+  for (var j = 0; j < vs; j++) out[Math.round(sr * lead) + j] = voice[j];
+  return out;
+}
+function bufToPcm(buf) {   // 받은 목소리를 22050Hz 한 채널로 (아이패드에서 다루기 가볍게) + 너무 작으면 키움
+  var src = buf.getChannelData(0), r = buf.sampleRate / CHIME_SR, n = Math.floor(src.length / r), o = new Float32Array(n), pk = 0;
+  for (var i = 0; i < n; i++) { var x = i * r, a = Math.floor(x), f = x - a, y = src[a] * (1 - f) + (src[a + 1] || 0) * f; o[i] = y; if (Math.abs(y) > pk) pk = Math.abs(y); }
+  if (pk > 0 && pk < 0.7) for (var k = 0; k < n; k++) o[k] *= 0.9 / pk;
+  return o;
 }
 document.addEventListener("touchend", unlockSound, true);
 document.addEventListener("click", unlockSound, true);
@@ -2062,40 +2097,44 @@ function loadChime(id) {
 var CHIME_KIND = "", CHIME_AT = "";
 window.onChimeOk = function () {};
 window.onChime = function (d) {
-  var c = audioCtx();
-  if (!d || !d.data || !c) { CHIME_WANT = ""; return; }
+  if (!d || !d.data) { CHIME_WANT = ""; return; }
   CHIME_KIND = d.kind || ""; CHIME_AT = d.at || "";
+  CHIME_RAW = "data:" + (d.mime || "audio/mpeg") + ";base64," + d.data;
+  var done = function (voice, err) {
+    CHIME_ERR = err || "";
+    try { CHIME_URL = wavUrl(chimePcm(voice), CHIME_SR); } catch (e) { CHIME_URL = ""; CHIME_ERR = "소리 만들기 실패"; }
+    CHIME_ID = d.id; CHIME_BUF = voice || null; CHIME_WANT = ""; renderVoice();
+    jsonp("chimeok&id=" + encodeURIComponent(d.id) + (voice ? "" : "&raw=1"), "onChimeOk");   // 휴대폰에서 '아이패드에 적용됨'을 볼 수 있게 알림
+  };
+  var c = audioCtx();
+  if (!c) { done(null, "웹오디오 없음"); return; }
   try {
     var bin = atob(d.data), u = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    c.decodeAudioData(u.buffer, function (buf) {
-      CHIME_BUF = buf; CHIME_ID = d.id; renderVoice();
-      jsonp("chimeok&id=" + encodeURIComponent(d.id), "onChimeOk");   // 휴대폰에서 '아이패드에 적용됨'을 볼 수 있게 알림
-    }, function () { CHIME_WANT = ""; });
-  } catch (e) { CHIME_WANT = ""; }
+    var dp = c.decodeAudioData(u.buffer, function (buf) { try { done(bufToPcm(buf)); } catch (e) { done(null, "변환 실패"); } },
+                               function () { done(null, "파일 읽기 실패"); });
+    if (dp && dp.catch) dp.catch(function () {});
+  } catch (e) { done(null, "파일 읽기 실패"); }
 };
 function playChime() {
   stopBrief();
-  var c = audioCtx(), el = $("notice");
+  var el = $("notice");
   if (el) { setClass(el, "ringing", true); setTimeout(function () { setClass(el, "ringing", false); }, 12000); }
-  if (!c) return;
-  try {
-    if (c.resume) c.resume();
-    var t = c.currentTime + 0.05, tones = [[1318.5, 0], [1046.5, 0.32]];   // 띵(미) 동(도)
-    for (var i = 0; i < tones.length; i++) {
-      var o = c.createOscillator(), g = c.createGain(), st = t + tones[i][1];
-      o.type = "sine"; o.frequency.value = tones[i][0];
-      g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.5, st + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, st + 0.9);
-      o.connect(g); g.connect(c.destination);
-      if (o.start) { o.start(st); o.stop(st + 0.95); } else { o.noteOn(st); o.noteOff(st + 0.95); }
-    }
-    if (CHIME_BUF) {
-      var s2 = c.createBufferSource(); s2.buffer = CHIME_BUF; s2.connect(c.destination);
-      if (s2.start) s2.start(t + 1.3); else s2.noteOn(t + 1.3);
-    } else if (window.speechSynthesis) {
-      setTimeout(function () { try { var u = new SpeechSynthesisUtterance("공지를 확인해 주세요"); u.lang = "ko-KR"; speechSynthesis.speak(u); } catch (e) {} }, 1300);
-    }
-  } catch (e) {}
+  if (!CHIME_EL) CHIME_EL = new Audio();
+  var a = CHIME_EL;
+  try { a.onended = null; a.pause(); } catch (e) {}
+  if (!CHIME_URL) { try { CHIME_URL = wavUrl(chimePcm(null), CHIME_SR); } catch (e) {} }
+  a.src = CHIME_URL;
+  // 목소리를 이어 붙이지 못했으면(아이패드가 파일을 못 읽음) 띵동이 끝난 뒤 받은 파일을 그대로 틀고, 그것도 안 되면 기본 음성으로
+  var speak = function () { if (!window.speechSynthesis) return; try { var u = new SpeechSynthesisUtterance("공지를 확인해 주세요"); u.lang = "ko-KR"; speechSynthesis.speak(u); } catch (e) {} };
+  if (!CHIME_BUF) a.onended = function () {
+    a.onended = null;
+    if (!CHIME_RAW) { speak(); return; }
+    a.onerror = function () { a.onerror = null; speak(); };
+    a.src = CHIME_RAW; var p2 = a.play(); if (p2 && p2.catch) p2.catch(speak);
+  };
+  var pr = a.play();
+  if (pr && pr.catch) pr.catch(function (e) { if (!e || e.name !== "NotAllowedError") return; var m = $("mute"); if (m) m.style.display = ""; SOUND_OK = false; });   // 소리가 아직 잠김 → 다음 터치에 다시 깨움
 }
 // 5초마다: 울릴 시각이 지났고(20분 안) 아직 안 울린 공지면 한 번 울림. 울렸는지는 아이패드에 기억
 function ringCheck() {
@@ -2139,7 +2178,8 @@ function renderSettings() {
 function renderVoice() {
   var el = $("vc-st"); if (!el) return;
   var kind = CHIME_KIND === "my" ? "🎙 직접 넣은 목소리 (더빙)" : CHIME_KIND === "ai" ? "🤖 AI 목소리" : "목소리 정보 없음";
-  var ready = CHIME_BUF ? "✓ 이 아이패드에 준비됨" + (CHIME_AT ? " · " + esc(CHIME_AT) + " 저장본" : "") : CHIME_WANT ? "받는 중…" : "아직 못 받음";
+  var ready = CHIME_BUF ? "✓ 이 아이패드에 준비됨" + (CHIME_AT ? " · " + esc(CHIME_AT) + " 저장본" : "") : CHIME_WANT ? "받는 중…" :
+              CHIME_ERR ? "⚠ 목소리를 띵동에 붙이지 못해 따로 틀어요 (" + esc(CHIME_ERR) + ")" : "아직 못 받음";
   el.innerHTML = "<button class='mbtn ghost' data-act='chimetest'>▶ 들어보기</button><span>" + kind + " · " + ready +
                  (SOUND_OK ? "" : " · 🔇 화면을 한 번 눌러야 소리가 나요") + "</span>";
 }
@@ -2521,7 +2561,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261210073953";
+var PAGE_VERSION = "20261211213252";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
