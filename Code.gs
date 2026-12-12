@@ -41,7 +41,8 @@ function doGet(e) {
     if (p.type === 'brief') return out(cb, getBrief());
     if (p.type === 'briefaudio') return out(cb, getBriefAudio(p.kind));
     if (p.type === 'learned') return out(cb, getLearned());
-    if (p.type === 'notice') { var ch = chimeInfo(); return out(cb, { notices: noticeList(), away: getAway(), prep: prepList(), chime: ch ? ch.id : '' }); }
+    if (p.type === 'notice') { var ch = chimeInfo(); return out(cb, { notices: noticeList(), away: getAway(), prep: prepList(), chime: ch ? ch.id : '', tennis: tennisState() }); }
+    if (p.type === 'tennis') return out(cb, p.act ? tennisDo(p.act, p.d) : tennisState());
     if (p.type === 'chimeaudio') return out(cb, getChimeAudio());
     if (p.type === 'chimeok') { PropertiesService.getScriptProperties().setProperty('chime_ipad', JSON.stringify({ id: String(p.id || ''), at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm') })); return out(cb, { ok: 1 }); }   // 아이패드가 새 목소리를 받았다고 알림
     if (p.type === 'chimeai') return out(cb, makeChimeAI());
@@ -871,6 +872,41 @@ function delPrep(id) {
   return prepList();
 }
 
+/* ---------------- 지안 테니스 레슨 횟수 (4회권) ----------------
+ * 기록: 'pay'(새 4회권, base=그 전에 이미 쓴 횟수), 'came'(다녀옴, 날짜), 'skip'(빠짐, 날짜). 마지막 pay 뒤의 came 수 + base = 쓴 횟수.
+ * 레슨은 보통 토요일 12시. 다른 날 가도 그 날짜로 'came'을 남기면 됨. */
+var TENNIS_SIZE = 4, TENNIS_DOW = 6, TENNIS_TIME = '12:00';
+function tennisLog() {
+  var raw = PropertiesService.getScriptProperties().getProperty('tennis');
+  if (raw) return JSON.parse(raw);
+  // 처음: 12/12(토)에 4회차까지 다녀옴 (앞의 3회는 날짜 모름)
+  return [{ k: 'pay', d: '', base: 3, size: TENNIS_SIZE, at: Date.now() }, { k: 'came', d: '2026-12-12', at: Date.now() }];
+}
+function tennisState(log) {
+  log = log || tennisLog();
+  var lp = -1;
+  for (var i = log.length - 1; i >= 0; i--) if (log[i].k === 'pay') { lp = i; break; }
+  var size = lp >= 0 ? (log[lp].size || TENNIS_SIZE) : TENNIS_SIZE, used = lp >= 0 ? (log[lp].base || 0) : 0, came = [];
+  for (var j = lp + 1; j < log.length; j++) if (log[j].k === 'came') { used++; came.push(log[j].d); }
+  var c = 0, rows = log.map(function (x) {   // 기록마다 몇 회차였는지
+    if (x.k === 'pay') c = x.base || 0; else if (x.k === 'came') c++;
+    return { k: x.k, d: x.d, no: x.k === 'came' ? c : 0, base: x.k === 'pay' ? (x.base || 0) : 0 };
+  });
+  return { size: size, used: used, left: size - used, paid: lp >= 0 ? log[lp].d : '', dow: TENNIS_DOW, time: TENNIS_TIME, log: rows.slice(-8).reverse() };
+}
+function tennisDo(act, d) {
+  var log = tennisLog(), today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  d = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : today;
+  if (act === 'came' || act === 'skip') {
+    log = log.filter(function (x) { return !((x.k === 'came' || x.k === 'skip') && x.d === d); });   // 같은 날은 하나만
+    log.push({ k: act, d: d, at: Date.now() });
+  } else if (act === 'pay') log.push({ k: 'pay', d: d, base: 0, size: TENNIS_SIZE, at: Date.now() });
+  else if (act === 'undo' && log.length > 1) log.pop();
+  if (log.length > 60) log = log.slice(-60);
+  PropertiesService.getScriptProperties().setProperty('tennis', JSON.stringify(log));
+  return tennisState(log);
+}
+
 /* ---------------- 아침 8시 알림 (웹 푸시) ----------------
  * 휴대폰 홈 화면에 추가한 '공지 보내기' 앱에서 알림을 켜면 구독 주소가 저장됨.
  * 매일 8시(learnTick이 1분마다 확인)에 내용 없는 푸시를 보내면, 휴대폰이 type=pushmsg로 오늘 공지·일정·준비물을 받아 알림으로 띄움.
@@ -965,6 +1001,10 @@ function pushMsg() {
     L.push(parts.length ? '📅 ' + parts.join(', ') + (evs.length > 3 ? ' 외 ' + (evs.length - 3) + '개' : '') : '📅 오늘 가족 일정 없음');
   } catch (e) {}
   var pr = prepList().filter(function (x) { return x.date === today; });
+  try {   // 레슨 날(토) 아침: 몇 회차인지, 다 썼으면 결제 알림
+    var ts = tennisState();
+    if (+Utilities.formatDate(now, tz, 'u') % 7 === ts.dow) L.push(ts.left > 0 ? '🎾 ' + ts.time + ' 테니스 · ' + (ts.used + 1) + '/' + ts.size + '회차' : '🎾 ' + ts.time + ' 테니스 · 4회 다 써서 결제가 필요해요');
+  } catch (e) {}
   if (pr.length) L.push('🎒 지안: ' + pr.map(function (x) { return x.title + (x.prep.length ? '(' + x.prep.join(', ') + ')' : ''); }).join(' / '));
   var wd = ['일', '월', '화', '수', '목', '금', '토'][+Utilities.formatDate(now, tz, 'u') % 7];
   return { title: Utilities.formatDate(now, tz, 'M월 d일') + ' ' + wd + '요일 아침 알림', body: L.join('\n') };

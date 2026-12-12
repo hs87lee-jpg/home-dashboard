@@ -145,6 +145,17 @@
                 font-size: 1.37vw; font-weight: 700; color: #1C9467; margin-bottom: 0.2vw; }
   #h-prep .kidb { font-size: 1.37vw; font-weight: 700; color: #fff; background: #1C9467; border-radius: 2vw; padding: 0.35vw 1vw; cursor: pointer; white-space: nowrap; }
   #h-prep .kidb.cool, .brief-btn.cool { opacity: 0.55; }
+  #h-prep .ph .tnc { margin-left: auto; margin-right: 0.5vw; font-size: 1.27vw; font-weight: 700; color: #1C9467; background: rgba(28,148,103,0.12); border-radius: 2vw; padding: 0.35vw 0.6vw; cursor: pointer; white-space: nowrap; }
+  #h-prep .ph .tnc.warn { color: #fff; background: #E07800; }
+  #h-prep .pp .w.tn { color: #E07800; }
+  .tn-dots { font-size: 3vw; letter-spacing: 0.4vw; color: #1C9467; margin: 0.2vw 0 0.4vw; }
+  .tn-dots i { font-style: normal; color: #C9D1DC; }
+  .tn-b { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 1vw 0 0.4vw; }
+  .tn-b .mbtn { margin: 0 0.8vw 0.8vw 0; min-height: 4.4vw; font-size: 1.76vw; }
+  .tn-b .mbtn.pay { background: #E07800; color: #fff; }
+  .tn-l { font-size: 1.66vw; line-height: 1.7; }
+  .pd-note.due { background: rgba(224,120,0,0.12); color: #B85F00; font-weight: 700; }
+  .tn-l span { color: var(--mist); margin-left: 0.8vw; }
   #h-prep .pp.none { color: var(--mist); }
   #h-prep .pp.hit { cursor: pointer; }
   #h-prep .pp .go { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-style: normal; font-weight: 700; color: #1C9467; margin-left: 0.6vw; }
@@ -773,7 +784,7 @@
 <!-- 설정 -->
 <div class="modal no-nav" id="prepm" style="display:none">
   <div class="sheet prep-sheet">
-    <div class="mh"><b>지안이 준비물</b><span class="mh-sub" id="prep-msg"></span><button class="mbtn ghost" data-act="prepdone">다 챙겼어요 · 지우기</button><button class="mbtn" data-act="prepclose">닫기</button></div>
+    <div class="mh"><b id="prep-ttl">지안이 준비물</b><span class="mh-sub" id="prep-msg"></span><button class="mbtn ghost" id="prep-done" data-act="prepdone">다 챙겼어요 · 지우기</button><button class="mbtn" data-act="prepclose">닫기</button></div>
     <div id="prep-body"></div>
   </div>
 </div>
@@ -1835,6 +1846,9 @@ document.addEventListener("click", function (e) {
   else if (act === "chimetest") { unlockSound(); playChime(); renderVoice(); }
   else if (act === "prepopen") openPrep(el.getAttribute("data-id"));
   else if (act === "prepclose") closePrep();
+  else if (act === "tnopen") openTennis();
+  else if (act === "tnother") { var td = $("tn-days"); if (td) td.style.display = td.style.display === "none" ? "" : "none"; }
+  else if (act === "tndo") tennisDo(el.getAttribute("data-k"), el.getAttribute("data-d"));
   else if (act === "prepchk" && PREP_OPEN) {
     var ck = prepChecks(PREP_OPEN.id), kk = el.getAttribute("data-k"); ck[kk] = !ck[kk];
     try { localStorage.setItem("prepchk_" + PREP_OPEN.id, JSON.stringify(ck)); } catch (e2) {}
@@ -1909,6 +1923,79 @@ function prepLines(max) {
   return out;
 }
 // 일정 위 '지안이 준비물' 칸: 늘 보임. 오늘(저녁 6시부터는 내일) 챙길 것 → 없으면 '없어요', 아래 줄에 그다음 가까운 것(2주 안)
+/* ---------------- 지안 테니스 4회권: 몇 회 썼는지 (휴대폰 '공지 보내기'와 같은 기록) ---------------- */
+var TENNIS = null, TN_KEY = "", TN_OPEN = false, TN_ARM = "", TN_ARM_T = null;
+function setTennis(t) {
+  var k = JSON.stringify(t); if (k === TN_KEY) return;
+  TN_KEY = k; TENNIS = t;
+  if (TN_OPEN) renderTennis();
+  if (AWAY) renderAway(true); else renderPrep();
+}
+function tnDay(d) { var p = d.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function tnMD(d) { var x = tnDay(d); return (x.getMonth() + 1) + "/" + x.getDate() + " " + WEEK[x.getDay()]; }
+function tnRec(d) { if (!TENNIS) return null; for (var i = 0; i < TENNIS.log.length; i++) { var x = TENNIS.log[i]; if (x.d === d && (x.k === "came" || x.k === "skip")) return x; } return null; }
+function tnNextLesson(now) {   // 오늘 또는 다음 레슨 날(토)
+  var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  while (d.getDay() !== TENNIS.dow) d.setDate(d.getDate() + 1);
+  return d;
+}
+// 오늘(저녁엔 내일)이 레슨 날이면 준비물 칸에 한 줄
+function tnLine(eve) {
+  if (!TENNIS) return "";
+  var now = new Date(), f = eve ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : now;
+  if (f.getDay() !== TENNIS.dow) return "";
+  var T = TENNIS, r = tnRec(ymd(f)), when = eve ? "내일" : "오늘", t;
+  if (r && r.k === "came") t = "<b>✓ 테니스 " + r.no + "회차 다녀옴</b><span> · " + (T.left > 0 ? T.left + "회 남음" : "4회 다 씀, 다음 레슨 전에 결제") + "</span>";
+  else if (r) t = "<b>테니스 빠짐</b><span> · " + T.used + "/" + T.size + "회</span>";
+  else if (!eve && now.getHours() >= 13) t = "<b>테니스 다녀왔나요?</b><span> · 눌러서 " + (T.left > 0 ? (T.used + 1) + "회차 " : "") + "체크</span>";
+  else t = T.left > 0 ? "<b>" + T.time + " 테니스 · " + (T.used + 1) + "/" + T.size + "회차</b>" : "<b>" + T.time + " 테니스</b><span> · 4회 다 써서 결제 먼저 해야 해요</span>";
+  return "<div class='pp hit no-nav' data-act='tnopen'><span class='w" + (T.left > 0 || (r && r.k === "came") ? "" : " tn") + "'>🎾 " + when + "</span><span class='t'>" + t + "</span><i class='go'>›</i></div>";
+}
+function tnLine2() {
+  if (!TENNIS) return "";
+  var T = TENNIS, nx = tnNextLesson(new Date());
+  return "<div class='pp hit no-nav' data-act='tnopen'><span class='w" + (T.left > 0 ? "" : " tn") + "'>🎾 테니스</span><span class='t'><b>" + T.used + "/" + T.size + "회</b><span> · " +
+         (T.left > 0 ? T.left + "회 남음 · 다음 " + tnMD(ymd(nx)) + " " + T.time : "다 썼어요 · " + tnMD(ymd(nx)) + " 레슨 전에 결제") + "</span></span><i class='go'>›</i></div>";
+}
+function openTennis() { if (!TENNIS) return; TN_OPEN = true; TN_ARM = ""; $("prep-ttl").innerHTML = "지안 테니스"; $("prep-done").style.display = "none"; $("prep-msg").innerHTML = ""; renderTennis(); $("prepm").style.display = ""; }
+function renderTennis() {
+  var T = TENNIS, now = new Date(), today = ymd(now), r = tnRec(today), nx = tnNextLesson(now), dots = "";
+  for (var i = 0; i < T.size; i++) dots += i < T.used ? "●" : "<i>○</i>";
+  var head = T.used + " / " + T.size + "회 " + (T.left > 0 ? "· " + T.left + "회 남음" : T.used > T.size ? "· 결제 전 " + (T.used - T.size) + "회 더 감" : "· 다 썼어요");
+  var st = r && r.k === "came" ? "✓ 오늘 " + r.no + "회차 다녀왔어요" : r ? "오늘은 빠졌어요" :
+           ymd(nx) === today ? "오늘 " + T.time + " 레슨 · " + (T.used + 1) + "회차" : "다음 레슨 " + tnMD(ymd(nx)) + " " + T.time + " · " + (T.left > 0 ? (T.used + 1) + "회차" : "그 전에 결제해야 해요");
+  var days = "";
+  for (var k = 1; k <= 6; k++) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k); days += "<button class='mbtn ghost' data-act='tndo' data-k='came' data-d='" + ymd(d) + "'>" + tnMD(ymd(d)) + "</button>"; }
+  var log = "";
+  for (var j = 0; j < T.log.length; j++) {
+    var x = T.log[j];
+    log += "<div>" + (x.k === "pay" ? "💳 " + (x.d ? tnMD(x.d) + " " : "") + "새 " + T.size + "회권 시작" + (x.base ? " <span>앞의 " + x.base + "회는 날짜 없이 넣음</span>" : "") : (x.d ? tnMD(x.d) : "") + (x.k === "came" ? " · 다녀옴 <span>" + x.no + "회차</span>" : " · 빠짐")) + "</div>";
+  }
+  $("prep-body").innerHTML =
+    "<div class='pd-when'>매주 토요일 " + T.time + " · " + T.size + "회권</div>" +
+    "<div class='pd-t'>" + head + "</div><div class='tn-dots'>" + dots + "</div>" +
+    "<div class='pd-note" + (T.left > 0 ? "" : " due") + "'>" + st + "</div>" +
+    "<div class='tn-b'>" +
+      (r && r.k === "came" ? "" : "<button class='mbtn' data-act='tndo' data-k='came' data-d='" + today + "'>✓ 오늘 다녀왔어요</button>") +
+      "<button class='mbtn ghost' data-act='tnother'>다른 날 다녀왔어요</button>" +
+      (r ? "" : "<button class='mbtn ghost' data-act='tndo' data-k='skip' data-d='" + ymd(nx) + "'>" + (ymd(nx) === today ? "오늘" : "이번 주") + " 빠져요</button>") +
+      "<button class='mbtn pay' data-act='tndo' data-k='pay'>" + (TN_ARM === "pay" ? "한 번 더 누르면 새 4회 시작" : "💳 결제했어요") + "</button>" +
+      "<button class='mbtn ghost' data-act='tndo' data-k='undo'>" + (TN_ARM === "undo" ? "한 번 더 누르면 지워요" : "↩ 마지막 기록 지우기") + "</button>" +
+    "</div><div class='tn-b' id='tn-days' style='display:none'>" + days + "</div>" +
+    "<div class='pd-h'>기록</div><div class='tn-l'>" + (log || "<span>아직 없어요</span>") + "</div>";
+}
+function tennisDo(k, d) {
+  if ((k === "pay" || k === "undo") && TN_ARM !== k) {   // 결제·지우기는 두 번 눌러야
+    TN_ARM = k; renderTennis(); if (TN_ARM_T) clearTimeout(TN_ARM_T);
+    TN_ARM_T = setTimeout(function () { TN_ARM = ""; if (TN_OPEN) renderTennis(); }, 4000); return;
+  }
+  TN_ARM = ""; $("prep-msg").innerHTML = "저장하는 중…";
+  jsonp("tennis&act=" + k + (d ? "&d=" + d : ""), "onTennis");
+}
+window.onTennis = function (d) {
+  if (!d || !d.log) { $("prep-msg").innerHTML = "저장하지 못했어요. 다시 눌러 주세요."; return; }
+  $("prep-msg").innerHTML = "저장했어요"; TN_KEY = ""; setTennis(d);
+};
 function prepTab() {
   var now = new Date(), eve = now.getHours() >= CONFIG.eveningFrom, f = eve ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : now,
       fd = ymd(f), lim = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14)), focus = [], next = null;
@@ -1923,14 +2010,17 @@ function prepTab() {
     return "<div class='pp hit no-nav' data-act='prepopen' data-id='" + esc(x.id) + "'><span class='w'>" + (x.kind === "due" ? "📄 " : "🎒 ") + when + "</span><span class='t'><b>" + esc(x.title) + (x.kind === "due" ? " 내기" : "") + "</b>" +
            (stuff ? "<span> · " + esc(stuff) + "</span>" : "") + "</span><i class='go'>›</i></div>";
   };
-  var lab = eve ? "내일" : "오늘", h = "";
+  var lab = eve ? "내일" : "오늘", h = "", tl = tnLine(eve);
+  if (tl) h += tl;
   for (var k = 0; k < focus.length && k < 2; k++) h += line(focus[k], lab);
-  if (!focus.length) h += "<div class='pp none'>" + lab + "은 챙길 것 없어요</div>";
-  if (focus.length < 2 && next) {
+  if (!focus.length && !tl) h += "<div class='pp none'>" + lab + "은 챙길 것 없어요</div>";
+  if (focus.length < 2 && next && !(tl && focus.length)) {
     var p = next.date.split("-"), dd = new Date(+p[0], +p[1] - 1, +p[2]), tm1 = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
     h += line(next, next.date === tm1 ? "내일" : (+p[1]) + "/" + (+p[2]) + " " + WEEK[dd.getDay()]);
   }
-  return "<div class='ph'><span style='white-space:nowrap'>" + lab + " 지안이 준비물</span><span class='kidb hit no-nav" + (briefOn !== "kid" && coolLeft("kid") ? " cool" : "") + "' id='brief-btn-kid' data-act='kidbrief'>" +
+  var nl = (h.match(/class='pp/g) || []).length;
+  if (!tl && nl < 2) h += tnLine2();   // 레슨 날이 아니면 자리가 남을 때만 남은 횟수 한 줄
+  return "<div class='ph'><span style='white-space:nowrap'>" + lab + " 지안이 준비물</span>" + "<span class='kidb hit no-nav" + (briefOn !== "kid" && coolLeft("kid") ? " cool" : "") + "' id='brief-btn-kid' data-act='kidbrief'>" +
          (briefOn === "kid" ? "■ 멈추기" : briefLabel("kid")) + "</span></div>" + h;
 }
 function renderPrep() { setHtml($("h-prep"), prepTab()); $("h-prep").style.display = ""; }
@@ -1959,7 +2049,7 @@ function openPrep(id) {
   $("prep-msg").innerHTML = "";
   $("prepm").style.display = "";
 }
-function closePrep() { $("prepm").style.display = "none"; PREP_OPEN = null; }
+function closePrep() { $("prepm").style.display = "none"; PREP_OPEN = null; TN_OPEN = false; $("prep-ttl").innerHTML = "지안이 준비물"; $("prep-done").style.display = ""; }
 window.onPrepDel = function (d) {
   if (!d || !d.prep) { $("prep-msg").innerHTML = "지우지 못했어요. 다시 눌러 주세요."; return; }
   PREP = d.prep; PREP_KEY = JSON.stringify(d.prep); closePrep(); renderEvents();
@@ -2034,6 +2124,7 @@ function setAwayMode(md) {
 function setAwayCfg(a) { if (!a || !a.wk) return; AWAYCFG = a; try { localStorage.setItem("awaycfg", JSON.stringify(a)); } catch (e) {} applyAway(); if ($("setm").style.display !== "none") renderSettings(); }
 window.onAway = function (d) {
   if (d && d.chime !== undefined) loadChime(d.chime);
+  if (d && d.tennis) setTennis(d.tennis);
   if (d && d.prep) { var k = JSON.stringify(d.prep); if (k !== PREP_KEY) { PREP_KEY = k; PREP = d.prep; if (AWAY) renderAway(true); else renderEvents(); } }
   if (d && d.away) setAwayCfg(d.away); if (d && d.notices) window.onNotice(d);
 };
@@ -2561,7 +2652,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261211213252";
+var PAGE_VERSION = "20261212123944";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

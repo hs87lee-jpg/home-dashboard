@@ -70,6 +70,8 @@
   .pv:first-child { border-top: 0; }
   .pv .d { flex: 0 0 auto; font-weight: 700; font-size: 15px; min-width: 64px; }
   .pv .tx { flex: 1; font-size: 15px; } .pv .tx small { display: block; color: var(--mist); font-size: 13px; }
+  .tn-dots { font-size: 22px; letter-spacing: 3px; color: #1C9467; margin-top: 4px; } .tn-dots i { font-style: normal; color: #C9D1DC; }
+  #tn-b button.pay { background: #E07800; color: #fff; } #tn-b button.ok { background: #1C9467; color: #fff; }
   .pv button { border: 0; background: var(--ink); color: var(--mist); border-radius: 10px; min-height: 40px; padding: 0 12px; font: 600 14px/1 inherit; }
 </style>
 </head>
@@ -114,6 +116,13 @@
     <div id="rv"></div>
     <div class="now-h" style="margin-top:14px">아이패드에 보이는 준비물</div>
     <div id="pl"><div class="none">불러오는 중…</div></div>
+  </div>
+  <div class="card">
+    <div class="now-h">🎾 지안 테니스 <span style="font-size:12px">(4회권 · 매주 토요일 12시 · 아이패드와 같은 기록)</span></div>
+    <div class="aw-st" id="tn"><span class="none">불러오는 중…</span></div>
+    <div class="quick" id="tn-b" style="margin:12px 0 0"></div>
+    <div class="quick" id="tn-d" style="display:none;margin:4px 0 0"></div>
+    <div id="tn-l" style="margin-top:6px"></div>
   </div>
   <div class="card">
     <div class="now-h">아침 8시 알림 <span style="font-size:12px">(공지 · 오늘 가족 일정 · 지안이 준비물)</span></div>
@@ -275,6 +284,54 @@ if (!API || !TOKEN) {
     }
   };
   vcLoad();
+  /* ---------- 지안 테니스 4회권: 다녀옴 / 다른 날 / 빠짐 / 결제 / 지우기 ---------- */
+  var TN = null, TN_ARM = "", TN_T = null, WKD = ["일", "월", "화", "수", "목", "금", "토"];
+  function p2(n) { return (n < 10 ? "0" : "") + n; }
+  function ymdT(d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+  function md(s2) { var a = s2.split("-"), d = new Date(+a[0], +a[1] - 1, +a[2]); return (+a[1]) + "/" + (+a[2]) + " " + WKD[d.getDay()]; }
+  function tnRender(msg) {
+    var T = TN; if (!T) return;
+    var now = new Date(), today = ymdT(now), r = null, nx = new Date(now.getFullYear(), now.getMonth(), now.getDate()), i, dots = "";
+    while (nx.getDay() !== T.dow) nx.setDate(nx.getDate() + 1);
+    for (i = 0; i < T.log.length; i++) if (T.log[i].d === today && (T.log[i].k === "came" || T.log[i].k === "skip")) r = T.log[i];
+    for (i = 0; i < T.size; i++) dots += i < T.used ? "●" : "<i>○</i>";
+    var st = r && r.k === "came" ? "✓ 오늘 " + r.no + "회차 다녀왔어요" : r ? "오늘은 빠졌어요" :
+             ymdT(nx) === today ? "오늘 " + T.time + " 레슨 · " + (T.left > 0 ? (T.used + 1) + "회차" : "결제 먼저") : "다음 레슨 " + md(ymdT(nx)) + " " + T.time + (T.left > 0 ? " · " + (T.used + 1) + "회차" : " · 그 전에 결제");
+    $("tn").innerHTML = T.used + " / " + T.size + "회 · " + (T.left > 0 ? T.left + "회 남음" : "다 썼어요") + "<div class='tn-dots'>" + dots + "</div><small" + (T.left > 0 ? "" : " style='color:#B85F00;font-weight:700'") + ">" + st + (msg ? " · " + esc(msg) : "") + "</small>";
+    var b = (r && r.k === "came" ? "" : "<button class='ok' data-k='came' data-d='" + today + "'>✓ 오늘 다녀왔어요</button>") +
+            "<button data-k='other'>다른 날 다녀왔어요</button>" +
+            (r ? "" : "<button data-k='skip' data-d='" + ymdT(nx) + "'>" + (ymdT(nx) === today ? "오늘" : "이번 주") + " 빠져요</button>") +
+            "<button class='pay' data-k='pay'>" + (TN_ARM === "pay" ? "한 번 더 누르면 새 4회 시작" : "💳 결제했어요") + "</button>" +
+            "<button data-k='undo'>" + (TN_ARM === "undo" ? "한 번 더 누르면 지워요" : "↩ 마지막 기록 지우기") + "</button>";
+    $("tn-b").innerHTML = b;
+    var dd = "";
+    for (i = 1; i <= 6; i++) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); dd += "<button data-k='came' data-d='" + ymdT(d) + "'>" + md(ymdT(d)) + "</button>"; }
+    $("tn-d").innerHTML = dd;
+    var l = "";
+    for (i = 0; i < T.log.length; i++) {
+      var x = T.log[i];
+      l += "<div class='pv'><span class='d'>" + (x.d ? md(x.d) : "") + "</span><span class='tx'>" +
+           (x.k === "pay" ? "💳 새 " + T.size + "회권 시작" + (x.base ? "<small>앞의 " + x.base + "회는 날짜 없이 넣음</small>" : "") : x.k === "came" ? "다녀옴 · " + x.no + "회차" : "빠짐") + "</span></div>";
+    }
+    $("tn-l").innerHTML = l;
+    var bs = document.querySelectorAll("#tn-b button, #tn-d button");
+    for (i = 0; i < bs.length; i++) bs[i].onclick = tnClick;
+  }
+  function tnClick() {
+    var k = this.getAttribute("data-k"), d = this.getAttribute("data-d");
+    if (k === "other") { $("tn-d").style.display = $("tn-d").style.display === "none" ? "" : "none"; return; }
+    if ((k === "pay" || k === "undo") && TN_ARM !== k) {
+      TN_ARM = k; tnRender(); if (TN_T) clearTimeout(TN_T);
+      TN_T = setTimeout(function () { TN_ARM = ""; tnRender(); }, 4000); return;
+    }
+    TN_ARM = ""; $("tn-d").style.display = "none";
+    tnRender("저장하는 중…");
+    call("type=tennis&act=" + k + (d ? "&d=" + d : ""), function (r) {
+      if (!r || !r.log) { tnRender("저장하지 못했어요. 다시 눌러 주세요"); return; }
+      TN = r; tnRender("저장했어요");
+    });
+  }
+  call("type=tennis", function (r) { if (r && r.log) { TN = r; tnRender(); } else $("tn").innerHTML = "<span class='none'>불러오지 못했어요</span>"; });
   // 빠른 문구: 누르면 내용 칸에 채움 (보내기는 직접)
   var qb = $("quick").getElementsByTagName("button");
   for (var k = 0; k < qb.length; k++) qb[k].onclick = function () { $("t").value = this.textContent; $("c").textContent = this.textContent.length + "/60"; };
