@@ -63,7 +63,7 @@ function doGet(e) {
       return out(cb, { notices: nl, push: pr }); }
     if (p.type === 'delnotice') return out(cb, { notices: removeNotice(p.token, p.id) });
     if (p.type === 'acknotice') return out(cb, { notices: ackNotice(p.id) });
-    if (p.type === 'insta') return out(cb, p.done ? instaDone(p.done) : instaGet());   // Insta.gs
+    if (p.type === 'insta') return out(cb, instaRoute(p));   // Insta.gs
     return out(cb, getCalendar());
   } catch (err) {
     return out(cb, { error: String(err) });

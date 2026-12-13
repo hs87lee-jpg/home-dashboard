@@ -88,6 +88,11 @@
   .ig .si.done .tx { opacity: .45; }
   .ig .si.done .igb { background: #1C9467; border-color: #1C9467; color: #fff; opacity: 1; }
   .ig .igh { margin: 12px 0 2px; font-size: 13px; font-weight: 700; color: #7A8799; }
+  .ig .igft { margin-top: 14px; padding-top: 12px; border-top: 1px solid #EEF2F6; font-size: 13px; color: #7A8799; }
+  .ig .igft b { color: #334155; }
+  .ig .igmore { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 0; border-radius: 12px; background: #1C9467; color: #fff; font: 700 16px/1 inherit; }
+  .ig .igmore[disabled] { opacity: .6; }
+  .ig .igst { margin-top: 8px; font-size: 13px; color: #334155; }
   .ig .igerr { color: #C2410C; font-size: 13px; padding: 6px 2px; }
   .si.done .ck { background: #1C9467; border-color: #1C9467; } .si.done .tx { text-decoration: line-through; color: #9AA7B8; }
   .sh-clr { margin-top: 10px; background: none; border: 0; color: #475467; font-size: 14px; text-decoration: underline; padding: 4px 0; }
@@ -403,15 +408,38 @@ if (!API || !TOKEN) {
     setBadge("insta", g && g.picks ? g.picks.length : 0);
     if (!g || !g.picks) { $("ig-l").innerHTML = "<div class='none'>불러오지 못했어요</div>"; return; }
     var s = igSlot(), miss = (g.at || 0) < s.getTime() ? "<div class='none' style='color:#C2410C'>⚠️ 맥북이 꺼져 있어서 " + (s.getMonth() + 1) + "/" + s.getDate() + " 오후 7시 반 글 찾기를 못 했어요. 맥북을 켜면 바로 찾아서 보내요." + (g.picks.length ? " 아래는 지난번 목록이에요." : "") + "</div>" : "";
-    if (!g.picks.length) { $("ig-l").innerHTML = miss || "<div class='none'>오늘 반응할 글이 없어요</div>"; return; }
+    var foot = igFoot(g);
+    if (!g.picks.length) { $("ig-l").innerHTML = (miss || "<div class='none'>오늘 반응할 글이 없어요</div>") + foot; igMoreBind(); return; }
     var h = "<div class='none' id='ig-n'>남은 글 " + g.picks.length + "개 · 글을 눌러 인스타에서 반응하고 '했어요'를 눌러요</div>", last = "";
     for (var i = 0; i < g.picks.length; i++) { var x = g.picks[i];
       if (x.kind && x.kind !== last) { last = x.kind; h += "<div class='igh'>" + (x.kind === "신규" ? "🌱 새 계정 · 먼저 말 걸기" : "🔥 인기글 · 많은 사람이 보는 곳") + "</div>"; }
       h += "<div class='si'><a class='tx' style='color:inherit;text-decoration:none' href='" + esc(x.url) + "'><b>@" + esc(x.handle) + "</b> <small style='color:#7A8799'>" + esc(x.at.slice(5).replace("-", "/")) + " · 댓글 " + x.comments + (x.likes != null ? " · 좋아요 " + x.likes : "") + "</small>" +
         (x.caption ? "<br><small style='color:#7A8799'>" + esc(x.caption.replace(/^\[(인기|신규)\] /, "")) + "</small>" : "") + "</a><button type='button' class='igb' data-u='" + esc(x.url) + "'>했어요</button></div>"; }
-    $("ig-l").innerHTML = miss + h;
+    $("ig-l").innerHTML = miss + h + foot;
     var bs = document.querySelectorAll("#ig-l [data-u]");
     for (i = 0; i < bs.length; i++) bs[i].onclick = igDone;
+    igMoreBind();
+  }
+  // 아래쪽: 마지막으로 찾은 시간 + '더 추천해 주세요'. 맥 스튜디오가 5분마다 요청을 보고, 지난번 찾은 지 1시간(인스타 조회 한도)이 지나면 찾아 보낸다
+  var IG_COOL = 60 * 60000;   // 맥 스튜디오 lib/engage.ts COOLDOWN과 같게
+  function igFoot(g) {
+    if (!g.at) return "";
+    var now = Date.now(), ready = g.at + IG_COOL, wait = Math.ceil((ready - now) / 60000);
+    var h = "<div class='igft'><div>마지막으로 찾은 시간 <b>" + ringClock(g.at) + "</b>" + (wait > 0 ? " · 다시 찾기까지 " + wait + "분 (" + ringClock(ready) + "부터)" : " · 지금 다시 찾을 수 있어요") + "</div>";
+    if (g.more > g.at) {
+      var due = Math.max(g.more, ready);
+      h += "<div class='igst'>" + (now < ready ? "요청했어요 · " + ringClock(ready) + "에 맥북이 찾아서 보내요" :
+        now - due > 15 * 60000 ? "⚠️ 맥북이 꺼져 있는 것 같아요. 켜면 바로 찾아서 보내요." : "요청했어요 · 맥북이 찾는 중이에요 (5분쯤)") + "</div>";
+    } else h += "<button type='button' class='igmore' id='ig-more'>" + (g.picks.length ? "더 추천해 주세요" : "다 했어요 · 더 추천해 주세요") + "</button>" +
+      (wait > 0 ? "<div class='igst'>지금 누르면 " + ringClock(ready) + "에 찾아요</div>" : "");
+    return h + "</div>";
+  }
+  function igMoreBind() {
+    var b = $("ig-more"); if (!b) return;
+    b.onclick = function () { b.disabled = true; b.textContent = "…"; call("type=insta&more=1", function (g) {
+      if (!g || g.error || !g.picks) { b.disabled = false; b.textContent = "다시 눌러 주세요 (저장 못 함)"; return; }
+      igRender(g);
+    }); };
   }
   // 다시 그리지 않고 그 줄만 바꾼다(목록이 밀리지 않게). 실패하면 되돌리고 그 줄 아래에 알린다
   function igDone() {
