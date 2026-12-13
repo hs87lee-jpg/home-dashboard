@@ -108,3 +108,4 @@
 - 휴대폰 '공지 보내기'의 🌿 칸에서 누르면 인스타에서 열리고, '했어요'를 누르면 빠져요(다음 날 스튜디오가 받아 가서 다시 안 골라요).
 - 아침 8시 알림에 '🌿 인스타 반응할 글 N개' 한 줄 (글이 있을 때만). 좋아요·댓글은 자동으로 하지 않아요.
 - Apps Script에 `Insta.gs` 파일을 추가하고, `Code.gs`의 doGet에 `type=insta` 줄, pushMsg에 `instaLine()` 줄이 있어야 해요.
+- 서버 반영 방법: `Insta.gs`의 함수들을 Apps Script에 넣고(별도 파일이든 Code.gs 끝이든), Code.gs의 doPost가 `picks`가 오면 `instaPost`로 넘겨요. doPost는 프로젝트에 하나만 있어야 해서 Insta.gs에는 doPost를 두지 않아요.
