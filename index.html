@@ -599,6 +599,13 @@
   .h-wx .w-now { font-size: 3.2vw; font-weight: 300; }
   .h-wx .w-desc { font-size: 1.56vw; line-height: 1.3; margin-left: 1.4vw; -webkit-flex: 1 1 auto; flex: 1 1 auto; }
   .h-wx .air-mini { font-size: 1.37vw; line-height: 1.3; padding-left: 1vw; margin-left: 0; }
+  /* 날씨 칸 오른쪽: 오늘 챙길 것(우산·미세먼지·따뜻하게·환기)을 두 줄로, 브리핑 버튼은 세로로 */
+  .h-wx .tips { -webkit-flex: 0 1 auto; flex: 0 1 auto; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: flex-end; justify-content: flex-end;
+                max-width: 24vw; margin-left: auto; padding-left: 1vw; }
+  .h-wx .tips span { font-size: 1.3vw; font-weight: 600; line-height: 1.35; padding: 0.1vw 0.6vw; border-radius: 1vw; background: var(--ink); margin: 0.1vw 0 0.1vw 0.4vw; white-space: nowrap; color: var(--mist); }
+  .h-wx .tips .rain { color: var(--city); } .h-wx .tips .vent { color: #1C9467; } .h-wx .tips .cold { color: var(--mist); }
+  .bstack { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; margin-left: 1.2vw; }
+  .bstack .brief-btn { padding: 0.15vw 0 !important; }
   .wx-now .brief-btn { float: none; -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.37vw; padding: 0.3vw 0 0.3vw 1.2vw; margin: 0; }
   .wx-strip { display: -webkit-flex; display: flex; margin-top: 0.7vw; }
   .wx-strip .hours { display: -webkit-flex; display: flex; }
@@ -737,10 +744,8 @@
       <div class="wx-now">
         <div class="w-now" id="w-now">--°</div>
         <div class="w-desc" id="w-desc"></div>
-        <div class="air-mini" id="air"></div>
-        <span class="brief-btn hit" id="brief-btn-day" style="display:none">▶ 오늘 브리핑</span>
-        <span class="brief-btn hit" id="brief-btn-week" style="display:none">▶ 주간 브리핑</span>
-        <span class="sw hit no-nav" data-act="awtoggle"><span class="lb">절전</span><span class="tr"></span></span>
+        <div class="tips" id="wx-tips"></div>
+        <span class="bstack"><span class="brief-btn hit" id="brief-btn-day" style="display:none">▶ 오늘 브리핑</span><span class="brief-btn hit" id="brief-btn-week" style="display:none">▶ 주간 브리핑</span></span>
         <span id="mute" class="mute" title="화면을 한 번 누르면 알림 소리가 켜져요">🔇</span>
         <span class="gear hit no-nav" data-act="setopen">⚙</span>
       </div>
@@ -966,16 +971,19 @@ function get(url, cb) {
 /* ---------------- 시계 ---------------- */
 var latest = { temp: null, desc: "" }, WX = null;   // WX: 날짜별 날씨
 var OUT = { rain: false, dust: false, cold: false };   // 외출 준비 표시
-function outingHtml() {
+var AIR_G = null;   // 미세·초미세 중 나쁜 쪽 등급 ["보통", "g2"]
+function renderTips() {   // 날씨 칸의 '오늘 챙길 것' 칩
+  var el = $("wx-tips"); if (!el) return;
   var vw = ventWindow(), nh = new Date().getHours();
-  var tight = vw && OUT.rain && OUT.dust && OUT.cold;   // 네 개가 다 뜨면 한 줄에 들어가게 나머지는 그림만
-  var h = (OUT.rain ? "<span class='rain'>☂" + (tight ? "" : " 우산") + "</span>" : "") + (OUT.dust ? "<span class='dust'>😷" + (tight ? "" : " 마스크") + "</span>" : "") + (OUT.cold ? "<span class='cold'>🧣" + (tight ? "" : " 따뜻하게") + "</span>" : "") +
+  var h = (OUT.rain ? "<span class='rain'>☂ 우산</span>" : "") +
+          (AIR_G ? "<span class='" + AIR_G[1] + "'>" + (OUT.dust ? "😷 " : "") + "미세먼지 " + AIR_G[0] + "</span>" : "") +
+          (OUT.cold ? "<span class='cold'>🧣 따뜻하게</span>" : "") +
           (vw ? "<span class='vent'>🪟 환기 " + (vw.h <= nh ? "" : vw.h) + "~" + (vw.h + 2) + "시</span>" : "");
-  return h ? "<span class='outing'>" + h + "</span>" : "";
+  setHtml(el, h);
 }
 var TICK_KEY = "";
 function tick() {
-  ringCheck(); netCheck(); dimCheck();
+  ringCheck(); netCheck(); dimCheck(); renderTips();
   applyAway();
   if (AWAY) { renderAway(); return; }   // 절전 중에는 절전 화면(시계·다음 날)만, 1분에 한 번
   var d = new Date();
@@ -1106,7 +1114,7 @@ function loadWeather() {
     // 외출 준비: 지금부터 밤 10시까지 비 확률, 지금 체감 온도
     var popMax = 0;
     for (var pi = start; pi < hr.time.length && hr.time[pi].slice(0, 10) === ymd(now) && +hr.time[pi].slice(11, 13) <= 22; pi++) popMax = Math.max(popMax, hr.precipitation_probability[pi] || 0);
-    OUT.rain = popMax >= 50; OUT.cold = c.apparent_temperature <= 2;
+    OUT.rain = popMax >= 50; OUT.cold = c.apparent_temperature <= 2; renderTips();
     var h = "";
     for (var k = 0; k < 12; k += 3) {
       var j = start + k; if (j >= hr.time.length) break;
@@ -1172,7 +1180,8 @@ function loadAir() {
     AIR_H = a.hourly || null; TICK_KEY = "";
     var g10 = grade(pm10, [30, 80, 150]), g25 = grade(pm25, [15, 35, 75]);
     OUT.dust = pm10 > 80 || pm25 > 35;
-    $("air").innerHTML = "미세 <b class='" + g10[1] + "'>" + g10[0] + "</b><br>초미세 <b class='" + g25[1] + "'>" + g25[0] + "</b>";
+    AIR_G = (g25[1] > g10[1]) ? g25 : g10;   // 둘 중 나쁜 쪽 하나만
+    renderTips();
   });
 }
 
@@ -1464,7 +1473,7 @@ window.onBus = function (d, again) {   // again: 저장된 정보로 다시 그�
     var name = (cards[c2].match(/data-stop='([^']*)'/) || [])[1] || "";
     var wk2 = +((cards[c2].match(/data-walk='(\d+)'/) || [])[1] || 0);
     out += "<div class='bgroup'><div class='bgh'><span class='nm'>" + name + "</span>" + (wk2 ? "<span class='walk'>걸어서 " + wk2 + "분</span>" : "") +
-           (name === "송상현광장" ? "<span class='pickbtn hit no-nav' data-act='open'>" + (pinCount() ? "★ 탈 버스 " + pinCount() : "★ 탈 버스 고르기") + "</span>" : "") + (g === 0 ? outingHtml() : "") + "</div>" +
+           (name === "송상현광장" ? "<span class='pickbtn hit no-nav' data-act='open'>" + (pinCount() ? "★ 탈 버스 " + pinCount() : "★ 탈 버스 고르기") + "</span>" : "") + "</div>" +
            "<div class='bdirs'>" + cards[c2] + (cards[c2 + 1] || "") + "</div></div>";
     g++;
   }
@@ -2612,7 +2621,7 @@ function ddayList() {
 function renderMainDday() {
   var el = $("h-dd"); if (!el) return;
   var L = ddayList(), h = "";
-  for (var i = 0; i < L.length && i < 2; i++) h += "<span>" + L[i].i + " " + esc(L[i].n) + "<b>" + (L[i].diff === 0 ? "오늘" : "D-" + L[i].diff) + "</b></span>";
+  for (var i = 0; i < L.length && i < 1; i++) h += "<span>" + L[i].i + " " + esc(L[i].n) + "<b>" + (L[i].diff === 0 ? "오늘" : "D-" + L[i].diff) + "</b></span>";
   setHtml(el, h);
 }
 
@@ -2827,7 +2836,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261213144447";
+var PAGE_VERSION = "20261213152140";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
