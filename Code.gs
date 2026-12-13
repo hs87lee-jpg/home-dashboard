@@ -41,7 +41,12 @@ function doGet(e) {
     if (p.type === 'brief') return out(cb, getBrief());
     if (p.type === 'briefaudio') return out(cb, getBriefAudio(p.kind));
     if (p.type === 'learned') return out(cb, getLearned());
-    if (p.type === 'notice') { var ch = chimeInfo(); return out(cb, { notices: noticeList(), away: getAway(), prep: prepList(), chime: ch ? ch.id : '', tennis: tennisState() }); }
+    if (p.type === 'notice') {
+      if (p.ipad === '1') try { ipadSeen(p); } catch (e) {}
+      var ch = chimeInfo(); return out(cb, { notices: noticeList(), away: getAway(), prep: prepList(), chime: ch ? ch.id : '', tennis: tennisState(), shop: shopList() });
+    }
+    if (p.type === 'ipadstat') return out(cb, ipadStat());
+    if (p.type === 'shop') return out(cb, { shop: p.act ? shopDo(p.act, p) : shopList() });
     if (p.type === 'tennis') return out(cb, p.act ? tennisDo(p.act, p.d) : tennisState());
     if (p.type === 'chimeaudio') return out(cb, getChimeAudio());
     if (p.type === 'chimeok') { PropertiesService.getScriptProperties().setProperty('chime_ipad', JSON.stringify({ id: String(p.id || ''), at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm') })); return out(cb, { ok: 1 }); }   // 아이패드가 새 목소리를 받았다고 알림
@@ -905,6 +910,46 @@ function tennisDo(act, d) {
   if (log.length > 60) log = log.slice(-60);
   PropertiesService.getScriptProperties().setProperty('tennis', JSON.stringify(log));
   return tennisState(log);
+}
+
+/* ---------------- 아이패드 연결 확인 (휴대폰 '공지 보내기' 맨 위에 표시) ----------------
+ * 아이패드가 공지를 받아 갈 때(켜짐 1분·절전 3분마다) ipad=1 을 붙여 보냄 → 마지막 연결 시각을 남김 */
+function ipadSeen(p) {
+  var v = JSON.stringify({ at: Date.now(), aw: p.aw === '1', v: String(p.v || '').slice(0, 20) });
+  CacheService.getScriptCache().put('ipad_seen', v, 21600);
+  var pr = PropertiesService.getScriptProperties(), old = pr.getProperty('ipad_seen');
+  if (!old || Date.now() - JSON.parse(old).at > 10 * 60000 || JSON.parse(old).aw !== (p.aw === '1')) pr.setProperty('ipad_seen', v);   // 오래 꺼져도 마지막 시각이 남게 (10분에 한 번만 저장)
+}
+function ipadStat() {
+  var v = CacheService.getScriptCache().get('ipad_seen') || PropertiesService.getScriptProperties().getProperty('ipad_seen');
+  var o = v ? JSON.parse(v) : null;
+  return { seen: o ? o.at : 0, aw: o ? o.aw : false, v: o ? o.v : '', now: Date.now() };
+}
+
+/* ---------------- 장보기 목록 (메인 화면 + 휴대폰) ----------------
+ * [{id, t, at, done}] — 산 것은 done 시각을 남겨 줄을 긋고, 12시간 뒤 저절로 지움 */
+function shopList() {
+  var raw = PropertiesService.getScriptProperties().getProperty('shop'), L = raw ? JSON.parse(raw) : [], now = Date.now();
+  return L.filter(function (x) { return !x.done || now - x.done < 12 * 3600000; });
+}
+function shopSave(L) { PropertiesService.getScriptProperties().setProperty('shop', JSON.stringify(L.slice(-40))); return L; }
+function shopDo(act, p) {
+  var lock = LockService.getScriptLock(); try { lock.waitLock(8000); } catch (e) {}   // 두 사람이 동시에 넣어도 하나가 사라지지 않게
+  try { return shopDo_(act, p); } finally { try { lock.releaseLock(); } catch (e) {} }
+}
+function shopDo_(act, p) {
+  var L = shopList();
+  if (act === 'add') {
+    String(p.item || '').split(/[,\n]/).forEach(function (t) {
+      t = t.replace(/\s+/g, ' ').trim().slice(0, 30);
+      if (!t) return;
+      var same = L.filter(function (x) { return x.t === t; })[0];
+      if (same) { same.done = 0; same.at = Date.now(); } else L.push({ id: String(Date.now()) + Math.floor(Math.random() * 1000), t: t, at: Date.now(), done: 0 });
+    });
+  } else if (act === 'chk') L.forEach(function (x) { if (x.id === p.id) x.done = x.done ? 0 : Date.now(); });
+  else if (act === 'del') L = L.filter(function (x) { return x.id !== p.id; });
+  else if (act === 'clr') L = L.filter(function (x) { return !x.done; });
+  return shopSave(L);
 }
 
 /* ---------------- 아침 8시 알림 (웹 푸시) ----------------

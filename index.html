@@ -353,9 +353,34 @@
   #s-home.has-notice .h-mid { margin-bottom: 0; }
   #s-home.has-notice .h-clock .time { font-size: 12vw; }
   /* 외출 준비 */
-  .outing { float: right; margin-right: 1.2vw; }
-  .outing span { display: inline-block; font-size: 1.37vw; font-weight: 600; padding: 0.15vw 0.8vw; border-radius: 1vw; background: var(--ink); margin-left: 0.5vw; }
-  .outing .rain { color: var(--city); } .outing .dust { color: #D23F3F; } .outing .cold { color: var(--mist); }
+  .outing { float: right; margin-right: 0.6vw; white-space: nowrap; }
+  .outing span { display: inline-block; font-size: 1.3vw; font-weight: 600; padding: 0.15vw 0.6vw; border-radius: 1vw; background: var(--ink); margin-left: 0.4vw; }
+  .outing .rain { color: var(--city); } .outing .dust { color: #D23F3F; } .outing .cold { color: var(--mist); } .outing .vent { color: #1C9467; }
+  /* 날짜 아래 D-day 한 줄 */
+  #h-dd { font-size: 1.37vw; font-weight: 600; color: var(--mist); margin-top: 0.3vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #h-dd b { color: var(--city); margin-left: 0.3vw; }
+  #h-dd span + span { margin-left: 1.2vw; }
+  /* 장보기: 일정 칸 맨 아래 */
+  #h-shop { margin-top: auto; background: rgba(37,99,235,0.08); border-radius: 0.9vw; padding: 0.6vw 1vw; font-size: 1.56vw; line-height: 1.45; color: var(--foam); cursor: pointer; }
+  .h-sched > #h-shop { -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+  #h-shop .sh { font-weight: 700; color: var(--city); margin-right: 0.6vw; white-space: nowrap; }
+  #h-shop .it { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #h-shop.none { color: var(--mist); font-size: 1.37vw; }
+  #h-shop .go { float: right; color: var(--mist); }
+  .shop-add { display: -webkit-flex; display: flex; margin: 0.4vw 0 1.2vw; }
+  .shop-add input { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; font-size: 2.05vw; padding: 1vw 1.4vw; border: 0.15vw solid #C9D3E0; border-radius: 0.9vw; margin-right: 1vw; }
+  .shop-l .si { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 2.05vw; padding: 1vw 0.4vw; border-bottom: 1px solid #E3E8EF; }
+  .shop-l .si .ck { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 3vw; height: 3vw; border: 0.2vw solid #9AA7B8; border-radius: 0.6vw; margin-right: 1.4vw; text-align: center; line-height: 2.7vw; font-size: 2vw; color: #fff; }
+  .shop-l .si .tx { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+  .shop-l .si .x { color: #9AA7B8; padding: 0 1vw; font-size: 1.76vw; }
+  .shop-l .si.done .ck { background: #1C9467; border-color: #1C9467; }
+  .shop-l .si.done .tx { text-decoration: line-through; color: #9AA7B8; }
+  .shop-sub { font-size: 1.37vw; color: var(--mist); margin: 1vw 0 0.2vw; }
+  /* 서버 연결이 오래 끊겼을 때 */
+  #netbar { position: fixed; left: 50%; bottom: 0.4vw; -webkit-transform: translateX(-50%); transform: translateX(-50%); z-index: 60; background: #B42318; color: #fff;
+            font-size: 1.37vw; font-weight: 700; padding: 0.5vw 1.6vw; border-radius: 2vw; white-space: nowrap; }
+  /* 밤에 더 어둡게: 화면 위에 어두운 막 (누르는 건 그대로 통과) */
+  #dimv { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; opacity: 0.5; pointer-events: none; z-index: 90; }
 
   /* ---------- 공통 색 보정 (밝은 화면) ---------- */
   .g1 { color: #1E6FD9 !important; } .g2 { color: #1C9467 !important; } .g3 { color: #E07800 !important; } .g4 { color: #D23F3F !important; }
@@ -706,6 +731,7 @@
     <div class="h-clock">
       <div class="time" id="h-time">--:--</div>
       <div class="date"><span id="h-date"></span><span class="refresh hit" id="refresh">↻ 새로고침</span></div>
+      <div id="h-dd" class="hit no-nav" data-act="cal"></div>
     </div>
     <div class="h-wx">
       <div class="wx-now">
@@ -733,6 +759,7 @@
       <div id="h-mid2"></div>
       <div class="sec-h sub" id="h-tmr-h">다가오는 일정</div>
       <div id="h-tmr"></div>
+      <div id="h-shop" class="hit no-nav" data-act="shopopen" style="display:none"></div>
     </div>
     <div class="board" id="bus-grid" style="display:none"></div>
     <div class="h-up" id="up-alt">
@@ -788,6 +815,16 @@
     <div id="prep-body"></div>
   </div>
 </div>
+<div class="modal no-nav" id="shopm" style="display:none">
+  <div class="sheet prep-sheet">
+    <div class="mh"><b>장보기</b><span class="mh-sub" id="shop-msg"></span><button class="mbtn ghost" data-act="shopclr">산 것 지우기</button><button class="mbtn" data-act="shopclose">닫기</button></div>
+    <div class="shop-add"><input id="shop-in" type="text" placeholder="살 것 (쉼표로 여러 개)" autocomplete="off"><button class="mbtn" data-act="shopadd">넣기</button></div>
+    <div class="shop-l" id="shop-l"></div>
+    <div class="shop-sub">휴대폰 '공지 보내기'에서도 넣고 체크할 수 있어요. 산 것은 12시간 뒤 저절로 지워져요.</div>
+  </div>
+</div>
+<div id="netbar" style="display:none"></div>
+<div id="dimv" style="display:none"></div>
 <div class="modal no-nav" id="setm" style="display:none">
   <div class="sheet">
     <div class="mh"><b>설정</b><span class="mh-sub"></span><button class="mbtn" data-act="setclose">닫기</button></div>
@@ -798,6 +835,10 @@
     <div class="st-auto" id="aw-auto"></div>
     <div class="pick-dir">화면 켜 두는 시간 <span class="st-hint">시간 칸을 누르면 켜짐·꺼짐이 바뀌어요. 꺼진 시간에는 절전 모드가 돼요</span></div>
     <div id="aw-sched"></div>
+    <div class="st-mode" style="margin-top:1.4vw">
+      <div class="st-l"><b>밤에 화면 더 어둡게</b><span id="dim-st"></span></div>
+      <span class="sw big2" id="dim-sw" data-act="dimtoggle"><span class="tr"></span></span>
+    </div>
     <div class="pick-dir">공지 알림 목소리</div>
     <div class="st-auto" id="vc-st"></div>
     <div class="aw-note">절전 모드에서는 어두운 화면에 큰 시계와 일정만 보여 주고, 버스 불러오기와 화면 다시 그리기를 멈춰 배터리와 발열을 줄여요. 공지 보내기 화면에서도 켜고 끌 수 있어요.</div>
@@ -882,7 +923,8 @@ var CONFIG = {
   ],
   photoSeconds: 10,
 
-  nightStart: 23, nightEnd: 6,      // 밤 화면(어둡게, 시계와 다음 날만). 누르면 1분 동안 전체 화면
+  nightStart: 23, nightEnd: 6,
+  dimStart: 22,                     // 이 시각부터 nightEnd까지 화면 위에 어두운 막 (설정에서 끄기)      // 밤 화면(어둡게, 시계와 다음 날만). 누르면 1분 동안 전체 화면
   reloadHours: 6
 };
 /* ==================================================================== */
@@ -925,12 +967,15 @@ function get(url, cb) {
 var latest = { temp: null, desc: "" }, WX = null;   // WX: 날짜별 날씨
 var OUT = { rain: false, dust: false, cold: false };   // 외출 준비 표시
 function outingHtml() {
-  var h = (OUT.rain ? "<span class='rain'>☂ 우산</span>" : "") + (OUT.dust ? "<span class='dust'>😷 마스크</span>" : "") + (OUT.cold ? "<span class='cold'>🧣 따뜻하게</span>" : "");
+  var vw = ventWindow(), nh = new Date().getHours();
+  var tight = vw && OUT.rain && OUT.dust && OUT.cold;   // 네 개가 다 뜨면 한 줄에 들어가게 나머지는 그림만
+  var h = (OUT.rain ? "<span class='rain'>☂" + (tight ? "" : " 우산") + "</span>" : "") + (OUT.dust ? "<span class='dust'>😷" + (tight ? "" : " 마스크") + "</span>" : "") + (OUT.cold ? "<span class='cold'>🧣" + (tight ? "" : " 따뜻하게") + "</span>" : "") +
+          (vw ? "<span class='vent'>🪟 환기 " + (vw.h <= nh ? "" : vw.h) + "~" + (vw.h + 2) + "시</span>" : "");
   return h ? "<span class='outing'>" + h + "</span>" : "";
 }
 var TICK_KEY = "";
 function tick() {
-  ringCheck();
+  ringCheck(); netCheck(); dimCheck();
   applyAway();
   if (AWAY) { renderAway(); return; }   // 절전 중에는 절전 화면(시계·다음 날)만, 1분에 한 번
   var d = new Date();
@@ -1099,6 +1144,21 @@ function loadWeather() {
 }
 
 /* ---------------- 미세먼지 ---------------- */
+// 환기 좋은 시간: 오늘 7~21시 중 앞으로 남은 시간에서, 미세·초미세가 가장 낮은 연속 2시간 (둘 다 '보통' 이하일 때만)
+var AIR_H = null;
+function ventWindow() {
+  if (!AIR_H || !AIR_H.time) return null;
+  var now = new Date(), h0 = Math.max(now.getHours(), 7), best = null, today = ymd(now);
+  for (var i = 0; i + 1 < AIR_H.time.length; i++) {
+    var t = AIR_H.time[i], h = +t.slice(11, 13);
+    if (t.slice(0, 10) !== today || h < h0 || h + 2 > 21) continue;
+    var p25 = Math.max(AIR_H.pm2_5[i], AIR_H.pm2_5[i + 1]), p10 = Math.max(AIR_H.pm10[i], AIR_H.pm10[i + 1]);
+    if (p25 == null || p10 == null) continue;
+    var c = Math.max(p25 / 35, p10 / 80);
+    if (c <= 1 && (!best || c < best.c - 0.05)) best = { h: h, c: c };
+  }
+  return best;
+}
 function grade(v, cut) {
   if (v <= cut[0]) return ["좋음", "g1"];
   if (v <= cut[1]) return ["보통", "g2"];
@@ -1107,8 +1167,9 @@ function grade(v, cut) {
 }
 function loadAir() {
   get("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + CONFIG.lat + "&longitude=" + CONFIG.lon +
-      "&current=pm10,pm2_5&timezone=Asia%2FSeoul", function (a) {
+      "&current=pm10,pm2_5&hourly=pm10,pm2_5&forecast_days=1&timezone=Asia%2FSeoul", function (a) {
     var pm10 = Math.round(a.current.pm10), pm25 = Math.round(a.current.pm2_5);
+    AIR_H = a.hourly || null; TICK_KEY = "";
     var g10 = grade(pm10, [30, 80, 150]), g25 = grade(pm25, [15, 35, 75]);
     OUT.dust = pm10 > 80 || pm25 > 35;
     $("air").innerHTML = "미세 <b class='" + g10[1] + "'>" + g10[0] + "</b><br>초미세 <b class='" + g25[1] + "'>" + g25[0] + "</b>";
@@ -1129,7 +1190,11 @@ window.onCal = function (data) {
   if (idx > -1 && list[idx].id === "calendar") renderCalendar();
   if (isNight()) { TICK_KEY = ""; tick(); }
 };
+var NET_OK = Date.now();   // 서버에서 마지막으로 답을 받은 때
 function jsonp(type, cb) {
+  var f = window[cb];
+  if (f && !f.__net) { window[cb] = function (d) { if (d && !d.error) NET_OK = Date.now(); return f.apply(this, arguments); }; window[cb].__net = 1; }
+  type = String(type);
   var old = $("jsonp-" + type); if (old) old.parentNode.removeChild(old);
   var s = document.createElement("script");
   s.id = "jsonp-" + type;
@@ -1846,6 +1911,13 @@ document.addEventListener("click", function (e) {
   else if (act === "chimetest") { unlockSound(); playChime(); renderVoice(); }
   else if (act === "prepopen") openPrep(el.getAttribute("data-id"));
   else if (act === "prepclose") closePrep();
+  else if (act === "shopopen") openShop();
+  else if (act === "shopclose") closeShop();
+  else if (act === "shopadd") shopAddFromInput();
+  else if (act === "shopchk") shopDo("chk", "&id=" + encodeURIComponent(el.getAttribute("data-id")));
+  else if (act === "shopdel") shopDo("del", "&id=" + encodeURIComponent(el.getAttribute("data-id")));
+  else if (act === "shopclr") shopDo("clr", "");
+  else if (act === "dimtoggle") { try { localStorage.setItem("dimnight", dimOn() ? "0" : "1"); } catch (e) {} renderDimSetting(); }
   else if (act === "tnopen") openTennis();
   else if (act === "tnother") { var td = $("tn-days"); if (td) td.style.display = td.style.display === "none" ? "" : "none"; }
   else if (act === "tndo") tennisDo(el.getAttribute("data-k"), el.getAttribute("data-d"));
@@ -2125,6 +2197,7 @@ function setAwayCfg(a) { if (!a || !a.wk) return; AWAYCFG = a; try { localStorag
 window.onAway = function (d) {
   if (d && d.chime !== undefined) loadChime(d.chime);
   if (d && d.tennis) setTennis(d.tennis);
+  if (d && d.shop) setShop(d.shop);
   if (d && d.prep) { var k = JSON.stringify(d.prep); if (k !== PREP_KEY) { PREP_KEY = k; PREP = d.prep; if (AWAY) renderAway(true); else renderEvents(); } }
   if (d && d.away) setAwayCfg(d.away); if (d && d.notices) window.onNotice(d);
 };
@@ -2263,7 +2336,7 @@ function renderSettings() {
            "<div class='hsum'>켜짐 " + onRangesText(AWAYCFG[key]) + "</div>";
   };
   $("aw-sched").innerHTML = row("wk", "평일") + row("we", "주말·공휴일");
-  renderVoice();
+  renderVoice(); renderDimSetting();
 }
 // 설정 창: 알림 목소리가 AI인지 직접 넣은 것인지, 이 아이패드에 준비됐는지, 소리가 켜졌는지
 function renderVoice() {
@@ -2284,7 +2357,9 @@ function saveSched() {   // 바꾸고 1.5초 동안 더 안 바꾸면 서버에 
     sendAway("wk=" + enc(AWAYCFG.wk) + "&we=" + enc(AWAYCFG.we));
   }, 1500);
 }
-function loadNotice() { if (CONFIG.calUrl) jsonp("notice", "onAway"); }   // 공지와 절전모드 상태를 함께 받음
+function loadNotice() {   // 공지·절전 상태를 받으면서 '아이패드가 켜져 있다'는 것도 서버에 알림 (휴대폰에서 확인)
+  if (CONFIG.calUrl) jsonp("notice&ipad=1&aw=" + (AWAY ? 1 : 0) + "&v=" + (typeof PAGE_VERSION === "string" ? PAGE_VERSION : ""), "onAway");
+}   // 공지와 절전모드 상태를 함께 받음
 window.onNotice = function (d) {
   if (!d || !d.notices) return;
   var had = NOTICES.length > 0;
@@ -2380,16 +2455,21 @@ function fitInto(box, items, emptyMsg) {
   fitList(box, items, function () { return box.getBoundingClientRect().bottom + 1; }, 1);
 }
 function fitUpcoming(items) {
-  var box = $("h-tmr"), col = box.parentNode, MIN = Math.min(3, items.length);
+  var box = $("h-tmr"), col = box.parentNode, sh0 = $("h-shop"), MIN = Math.min(sh0 && sh0.style.display !== "none" ? 2 : 3, items.length);
   var fits = function () { return col.scrollHeight <= col.clientHeight + 1; };
   if (!items.length) box.innerHTML = "<div class='empty'>2주 안에 일정 없음</div>";
   else {
     var pb = parseFloat(getComputedStyle(col).paddingBottom) || 0;
-    fitList(box, items, function () { return col.getBoundingClientRect().bottom - pb + 1; }, MIN);
+    var sh = $("h-shop"), shH = sh && sh.style.display !== "none" ? sh.offsetHeight + 8 : 0;   // 맨 아래 장보기 칸 자리는 비워 둠
+    fitList(box, items, function () { return col.getBoundingClientRect().bottom - pb - shH + 1; }, MIN);
   }
   if (fits()) return;
   // 다가오는 일정은 최소 3개를 지킴: 넘치면 오늘 목록을 아래부터 줄임
   var top = $("h-today"), guard = 10;
+  // 저녁: '오늘 남은 일정'부터 줄임
+  var mid = $("h-mid2");
+  while (!fits() && guard--) { var me = mid.getElementsByClassName("ev"); if (!me.length) break; mid.removeChild(me[me.length - 1]); if (!mid.getElementsByClassName("ev").length) $("h-mid-h").style.display = "none"; }
+  guard = 10;
   while (!fits() && guard--) { var evs = top.getElementsByClassName("ev"); if (evs.length <= 1) break; evs[evs.length - 1].parentNode.removeChild(evs[evs.length - 1]); }
 }
 var EV_AT = 0;
@@ -2427,6 +2507,7 @@ function renderEvents() {
       first = false;
     }
   }
+  renderShopMain(); renderMainDday();
   fitUpcoming(items);
 
 
@@ -2507,6 +2588,100 @@ function fitCells() {
     mm.innerHTML = "+" + (base + ct.length);
   }
 }
+
+/* ---------------- 메인 날짜 아래 D-day: 가족 캘린더의 생일·생신·기념일 + 설정의 날(크리스마스 등), 60일 안 가까운 2개 ---------------- */
+var DD_RE = /생일|생신|기념일|결혼|제사|돌잔치/;
+function ddayList() {
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var L = [], seen = {};
+  var push = function (name, d, icon) {
+    var diff = Math.round((d - today) / 86400000);
+    if (diff < 0 || diff > 60 || seen[name]) return; seen[name] = 1;
+    L.push({ n: name, diff: diff, i: icon });
+  };
+  if (EVENTS) for (var i = 0; i < EVENTS.length; i++) {
+    var e = EVENTS[i], t = String(e.title || "");
+    if (e.holiday || !DD_RE.test(t)) continue;
+    var s0 = parseLocal(e.start); s0.setHours(0, 0, 0, 0);
+    push(whoOf(e).t.replace(/\s*[—\-:]\s*준비물.*$/, "") || t, s0, /생일|생신|돌잔치/.test(t) ? "🎂" : /기념일|결혼/.test(t) ? "💍" : "📅");
+  }
+  for (var j = 0; j < CONFIG.ddays.length; j++) push(CONFIG.ddays[j].name, parseLocal(CONFIG.ddays[j].date), /크리스마스/.test(CONFIG.ddays[j].name) ? "🎄" : /새해|설/.test(CONFIG.ddays[j].name) ? "🎍" : "📅");
+  L.sort(function (a, b) { return a.diff - b.diff; });
+  return L;
+}
+function renderMainDday() {
+  var el = $("h-dd"); if (!el) return;
+  var L = ddayList(), h = "";
+  for (var i = 0; i < L.length && i < 2; i++) h += "<span>" + L[i].i + " " + esc(L[i].n) + "<b>" + (L[i].diff === 0 ? "오늘" : "D-" + L[i].diff) + "</b></span>";
+  setHtml(el, h);
+}
+
+/* ---------------- 장보기 (메인 일정 칸 맨 아래 + 휴대폰) ---------------- */
+var SHOP = null, SHOP_KEY = "", SHOP_OPEN = false;
+function setShop(L) {
+  var k = JSON.stringify(L); if (k === SHOP_KEY) return;
+  SHOP_KEY = k; SHOP = L;
+  if (SHOP_OPEN) renderShopModal();
+  if (!AWAY) renderEvents();
+}
+function renderShopMain() {
+  var el = $("h-shop"); if (!el) return;
+  if (!SHOP) { el.style.display = "none"; return; }
+  var left = [];
+  for (var i = 0; i < SHOP.length; i++) if (!SHOP[i].done) left.push(esc(SHOP[i].t));
+  el.style.display = "";
+  el.className = "hit no-nav" + (left.length ? "" : " none");
+  setHtml(el, left.length ? "<div class='it'><span class='sh'>🛒 장보기 " + left.length + "</span>" + left.join(" · ") + "</div>" : "🛒 장보기 · 살 것이 없어요<span class='go'>＋ 넣기</span>");
+}
+function openShop() { SHOP_OPEN = true; $("shop-msg").innerHTML = ""; $("shop-in").value = ""; renderShopModal(); $("shopm").style.display = ""; }
+function closeShop() { SHOP_OPEN = false; $("shopm").style.display = "none"; try { $("shop-in").blur(); } catch (e) {} }
+function renderShopModal() {
+  var L = SHOP || [], h = "", a = [], b = [];
+  for (var i = 0; i < L.length; i++) (L[i].done ? b : a).push(L[i]);
+  var row = function (x) { return "<div class='si" + (x.done ? " done" : "") + "'><span class='ck hit' data-act='shopchk' data-id='" + esc(x.id) + "'>" + (x.done ? "✓" : "") + "</span>" +
+                                  "<span class='tx hit' data-act='shopchk' data-id='" + esc(x.id) + "'>" + esc(x.t) + "</span><span class='x hit' data-act='shopdel' data-id='" + esc(x.id) + "'>✕</span></div>"; };
+  for (var j = 0; j < a.length; j++) h += row(a[j]);
+  for (var k = 0; k < b.length; k++) h += row(b[k]);
+  $("shop-l").innerHTML = h || "<div class='shop-sub'>살 것이 없어요. 위 칸에 적어 넣어 주세요.</div>";
+}
+function shopDo(act, q) {
+  $("shop-msg").innerHTML = "저장하는 중…";
+  jsonp("shop&act=" + act + q, "onShop");
+}
+window.onShop = function (d) {
+  if (!d || !d.shop) { $("shop-msg").innerHTML = "저장하지 못했어요. 다시 해 주세요."; return; }
+  $("shop-msg").innerHTML = "저장했어요"; SHOP_KEY = ""; setShop(d.shop);
+};
+function shopAddFromInput() {
+  var v = $("shop-in").value.replace(/^\s+|\s+$/g, ""); if (!v) return;
+  $("shop-in").value = "";
+  shopDo("add", "&item=" + encodeURIComponent(v));
+}
+
+/* ---------------- 서버 연결 끊김 표시 · 밤에 더 어둡게 (5초마다 tick에서) ---------------- */
+var LAST_TOUCH = 0;
+function netCheck() {
+  var bar = $("netbar"); if (!bar) return;
+  var off = navigator.onLine === false, mins = Math.floor((Date.now() - NET_OK) / 60000), h = "";
+  if (CONFIG.calUrl && (off || mins >= 10)) h = off ? "⚠ 와이파이 연결이 끊겼어요 · 보이는 정보가 오래됐을 수 있어요" : "⚠ " + mins + "분째 새 정보를 못 받고 있어요 · 와이파이를 확인해 주세요";
+  setHtml(bar, h); bar.style.display = h ? "" : "none";
+}
+function dimOn() { try { return localStorage.getItem("dimnight") !== "0"; } catch (e) { return true; } }
+function dimCheck() {
+  var v = $("dimv"); if (!v) return;
+  var h = new Date().getHours(), dimHour = h >= CONFIG.dimStart || h < CONFIG.nightEnd;
+  var on = dimOn() && dimHour && Date.now() > PEEK_UNTIL && Date.now() - LAST_TOUCH > 60000 && !SHOP_OPEN && $("setm").style.display === "none";
+  if (on) { var op = isNight() || AWAY ? "0.5" : "0.35"; if (v.style.opacity !== op) v.style.opacity = op; }   // 밤 화면은 더 어둡게, 그 전엔 살짝
+  v.style.display = on ? "" : "none";
+}
+function renderDimSetting() {
+  var on = dimOn(), sw = $("dim-sw"); if (!sw) return;
+  setClass(sw, "on", on);
+  $("dim-st").innerHTML = (on ? "켜짐" : "꺼짐") +  " · 밤 " + CONFIG.dimStart + "시~아침 " + CONFIG.nightEnd + "시, 화면을 누르면 1분 동안 밝아져요";
+}
+if ($("shop-in")) $("shop-in").onkeydown = function (e) { if ((e.keyCode || e.which) === 13) { e.preventDefault(); shopAddFromInput(); } };
+document.addEventListener("touchstart", function () { LAST_TOUCH = Date.now(); var v = $("dimv"); if (v) v.style.display = "none"; }, true);
+document.addEventListener("mousedown", function () { LAST_TOUCH = Date.now(); var v = $("dimv"); if (v) v.style.display = "none"; }, true);
 
 /* ---------------- D-day ---------------- */
 var memoIdx = 0;
@@ -2652,7 +2827,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261212123944";
+var PAGE_VERSION = "20261213144447";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
