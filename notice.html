@@ -92,15 +92,25 @@
   .si.done .ck { background: #1C9467; border-color: #1C9467; } .si.done .tx { text-decoration: line-through; color: #9AA7B8; }
   .sh-clr { margin-top: 10px; background: none; border: 0; color: #475467; font-size: 14px; text-decoration: underline; padding: 4px 0; }
   .pv button { border: 0; background: var(--ink); color: var(--mist); border-radius: 10px; min-height: 40px; padding: 0 12px; font: 600 14px/1 inherit; }
+  /* 아래 탭 메뉴: 공지 · 장보기 · 지안 · 인스타 · 설정 */
+  body { padding-bottom: calc(env(safe-area-inset-bottom) + 92px); }
+  [data-tab].off { display: none; }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; background: rgba(255,255,255,.96); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+            border-top: 1px solid #DDE3EB; padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px); }
+  .tabbar button { flex: 1; position: relative; border: 0; background: none; padding: 4px 0 2px; font: 600 12px/1.2 inherit; color: var(--mist); }
+  .tabbar button i { display: block; font-style: normal; font-size: 22px; line-height: 28px; filter: grayscale(1); opacity: .6; }
+  .tabbar button.on { color: var(--foam); } .tabbar button.on i { filter: none; opacity: 1; }
+  .tabbar .bd { position: absolute; top: 0; left: 50%; margin-left: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--amber); color: #fff; font-size: 11px; line-height: 18px; display: none; }
+  .tabbar .bd.on { display: block; }
 </style>
 </head>
 <body>
-<h1>공지 보내기</h1>
+<h1 id="ttl">공지 보내기</h1>
 <div class="ipst" id="ipst">아이패드 상태 확인 중…</div>
-<p class="sub">거실 아이패드 맨 위에 1분 안에 떠요.<br>공지는 1건만 보이고, 새로 보내면 바뀌어요.</p>
+<p class="sub" data-tab="notice">거실 아이패드 맨 위에 1분 안에 떠요.<br>공지는 1건만 보이고, 새로 보내면 바뀌어요.</p>
 
 <div id="app">
-  <div class="card">
+  <div class="card" data-tab="notice">
     <div class="quick" id="quick">
       <button>늦어요</button><button>저녁 먹고 와요</button><button>택배 왔어요</button><button>곧 도착해요</button><button>장 보고 올게요</button><button>오늘 외식해요</button>
     </div>
@@ -120,22 +130,28 @@
     <button class="send" id="s">보내기</button>
     <div class="msg" id="m"></div>
   </div>
-  <div class="card">
+  <div class="card" data-tab="notice">
     <div class="now-h">지금 떠 있는 공지</div>
     <div id="l"><div class="none">불러오는 중…</div></div>
   </div>
-  <div class="card">
+  <div class="card" data-tab="shop">
     <div class="now-h">🛒 장보기 <span style="font-size:12px">(아이패드 메인 화면에 보여요)</span></div>
     <div class="shop-add"><input id="sh-in" maxlength="60" placeholder="살 것 (쉼표로 여러 개)"><button id="sh-b">넣기</button></div>
     <div id="sh-l"><div class="none">불러오는 중…</div></div>
     <div class="msg" id="sh-m"></div>
   </div>
-  <div class="card">
+  <div class="card" data-tab="set">
+    <div class="now-h">아이패드 절전모드 <span style="font-size:12px">(어두운 큰 시계 화면으로 바꾸고 불러오기를 멈춰 배터리·발열을 줄여요)</span></div>
+    <div class="aw-st" id="aw"><span class="none">불러오는 중…</span></div>
+    <div class="aw-b"><button data-m="away">절전 (시계만)</button><button data-m="home">화면 켜기</button><button data-m="auto">자동</button></div>
+    <div class="aw-sch" id="aw-sch"></div>
+  </div>
+  <div class="card" data-tab="set">
     <div class="now-h">알림 목소리 <span style="font-size:12px">(아이패드가 '띵동' 다음에 틀어요)</span></div>
     <div class="aw-st" id="vc"><span class="none">불러오는 중…</span></div>
     <div class="aw-b" id="vc-b"></div>
   </div>
-  <div class="card">
+  <div class="card" data-tab="jian">
     <div class="now-h">지안이 가정통신문 · 유치원 일정 <span style="font-size:12px">(사진을 찍으면 만 4세 반 날짜·준비물만 읽어 와요)</span></div>
     <label class="shoot"><input type="file" id="ph" accept="image/*">📷 사진 찍기 / 고르기</label>
     <div class="msg" id="pm"></div>
@@ -143,30 +159,31 @@
     <div class="now-h" style="margin-top:14px">아이패드에 보이는 준비물</div>
     <div id="pl"><div class="none">불러오는 중…</div></div>
   </div>
-  <div class="card">
+  <div class="card" data-tab="jian">
     <div class="now-h">🎾 지안 테니스 <span style="font-size:12px">(4회권 · 매주 토요일 12시 · 아이패드와 같은 기록)</span></div>
     <div class="aw-st" id="tn"><span class="none">불러오는 중…</span></div>
     <div class="quick" id="tn-b" style="margin:12px 0 0"></div>
     <div class="quick" id="tn-d" style="display:none;margin:4px 0 0"></div>
     <div id="tn-l" style="margin-top:6px"></div>
   </div>
-  <div class="card">
+  <div class="card" data-tab="insta">
     <div class="now-h">🌿 오늘 반응할 인스타 글 <span style="font-size:12px">(맥 스튜디오가 아침마다 골라 줘요 · 좋아요·댓글은 직접)</span></div>
     <div id="ig-l" class="ig"><div class="none">불러오는 중…</div></div>
   </div>
-  <div class="card">
+  <div class="card" data-tab="set">
     <div class="now-h">아침 8시 알림 <span style="font-size:12px">(공지 · 오늘 가족 일정 · 지안이 준비물 · 인스타 반응할 글(전날 저녁 7시 반에 고른 것))</span></div>
     <div class="aw-st" id="pu"><span class="none">확인하는 중…</span></div>
     <div class="aw-b" id="pu-b"></div>
   </div>
-  <div class="card">
-    <div class="now-h">아이패드 절전모드 <span style="font-size:12px">(어두운 큰 시계 화면으로 바꾸고 불러오기를 멈춰 배터리·발열을 줄여요)</span></div>
-    <div class="aw-st" id="aw"><span class="none">불러오는 중…</span></div>
-    <div class="aw-b"><button data-m="away">절전 (시계만)</button><button data-m="home">화면 켜기</button><button data-m="auto">자동</button></div>
-    <div class="aw-sch" id="aw-sch"></div>
-  </div>
 </div>
 
+<nav class="tabbar" id="tabbar">
+  <button data-t="notice"><i>📢</i>공지</button>
+  <button data-t="shop"><i>🛒</i>장보기<b class="bd" id="bd-shop"></b></button>
+  <button data-t="jian"><i>🧒</i>지안</button>
+  <button data-t="insta"><i>🌿</i>인스타<b class="bd" id="bd-insta"></b></button>
+  <button data-t="set"><i>⚙️</i>설정</button>
+</nav>
 <script>
 /* 주소 뒤 #api=...&token=... 를 이 휴대폰에 저장해 두고 씀 (공개 파일에는 키를 적지 않음) */
 var API = "", TOKEN = "", days = 1;
@@ -227,7 +244,27 @@ function show(list) {
     call("type=delnotice&id=" + encodeURIComponent(n.id), function (d) { show(d.notices); });
   };
 }
+/* 탭: 고른 탭만 보여 주고, 다음에 열 때도 그 탭으로 */
+var TABS = { notice: "공지 보내기", shop: "장보기", jian: "지안", insta: "인스타 반응할 글", set: "설정" };
+function showTab(t) {
+  if (!TABS[t]) t = "notice";
+  var els = document.querySelectorAll("[data-tab]");
+  for (var i = 0; i < els.length; i++) els[i].className = els[i].className.replace(/\s*\boff\b/g, "") + (els[i].getAttribute("data-tab") === t ? "" : " off");
+  var bs = document.querySelectorAll("#tabbar button");
+  for (var j = 0; j < bs.length; j++) bs[j].className = bs[j].getAttribute("data-t") === t ? "on" : "";
+  document.getElementById("ttl").textContent = TABS[t];
+  try { localStorage.setItem("n_tab", t); } catch (e) {}
+  window.scrollTo(0, 0);
+}
+function setBadge(t, n) { var b = document.getElementById("bd-" + t); if (!b) return; b.textContent = n > 9 ? "9+" : n; b.className = "bd" + (n > 0 ? " on" : ""); }
+(function () {
+  var bs = document.querySelectorAll("#tabbar button");
+  for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { showTab(this.getAttribute("data-t")); };
+  var t = "notice"; try { t = localStorage.getItem("n_tab") || "notice"; } catch (e) {}
+  showTab(t);
+})();
 if (!API || !TOKEN) {
+  $("tabbar").style.display = "none";
   $("app").innerHTML = "<div class='setup'>처음 한 번은 집 대시보드에서 받은<br>QR 코드로 열어 주세요.</div>";
 } else {
   try { $("w").value = localStorage.getItem("n_who") || ""; } catch (e) {}
@@ -331,6 +368,7 @@ if (!API || !TOKEN) {
   function shRender() {
     var a = [], b = [], h = "", i;
     for (i = 0; i < SH.length; i++) (SH[i].done ? b : a).push(SH[i]);
+    setBadge("shop", a.length);
     var row = function (x) { return "<div class='si" + (x.done ? " done" : "") + "' data-id='" + esc(x.id) + "'><span class='ck' data-k='chk'>" + (x.done ? "✓" : "") + "</span><span class='tx' data-k='chk'>" + esc(x.t) + "</span><span class='x' data-k='del'>✕</span></div>"; };
     for (i = 0; i < a.length; i++) h += row(a[i]);
     for (i = 0; i < b.length; i++) h += row(b[i]);
@@ -357,6 +395,7 @@ if (!API || !TOKEN) {
   // 가장 최근의 오후 7시 반(맥 스튜디오 lib/engage.ts lastSlot과 같은 셈). 그 뒤에 받은 목록이 없으면 맥이 꺼져 있었던 것
   function igSlot() { var d = new Date(); d.setHours(19, 30, 0, 0); if (d > new Date()) d.setDate(d.getDate() - 1); return d; }
   function igRender(g) {
+    setBadge("insta", g && g.picks ? g.picks.length : 0);
     if (!g || !g.picks) { $("ig-l").innerHTML = "<div class='none'>불러오지 못했어요</div>"; return; }
     var s = igSlot(), miss = (g.at || 0) < s.getTime() ? "<div class='none' style='color:#C2410C'>⚠️ 맥북이 꺼져 있어서 " + (s.getMonth() + 1) + "/" + s.getDate() + " 오후 7시 반 글 찾기를 못 했어요. 맥북을 켜면 바로 찾아서 보내요." + (g.picks.length ? " 아래는 지난번 목록이에요." : "") + "</div>" : "";
     if (!g.picks.length) { $("ig-l").innerHTML = miss || "<div class='none'>오늘 반응할 글이 없어요</div>"; return; }
@@ -383,6 +422,7 @@ if (!API || !TOKEN) {
         return;
       }
       row.className += " done"; b.textContent = "✓ 했어요";
+      setBadge("insta", g.picks.length);
       var n = $("ig-n"); if (n) n.textContent = g.picks.length ? "남은 글 " + g.picks.length + "개" : "오늘 글 다 했어요 👏";
     });
   }
