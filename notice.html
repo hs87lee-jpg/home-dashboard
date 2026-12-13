@@ -193,6 +193,7 @@
   <button data-t="jian"><i>🧒</i>지안</button>
   <button data-t="insta"><i>🌿</i>인스타<b class="bd" id="bd-insta"></b></button>
   <button data-t="set"><i>⚙️</i>설정</button>
+  <button data-t="fridge"><i>🧊</i>냉장고</button>
 </nav>
 <script>
 /* 주소 뒤 #api=...&token=... 를 이 휴대폰에 저장해 두고 씀 (공개 파일에는 키를 적지 않음) */
@@ -269,7 +270,7 @@ function showTab(t) {
 function setBadge(t, n) { var b = document.getElementById("bd-" + t); if (!b) return; b.textContent = n > 9 ? "9+" : n; b.className = "bd" + (n > 0 ? " on" : ""); }
 (function () {
   var bs = document.querySelectorAll("#tabbar button");
-  for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { showTab(this.getAttribute("data-t")); };
+  for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { var t = this.getAttribute("data-t"); if (t === "fridge") { location.href = "fridge.html"; return; } showTab(t); };
   var t = "notice"; try { t = localStorage.getItem("n_tab") || "notice"; } catch (e) {}
   showTab(t);
 })();
@@ -379,7 +380,10 @@ if (!API || !TOKEN) {
     var a = [], b = [], h = "", i;
     for (i = 0; i < SH.length; i++) (SH[i].done ? b : a).push(SH[i]);
     setBadge("shop", a.length);
-    var row = function (x) { return "<div class='si" + (x.done ? " done" : "") + "' data-id='" + esc(x.id) + "'><span class='ck' data-k='chk'>" + (x.done ? "✓" : "") + "</span><span class='tx' data-k='chk'>" + esc(x.t) + "</span><span class='x' data-k='del'>✕</span></div>"; };
+    var SRC = { "다먹음": "다 먹음에서", "메뉴": "메뉴 추천에서", "냉장고앱": "냉장고 앱에서" };
+    var row = function (x) { var sub = [x.by, SRC[x.src]].filter(Boolean).join(" · ");   // 냉장고 앱이 넣은 사람·경로 (없으면 예전 그대로)
+      return "<div class='si" + (x.done ? " done" : "") + "' data-id='" + esc(x.id) + "'><span class='ck' data-k='chk'>" + (x.done ? "✓" : "") + "</span><span class='tx' data-k='chk'>" + esc(x.t) +
+        (sub ? "<small style='display:block;font-size:12px;color:#5E6A7D;text-decoration:none'>" + esc(sub) + "</small>" : "") + "</span><span class='x' data-k='del'>✕</span></div>"; };
     for (i = 0; i < a.length; i++) h += row(a[i]);
     for (i = 0; i < b.length; i++) h += row(b[i]);
     $("sh-l").innerHTML = (h || "<div class='none'>살 것이 없어요</div>") + (b.length ? "<button class='sh-clr' id='sh-clr'>산 것 " + b.length + "개 지우기</button>" : "");
@@ -392,7 +396,8 @@ if (!API || !TOKEN) {
   }
   function shDo(act, q) {
     $("sh-m").innerHTML = "저장하는 중…";
-    call("type=shop&act=" + act + q, function (r) {
+    var who = ""; try { who = JSON.parse(localStorage.getItem("f_who") || '""'); } catch (e) {}   // 냉장고 앱에서 고른 이름 (넣은 사람·장 본 사람 표시용)
+    call("type=shop&act=" + act + q + (who ? "&by=" + encodeURIComponent(who) : ""), function (r) {
       if (!r || !r.shop) { $("sh-m").innerHTML = "저장하지 못했어요. 다시 해 주세요."; return; }
       SH = r.shop; shRender(); $("sh-m").innerHTML = "저장했어요 · 아이패드에 1분 안에 보여요";
     });

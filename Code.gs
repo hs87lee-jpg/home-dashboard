@@ -64,6 +64,7 @@ function doGet(e) {
     if (p.type === 'delnotice') return out(cb, { notices: removeNotice(p.token, p.id) });
     if (p.type === 'acknotice') return out(cb, { notices: ackNotice(p.id) });
     if (p.type === 'insta') return out(cb, instaRoute(p));   // Insta.gs
+    if (p.type === 'fridge') { try { return out(cb, fridgeRoute(p)); } catch (fe) { return out(cb, { error: String(fe && fe.message || fe) }); } }   // Fridge.gs (냉장고 오류는 여기서 끝)
     return out(cb, getCalendar());
   } catch (err) {
     return out(cb, { error: String(err) });
@@ -928,8 +929,9 @@ function ipadStat() {
   return { seen: o ? o.at : 0, aw: o ? o.aw : false, v: o ? o.v : '', now: Date.now() };
 }
 
-/* ---------------- 장보기 목록 (메인 화면 + 휴대폰) ----------------
- * [{id, t, at, done}] — 산 것은 done 시각을 남겨 줄을 긋고, 12시간 뒤 저절로 지움 */
+/* ---------------- 장보기 목록 (메인 화면 + 휴대폰 + 냉장고 앱) ----------------
+ * [{id, t, at, done, by?, src?, z?}] — 산 것은 done 시각을 남겨 줄을 긋고, 12시간 뒤 저절로 지움
+ * by 넣은 사람, src 들어온 곳(다먹음·메뉴·냉장고앱), z 매장 구역(Fridge.gs 품목사전). 없어도 예전처럼 동작 */
 function shopList() {
   var raw = PropertiesService.getScriptProperties().getProperty('shop'), L = raw ? JSON.parse(raw) : [], now = Date.now();
   return L.filter(function (x) { return !x.done || now - x.done < 12 * 3600000; });
@@ -946,9 +948,18 @@ function shopDo_(act, p) {
       t = t.replace(/\s+/g, ' ').trim().slice(0, 30);
       if (!t) return;
       var same = L.filter(function (x) { return x.t === t; })[0];
-      if (same) { same.done = 0; same.at = Date.now(); } else L.push({ id: String(Date.now()) + Math.floor(Math.random() * 1000), t: t, at: Date.now(), done: 0 });
+      if (same) { same.done = 0; same.at = Date.now(); return; }
+      var n = { id: String(Date.now()) + Math.floor(Math.random() * 1000), t: t, at: Date.now(), done: 0 };
+      if (p.by) n.by = String(p.by).slice(0, 10);
+      if (p.src) n.src = String(p.src).slice(0, 10);
+      try { var z = frZone(t); if (z) n.z = z; } catch (e) {}   // 냉장고 시트가 없어도 장보기는 그대로
+      L.push(n);
     });
-  } else if (act === 'chk') L.forEach(function (x) { if (x.id === p.id) x.done = x.done ? 0 : Date.now(); });
+  } else if (act === 'chk') L.forEach(function (x) {
+    if (x.id !== p.id) return;
+    x.done = x.done ? 0 : Date.now();
+    try { frOnShopChk(x, p); } catch (e) {}   // 산 것 → 냉장고 앱 '장 본 것' (Fridge.gs)
+  });
   else if (act === 'del') L = L.filter(function (x) { return x.id !== p.id; });
   else if (act === 'clr') L = L.filter(function (x) { return !x.done; });
   return shopSave(L);

@@ -1,0 +1,188 @@
+/* 우리집 냉장고 (fridge.html) — 재고는 구글 시트, 장보기는 기존 shop 속성을 같이 씀
+ * 시트 ID: 스크립트 속성 FRIDGE_SHEET_ID. 처음 한 번 편집기에서 setupFridgeSheet 실행.
+ * 화면 → ?type=fridge&act=…  (Code.gs doGet이 토큰 확인 후 fridgeRoute로)
+ *   (없음)  목록: {items, inbox, dict, soon, today}
+ *   add     items=이름,이름…  → 품목사전으로 위치·기한 채움
+ *   update  id, base, f={이름,위치,수량,소비기한,메모}(JSON)
+ *   qty     id, base, d=+1|-1   (0이 되면 다먹음, askShop)
+ *   eat     id, base, shop=1이면 장보기에 넣음 / toss id, base
+ *   inin    ids=… (장 본 것 → 재고) / inskip ids=… (재고 아님)
+ * 충돌: base(화면이 알던 updatedAt)가 시트 값과 다르면 저장하지 않고 {conflict:1, row} */
+
+var FR_HEAD = {
+  '재고': ['id', '이름', '카테고리', '위치', '수량', '단위', '구매일', '소비기한', '기한출처', '상태', '메모', 'updatedAt', 'updatedBy'],
+  '장본것': ['id', '이름', '체크시각', '사람', '처리', 'shopId'],
+  '품목사전': ['이름', '별칭', '카테고리', '기본위치', '기본보관일수', '매장구역', '재고아님', '자주씀', '바코드'],
+  '기록': ['일시', '품목', '동작', '사람', '가격', '재고id'],
+  '메뉴': ['일시', '추천메뉴', '쓴재료', '선택'],
+  '설정': ['키', '값']
+};
+// 이름, 별칭, 카테고리, 위치, 보관일수, 매장구역, 재고아님, 자주씀
+var FR_DICT = [
+  ['우유', '', '유제품', '냉장', 10, '유제품', 0, 1], ['계란', '달걀', '유제품', '냉장', 21, '유제품', 0, 1],
+  ['두부', '', '반찬', '냉장', 5, '채소', 0, 1], ['요거트', '요구르트', '유제품', '냉장', 14, '유제품', 0, 1],
+  ['치즈', '', '유제품', '냉장', 30, '유제품', 0, 0], ['버터', '', '유제품', '냉장', 60, '유제품', 0, 0],
+  ['대파', '쪽파', '채소', '냉장', 10, '채소', 0, 1], ['양파', '', '채소', '실온', 30, '채소', 0, 1],
+  ['애호박', '호박', '채소', '냉장', 7, '채소', 0, 0], ['콩나물', '숙주', '채소', '냉장', 3, '채소', 0, 1],
+  ['당근', '', '채소', '냉장', 21, '채소', 0, 0], ['감자', '', '채소', '실온', 30, '채소', 0, 0],
+  ['버섯', '팽이,새송이,표고', '채소', '냉장', 7, '채소', 0, 0], ['양배추', '', '채소', '냉장', 14, '채소', 0, 0],
+  ['오이', '', '채소', '냉장', 7, '채소', 0, 0], ['상추', '깻잎', '채소', '냉장', 5, '채소', 0, 0],
+  ['시금치', '', '채소', '냉장', 4, '채소', 0, 0], ['마늘', '다진마늘', '채소', '냉장', 30, '채소', 0, 0],
+  ['사과', '', '과일', '냉장', 21, '채소', 0, 0], ['바나나', '', '과일', '실온', 5, '채소', 0, 0],
+  ['귤', '', '과일', '실온', 14, '채소', 0, 0], ['딸기', '', '과일', '냉장', 3, '채소', 0, 0],
+  ['닭가슴살', '', '정육', '냉장', 2, '정육', 0, 0], ['닭고기', '닭', '정육', '냉장', 2, '정육', 0, 0],
+  ['돼지고기', '삼겹살,앞다리,목살', '정육', '냉장', 3, '정육', 0, 0], ['소고기', '국거리,불고기', '정육', '냉장', 3, '정육', 0, 0],
+  ['생선', '고등어,연어', '정육', '냉장', 2, '정육', 0, 0], ['어묵', '오뎅', '반찬', '냉장', 7, '정육', 0, 0],
+  ['햄', '스팸,소시지', '정육', '냉장', 14, '정육', 0, 0], ['김치', '', '반찬', '냉장', 60, '반찬', 0, 1],
+  ['만두', '교자', '냉동식품', '냉동', 180, '냉동', 0, 0], ['밥', '즉석밥,햇반', '간식', '실온', 180, '생활', 0, 0],
+  ['식빵', '빵', '간식', '실온', 4, '생활', 0, 0], ['된장', '', '소스', '냉장', 180, '생활', 0, 0],
+  ['고추장', '', '소스', '냉장', 180, '생활', 0, 0], ['주스', '', '음료', '냉장', 10, '유제품', 0, 0],
+  ['휴지', '화장지', '생활', '실온', '', '생활', 1, 0], ['키친타월', '', '생활', '실온', '', '생활', 1, 0],
+  ['세제', '주방세제', '생활', '실온', '', '생활', 1, 0], ['물티슈', '', '생활', '실온', '', '생활', 1, 0]
+];
+
+var FR_BOOK = null;   // 한 요청 안에서는 한 번만 열기
+function frBook() {
+  if (FR_BOOK) return FR_BOOK;
+  var id = PropertiesService.getScriptProperties().getProperty('FRIDGE_SHEET_ID');
+  if (!id) throw new Error('스크립트 속성 FRIDGE_SHEET_ID가 없어요');
+  return (FR_BOOK = SpreadsheetApp.openById(id));
+}
+// 편집기에서 한 번 실행. 없는 탭만 만들어서 여러 번 실행해도 안전
+function setupFridgeSheet() {
+  var b = frBook();
+  Object.keys(FR_HEAD).forEach(function (n) {
+    if (b.getSheetByName(n)) return;
+    var sh = b.insertSheet(n), h = FR_HEAD[n];
+    sh.getRange(1, 1, 1, h.length).setValues([h]); sh.setFrozenRows(1);
+    if (n === '재고') sh.getRange('G:H').setNumberFormat('@');   // 날짜를 글자로 (시간대 문제 방지)
+    if (n === '품목사전') sh.getRange(2, 1, FR_DICT.length, 9).setValues(FR_DICT.map(function (r) { return [r[0], r[1], r[2], r[3], r[4], r[5], !!r[6], !!r[7], '']; }));
+    if (n === '설정') sh.getRange(2, 1, 1, 2).setValues([['임박기준일', 3]]);
+  });
+  var s1 = b.getSheetByName('Sheet1') || b.getSheetByName('시트1');
+  if (s1 && b.getSheets().length > 1 && s1.getLastRow() === 0) b.deleteSheet(s1);
+}
+
+function frToday() { return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd'); }
+function frPlus(ymd, n) { var d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function frYmd(v) {   // 사람이 시트를 고쳐 날짜가 Date로 바뀌어도 읽음. 못 읽으면 ''
+  if (v instanceof Date) return isNaN(v) ? '' : Utilities.formatDate(v, 'Asia/Seoul', 'yyyy-MM-dd');
+  v = String(v || '').trim().replace(/[./]/g, '-');
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
+}
+function frRead(name) {   // [{…열, _r: 시트 행 번호}]
+  var sh = frBook().getSheetByName(name), v = sh.getDataRange().getValues(), h = v[0], out = [];
+  for (var i = 1; i < v.length; i++) { var o = { _r: i + 1 }; for (var j = 0; j < h.length; j++) o[h[j]] = v[i][j]; out.push(o); }
+  return out;
+}
+function frWrite(name, o) {   // o._r가 있으면 그 행을, 없으면 맨 아래에 새 행
+  var sh = frBook().getSheetByName(name), h = FR_HEAD[name], row = h.map(function (k) { return o[k] == null ? '' : o[k]; });
+  if (o._r) sh.getRange(o._r, 1, 1, h.length).setValues([row]); else sh.appendRow(row);
+}
+function frLog(item, act, by, id) { frWrite('기록', { '일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '품목': item, '동작': act, '사람': by || '', '재고id': id || '' }); }
+
+function frDict() {
+  var c = CacheService.getScriptCache(), hit = c.get('fr_dict');
+  if (hit) return JSON.parse(hit);
+  var d = frRead('품목사전').filter(function (x) { return x['이름']; }).map(function (x) {
+    return { n: String(x['이름']), a: String(x['별칭'] || ''), c: x['카테고리'] || '', l: x['기본위치'] || '냉장', days: +x['기본보관일수'] || 0,
+      z: x['매장구역'] || '', no: x['재고아님'] === true || x['재고아님'] === 'TRUE', f: x['자주씀'] === true || x['자주씀'] === 'TRUE' };
+  });
+  c.put('fr_dict', JSON.stringify(d), 600);
+  return d;
+}
+// "풀무원 두부 300g" → 두부. 이름·별칭이 정확히 같으면 그것, 아니면 들어 있는 것 중 가장 긴 것
+function frMatch(t, dict) {
+  t = String(t || '').replace(/\s+/g, '');
+  var best = null, bl = 0;
+  (dict || frDict()).forEach(function (d) {
+    [d.n].concat(d.a ? d.a.split(',') : []).forEach(function (w) {
+      w = w.replace(/\s+/g, ''); if (!w) return;
+      var L = w === t ? 999 : t.indexOf(w) > -1 ? w.length : 0;
+      if (L > bl) { bl = L; best = d; }
+    });
+  });
+  return best;
+}
+// 장보기 add가 구역을 채울 때 (Code.gs shopDo_)
+function frZone(t) { var d = frMatch(t); return d ? d.z : ''; }
+// 장보기 체크/해제 때 (Code.gs shopDo_, 장보기 잠금 안에서 불림)
+function frOnShopChk(x, p) {
+  if (x.done) {
+    if (p.src === '냉장고앱') return;          // 냉장고 앱이 넣으면서 체크한 것: 이미 재고에 있음
+    var d = frMatch(x.t); if (d && d.no) return;   // 휴지·세제 등
+    frWrite('장본것', { id: Utilities.getUuid().slice(0, 8), '이름': x.t, '체크시각': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '사람': p.by || '', '처리': '대기', shopId: x.id });
+  } else {
+    var sh = frBook().getSheetByName('장본것');
+    frRead('장본것').filter(function (r) { return String(r.shopId) === String(x.id) && r['처리'] === '대기'; })
+      .reverse().forEach(function (r) { sh.deleteRow(r._r); });
+  }
+}
+
+function frItem(r) {
+  return { id: String(r.id), name: String(r['이름']), cat: r['카테고리'] || '', loc: r['위치'] || '냉장', qty: r['수량'] === '' ? 1 : +r['수량'],
+    unit: r['단위'] || '', exp: frYmd(r['소비기한']), src: r['기한출처'] || '', memo: r['메모'] || '', up: +r.updatedAt || 0, by: r.updatedBy || '' };
+}
+function frList() {
+  var soon = 3;
+  try { frRead('설정').forEach(function (r) { if (r['키'] === '임박기준일' && +r['값'] >= 0) soon = +r['값']; }); } catch (e) {}
+  return {
+    items: frRead('재고').filter(function (r) { return r.id && r['이름'] && r['상태'] === '있음'; }).map(frItem),   // 깨진 행은 건너뜀
+    inbox: frRead('장본것').filter(function (r) { return r.id && r['처리'] === '대기'; }).map(function (r) { return { id: String(r.id), name: String(r['이름']), by: r['사람'] || '' }; }),
+    dict: frDict().map(function (d) { return { n: d.n, a: d.a, l: d.l, days: d.days, f: d.f, no: d.no }; }),
+    soon: soon, today: frToday()
+  };
+}
+function frNew(name, by, dict) {
+  var d = frMatch(name, dict), today = frToday(), now = Date.now();
+  var o = { id: Utilities.getUuid().slice(0, 8), '이름': name, '카테고리': d ? d.c : '', '위치': d ? d.l : '냉장', '수량': 1, '구매일': today,
+    '소비기한': d && d.days ? frPlus(today, d.days) : '', '기한출처': d && d.days ? '사전' : '', '상태': '있음', updatedAt: now, updatedBy: by || '' };
+  frWrite('재고', o); frLog(name, '넣음', by, o.id);
+  return frItem(o);
+}
+function frFind(id) { var r = frRead('재고').filter(function (x) { return String(x.id) === String(id); })[0]; if (!r) throw new Error('없는 품목이에요'); return r; }
+
+function fridgeRoute(p) {
+  if (!p.act) return frList();
+  var lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (e) { return { error: '잠시 뒤 다시 해 주세요' }; }
+  try { return frDo(p); } finally { try { lock.releaseLock(); } catch (e) {} }
+}
+function frDo(p) {
+  var by = String(p.by || '').slice(0, 10), now = Date.now(), dict = frDict();
+  if (p.act === 'add') {
+    return { added: String(p.items || '').split(/[,\n]/).map(function (t) { return t.replace(/\s+/g, ' ').trim().slice(0, 30); })
+      .filter(String).slice(0, 30).map(function (t) { return frNew(t, by, dict); }) };
+  }
+  if (p.act === 'inin' || p.act === 'inskip') {
+    var ids = String(p.ids || '').split(','), added = [];
+    frRead('장본것').forEach(function (r) {
+      if (ids.indexOf(String(r.id)) < 0 || r['처리'] !== '대기') return;
+      if (p.act === 'inin') added.push(frNew(String(r['이름']), by, dict));
+      r['처리'] = p.act === 'inin' ? '재고로' : '재고아님'; frWrite('장본것', r);
+    });
+    return { added: added };
+  }
+  var r = frFind(p.id);
+  if (String(+r.updatedAt || 0) !== String(+p.base || 0)) return { conflict: 1, row: frItem(r), gone: r['상태'] !== '있음' ? 1 : 0 };
+  var out = {};
+  if (p.act === 'update') {
+    var f = JSON.parse(p.f || '{}');
+    if (f.name) r['이름'] = String(f.name).slice(0, 30);
+    if (/^(냉장|냉동|실온)$/.test(f.loc)) r['위치'] = f.loc;
+    if (f.qty != null && +f.qty >= 0) r['수량'] = +f.qty;
+    if (f.exp != null) { r['소비기한'] = frYmd(f.exp); r['기한출처'] = r['소비기한'] ? '직접' : ''; }
+    if (f.memo != null) r['메모'] = String(f.memo).slice(0, 60);
+    frLog(r['이름'], '수정', by, r.id);
+  } else if (p.act === 'qty') {
+    r['수량'] = Math.max(0, (r['수량'] === '' ? 1 : +r['수량']) + (+p.d || 0));
+    if (r['수량'] === 0) { r['상태'] = '다먹음'; out.askShop = 1; frLog(r['이름'], '다먹음', by, r.id); }
+  } else if (p.act === 'eat' || p.act === 'toss') {
+    r['상태'] = p.act === 'eat' ? '다먹음' : '버림';
+    frLog(r['이름'], r['상태'], by, r.id);
+    if (p.act === 'eat' && p.shop) out.shop = shopDo_('add', { item: String(r['이름']), by: by, src: '다먹음' });   // 장보기 잠금은 이미 잡고 있음(같은 스크립트 잠금)
+  } else throw new Error('알 수 없는 요청');
+  r.updatedAt = now; r.updatedBy = by;
+  frWrite('재고', r);
+  out.row = frItem(r); out.gone = r['상태'] !== '있음' ? 1 : 0;
+  return out;
+}
