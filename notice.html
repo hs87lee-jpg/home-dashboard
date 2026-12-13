@@ -407,7 +407,7 @@ if (!API || !TOKEN) {
   function igRender(g) {
     setBadge("insta", g && g.picks ? g.picks.length : 0);
     if (!g || !g.picks) { $("ig-l").innerHTML = "<div class='none'>불러오지 못했어요</div>"; return; }
-    var s = igSlot(), miss = (g.at || 0) < s.getTime() ? "<div class='none' style='color:#C2410C'>⚠️ 맥북이 꺼져 있어서 " + (s.getMonth() + 1) + "/" + s.getDate() + " 오후 7시 반 글 찾기를 못 했어요. 맥북을 켜면 바로 찾아서 보내요." + (g.picks.length ? " 아래는 지난번 목록이에요." : "") + "</div>" : "";
+    var s = igSlot(), miss = (g.at || 0) < s.getTime() ? "<div class='none' style='color:#C2410C'>⚠️ " + (s.getMonth() + 1) + "/" + s.getDate() + " 오후 7시 반 글 찾기가 안 됐어요. 맥북이 잠들었거나 스튜디오가 멈췄을 수 있어요. 스튜디오 홈을 한 번 열면 바로 찾아서 보내요." + (g.picks.length ? " 아래는 지난번 목록이에요." : "") + "</div>" : "";
     var foot = igFoot(g);
     if (!g.picks.length) { $("ig-l").innerHTML = (miss || "<div class='none'>오늘 반응할 글이 없어요</div>") + foot; igMoreBind(); return; }
     var h = "<div class='none' id='ig-n'>남은 글 " + g.picks.length + "개 · 글을 눌러 인스타에서 반응하고 '했어요'를 눌러요</div>", last = "";
@@ -429,7 +429,7 @@ if (!API || !TOKEN) {
     if (g.more > g.at) {
       var due = Math.max(g.more, ready);
       h += "<div class='igst'>" + (now < ready ? "요청했어요 · " + ringClock(ready) + "에 맥북이 찾아서 보내요" :
-        now - due > 15 * 60000 ? "⚠️ 맥북이 꺼져 있는 것 같아요. 켜면 바로 찾아서 보내요." : "요청했어요 · 맥북이 찾는 중이에요 (5분쯤)") + "</div>";
+        now - due > 15 * 60000 ? "⚠️ 아직 답이 없어요. 맥북이 잠들었거나 스튜디오가 멈췄을 수 있어요. 스튜디오 홈을 한 번 열어 주세요." : "요청했어요 · 맥북이 찾는 중이에요 (5분쯤)") + "</div>";
     } else h += "<button type='button' class='igmore' id='ig-more'>" + (g.picks.length ? "더 추천해 주세요" : "다 했어요 · 더 추천해 주세요") + "</button>" +
       (wait > 0 ? "<div class='igst'>지금 누르면 " + ringClock(ready) + "에 찾아요</div>" : "");
     return h + "</div>";
