@@ -63,6 +63,7 @@ function doGet(e) {
       return out(cb, { notices: nl, push: pr }); }
     if (p.type === 'delnotice') return out(cb, { notices: removeNotice(p.token, p.id) });
     if (p.type === 'acknotice') return out(cb, { notices: ackNotice(p.id) });
+    if (p.type === 'insta') return out(cb, p.done ? instaDone(p.done) : instaGet());   // Insta.gs
     return out(cb, getCalendar());
   } catch (err) {
     return out(cb, { error: String(err) });
@@ -1050,6 +1051,7 @@ function pushMsg() {
     var ts = tennisState();
     if (+Utilities.formatDate(now, tz, 'u') % 7 === ts.dow) L.push(ts.left > 0 ? '🎾 ' + ts.time + ' 테니스 · ' + (ts.used + 1) + '/' + ts.size + '회차' : '🎾 ' + ts.time + ' 테니스 · 4회 다 써서 결제가 필요해요');
   } catch (e) {}
+  try { var ig = instaLine(); if (ig) L.push(ig); } catch (e) {}   // Insta.gs
   if (pr.length) L.push('🎒 지안: ' + pr.map(function (x) { return x.title + (x.prep.length ? '(' + x.prep.join(', ') + ')' : ''); }).join(' / '));
   var wd = ['일', '월', '화', '수', '목', '금', '토'][+Utilities.formatDate(now, tz, 'u') % 7];
   return { title: Utilities.formatDate(now, tz, 'M월 d일') + ' ' + wd + '요일 아침 알림', body: L.join('\n') };
