@@ -80,6 +80,15 @@
   .si { display: flex; align-items: center; padding: 11px 2px; border-bottom: 1px solid #EEF2F6; font-size: 16px; }
   .si .ck { width: 24px; height: 24px; border: 2px solid #9AA7B8; border-radius: 6px; margin-right: 12px; text-align: center; line-height: 21px; color: #fff; font-size: 15px; flex: none; }
   .si .tx { flex: 1; } .si .x { color: #9AA7B8; padding: 0 6px 0 14px; font-size: 15px; }
+  /* 인스타 '했어요': 누르기 쉬운 알약 버튼, 누르면 그 자리에서 초록 체크로 바뀌고 글은 흐리게 남는다 */
+  .ig .si { align-items: flex-start; gap: 10px; }
+  .ig .igb { flex: none; min-width: 76px; min-height: 44px; border: 1.5px solid #C9D3DF; border-radius: 22px; background: #fff; color: #334155; font: 700 15px/1 inherit; padding: 0 14px; }
+  .ig .igb:active { background: #EEF2F6; }
+  .ig .igb[disabled] { opacity: .6; }
+  .ig .si.done .tx { opacity: .45; }
+  .ig .si.done .igb { background: #1C9467; border-color: #1C9467; color: #fff; opacity: 1; }
+  .ig .igh { margin: 12px 0 2px; font-size: 13px; font-weight: 700; color: #7A8799; }
+  .ig .igerr { color: #C2410C; font-size: 13px; padding: 6px 2px; }
   .si.done .ck { background: #1C9467; border-color: #1C9467; } .si.done .tx { text-decoration: line-through; color: #9AA7B8; }
   .sh-clr { margin-top: 10px; background: none; border: 0; color: #475467; font-size: 14px; text-decoration: underline; padding: 4px 0; }
   .pv button { border: 0; background: var(--ink); color: var(--mist); border-radius: 10px; min-height: 40px; padding: 0 12px; font: 600 14px/1 inherit; }
@@ -143,7 +152,7 @@
   </div>
   <div class="card">
     <div class="now-h">🌿 오늘 반응할 인스타 글 <span style="font-size:12px">(맥 스튜디오가 아침마다 골라 줘요 · 좋아요·댓글은 직접)</span></div>
-    <div id="ig-l"><div class="none">불러오는 중…</div></div>
+    <div id="ig-l" class="ig"><div class="none">불러오는 중…</div></div>
   </div>
   <div class="card">
     <div class="now-h">아침 8시 알림 <span style="font-size:12px">(공지 · 오늘 가족 일정 · 지안이 준비물 · 인스타 반응할 글(전날 저녁 7시 반에 고른 것))</span></div>
@@ -351,14 +360,31 @@ if (!API || !TOKEN) {
     if (!g || !g.picks) { $("ig-l").innerHTML = "<div class='none'>불러오지 못했어요</div>"; return; }
     var s = igSlot(), miss = (g.at || 0) < s.getTime() ? "<div class='none' style='color:#C2410C'>⚠️ 맥북이 꺼져 있어서 " + (s.getMonth() + 1) + "/" + s.getDate() + " 오후 7시 반 글 찾기를 못 했어요. 맥북을 켜면 바로 찾아서 보내요." + (g.picks.length ? " 아래는 지난번 목록이에요." : "") + "</div>" : "";
     if (!g.picks.length) { $("ig-l").innerHTML = miss || "<div class='none'>오늘 반응할 글이 없어요</div>"; return; }
-    var h = "", last = "";
+    var h = "<div class='none' id='ig-n'>남은 글 " + g.picks.length + "개 · 글을 눌러 인스타에서 반응하고 '했어요'를 눌러요</div>", last = "";
     for (var i = 0; i < g.picks.length; i++) { var x = g.picks[i];
-      if (x.kind && x.kind !== last) { last = x.kind; h += "<div style='margin:10px 0 2px;font-size:13px;font-weight:700;color:#7A8799'>" + (x.kind === "신규" ? "🌱 새 계정 · 먼저 말 걸기" : "🔥 인기글 · 많은 사람이 보는 곳") + "</div>"; }
+      if (x.kind && x.kind !== last) { last = x.kind; h += "<div class='igh'>" + (x.kind === "신규" ? "🌱 새 계정 · 먼저 말 걸기" : "🔥 인기글 · 많은 사람이 보는 곳") + "</div>"; }
       h += "<div class='si'><a class='tx' style='color:inherit;text-decoration:none' href='" + esc(x.url) + "'><b>@" + esc(x.handle) + "</b> <small style='color:#7A8799'>" + esc(x.at.slice(5).replace("-", "/")) + " · 댓글 " + x.comments + (x.likes != null ? " · 좋아요 " + x.likes : "") + "</small>" +
-        (x.caption ? "<br><small style='color:#7A8799'>" + esc(x.caption.replace(/^\[(인기|신규)\] /, "")) + "</small>" : "") + "</a><span class='x' data-u='" + esc(x.url) + "'>했어요</span></div>"; }
+        (x.caption ? "<br><small style='color:#7A8799'>" + esc(x.caption.replace(/^\[(인기|신규)\] /, "")) + "</small>" : "") + "</a><button type='button' class='igb' data-u='" + esc(x.url) + "'>했어요</button></div>"; }
     $("ig-l").innerHTML = miss + h;
     var bs = document.querySelectorAll("#ig-l [data-u]");
-    for (i = 0; i < bs.length; i++) bs[i].onclick = function () { this.parentNode.style.opacity = .4; call("type=insta&done=" + encodeURIComponent(this.getAttribute("data-u")), igRender); };
+    for (i = 0; i < bs.length; i++) bs[i].onclick = igDone;
+  }
+  // 다시 그리지 않고 그 줄만 바꾼다(목록이 밀리지 않게). 실패하면 되돌리고 그 줄 아래에 알린다
+  function igDone() {
+    var b = this, row = b.parentNode;
+    if (row.className.indexOf("done") >= 0 || b.disabled) return;
+    b.disabled = true; b.textContent = "…";
+    var old = row.querySelector(".igerr"); if (old) old.parentNode.removeChild(old);
+    call("type=insta&done=" + encodeURIComponent(b.getAttribute("data-u")), function (g) {
+      b.disabled = false;
+      if (!g || g.error || !g.picks) {
+        b.textContent = "했어요";
+        var e = document.createElement("div"); e.className = "igerr"; e.textContent = "저장하지 못했어요. 다시 눌러 주세요."; row.parentNode.insertBefore(e, row.nextSibling);
+        return;
+      }
+      row.className += " done"; b.textContent = "✓ 했어요";
+      var n = $("ig-n"); if (n) n.textContent = g.picks.length ? "남은 글 " + g.picks.length + "개" : "오늘 글 다 했어요 👏";
+    });
   }
   call("type=insta", igRender);
   /* ---------- 지안 테니스 4회권: 다녀옴 / 다른 날 / 빠짐 / 결제 / 지우기 ---------- */
