@@ -348,10 +348,11 @@ if (!API || !TOKEN) {
   function igRender(g) {
     if (!g || !g.picks) { $("ig-l").innerHTML = "<div class='none'>불러오지 못했어요</div>"; return; }
     if (!g.picks.length) { $("ig-l").innerHTML = "<div class='none'>오늘 반응할 글이 없어요</div>"; return; }
-    var h = "";
+    var h = "", last = "";
     for (var i = 0; i < g.picks.length; i++) { var x = g.picks[i];
-      h += "<div class='si'><a class='tx' style='color:inherit;text-decoration:none' href='" + esc(x.url) + "'><b>@" + esc(x.handle) + "</b> <small style='color:#7A8799'>" + esc(x.at.slice(5).replace("-", "/")) + " · 댓글 " + x.comments + "</small>" +
-        (x.caption ? "<br><small style='color:#7A8799'>" + esc(x.caption) + "</small>" : "") + "</a><span class='x' data-u='" + esc(x.url) + "'>했어요</span></div>"; }
+      if (x.kind && x.kind !== last) { last = x.kind; h += "<div style='margin:10px 0 2px;font-size:13px;font-weight:700;color:#7A8799'>" + (x.kind === "신규" ? "🌱 새 계정 · 먼저 말 걸기" : "🔥 인기글 · 많은 사람이 보는 곳") + "</div>"; }
+      h += "<div class='si'><a class='tx' style='color:inherit;text-decoration:none' href='" + esc(x.url) + "'><b>@" + esc(x.handle) + "</b> <small style='color:#7A8799'>" + esc(x.at.slice(5).replace("-", "/")) + " · 댓글 " + x.comments + (x.likes != null ? " · 좋아요 " + x.likes : "") + "</small>" +
+        (x.caption ? "<br><small style='color:#7A8799'>" + esc(x.caption.replace(/^\[(인기|신규)\] /, "")) + "</small>" : "") + "</a><span class='x' data-u='" + esc(x.url) + "'>했어요</span></div>"; }
     $("ig-l").innerHTML = h;
     var bs = document.querySelectorAll("#ig-l [data-u]");
     for (i = 0; i < bs.length; i++) bs[i].onclick = function () { this.parentNode.style.opacity = .4; call("type=insta&done=" + encodeURIComponent(this.getAttribute("data-u")), igRender); };
