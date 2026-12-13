@@ -98,8 +98,13 @@
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; background: rgba(255,255,255,.96); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
             border-top: 1px solid #DDE3EB; padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px); }
   .tabbar button { flex: 1; position: relative; border: 0; background: none; padding: 4px 0 2px; font: 600 12px/1.2 inherit; color: var(--mist); }
-  .tabbar button i { display: block; font-style: normal; font-size: 22px; line-height: 28px; filter: grayscale(1); opacity: .6; }
-  .tabbar button.on { color: var(--foam); } .tabbar button.on i { filter: none; opacity: 1; }
+  .tabbar button i { display: block; font-style: normal; font-size: 22px; line-height: 30px; filter: grayscale(1); opacity: .45; transition: transform .1s; }
+  /* 고른 탭: 파란 알약 배경 + 파란 글자 + 위쪽 파란 막대, 아이콘은 컬러로 */
+  .tabbar button::before { content: ""; position: absolute; top: -6px; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: transparent; }
+  .tabbar button.on { color: var(--city); font-weight: 800; }
+  .tabbar button.on::before { background: var(--city); }
+  .tabbar button.on i { filter: none; opacity: 1; background: rgba(47,111,224,.14); border-radius: 14px; margin: 0 14%; }
+  .tabbar button:active i { transform: scale(.9); }
   .tabbar .bd { position: absolute; top: 0; left: 50%; margin-left: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--amber); color: #fff; font-size: 11px; line-height: 18px; display: none; }
   .tabbar .bd.on { display: block; }
 </style>
