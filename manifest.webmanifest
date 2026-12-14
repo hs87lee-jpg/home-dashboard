@@ -1,8 +1,19 @@
 {
-  "name": "우리집 공지",
-  "short_name": "공지 보내기",
+  "name": "가족앱",
+  "short_name": "가족앱",
   "display": "standalone",
   "background_color": "#EDF1F6",
   "theme_color": "#EDF1F6",
-  "icons": [{ "src": "notice-icon.png", "sizes": "180x180", "type": "image/png" }]
+  "icons": [
+    {
+      "src": "notice-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "family-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
