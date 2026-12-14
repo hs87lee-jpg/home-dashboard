@@ -49,6 +49,7 @@ function doGet(e) {
     if (p.type === 'shop') {
       var sr = { shop: p.act ? shopDo(p.act, p) : shopList() };
       if (p.act === 'add') try { sr.have = frHave(p.item); } catch (he) {}   // 재고에 이미 있으면 알려 줌 (Fridge.gs)
+      try { sr.zones = frZones(); } catch (ze) {}   // 매장 구역 순서 (휴대폰 장보기 탭이 구역순으로 묶음)
       return out(cb, sr);
     }
     if (p.type === 'tennis') return out(cb, p.act ? tennisDo(p.act, p.d) : tennisState());
@@ -939,7 +940,7 @@ function ipadStat() {
 
 /* ---------------- 장보기 목록 (메인 화면 + 휴대폰 + 냉장고 앱) ----------------
  * [{id, t, at, done, by?, src?, z?}] — 산 것은 done 시각을 남겨 줄을 긋고, 12시간 뒤 저절로 지움
- * by 넣은 사람, src 들어온 곳(다먹음·메뉴·냉장고앱), z 매장 구역(Fridge.gs 품목사전). 없어도 예전처럼 동작 */
+ * by 넣은 사람, src 들어온 곳(다먹음·메뉴·냉장고앱), z 매장 구역(Fridge.gs 품목사전), q 수량·메모("2모, 부침용"). 없어도 예전처럼 동작 */
 function shopList() {
   var raw = PropertiesService.getScriptProperties().getProperty('shop'), L = raw ? JSON.parse(raw) : [], now = Date.now();
   return L.filter(function (x) { return !x.done || now - x.done < 12 * 3600000; });
@@ -968,6 +969,7 @@ function shopDo_(act, p) {
     x.done = x.done ? 0 : Date.now();
     try { frOnShopChk(x, p); } catch (e) {}   // 산 것 → 냉장고 앱 '장 본 것' (Fridge.gs)
   });
+  else if (act === 'memo') L.forEach(function (x) { if (x.id === p.id) { var q = String(p.q || '').replace(/\s+/g, ' ').trim().slice(0, 30); if (q) x.q = q; else delete x.q; } });
   else if (act === 'del') L = L.filter(function (x) { return x.id !== p.id; });
   else if (act === 'clr') L = L.filter(function (x) { return !x.done; });
   return shopSave(L);

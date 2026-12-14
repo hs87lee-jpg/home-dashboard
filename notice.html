@@ -95,6 +95,13 @@
   .ig .igst { margin-top: 8px; font-size: 13px; color: #334155; }
   .ig .igerr { color: #C2410C; font-size: 13px; padding: 6px 2px; }
   .si.done .ck { background: #1C9467; border-color: #1C9467; } .si.done .tx { text-decoration: line-through; color: #9AA7B8; }
+  .si .tx small { display: block; font-size: 12px; color: #5E6A7D; } .si .ed { color: #9AA7B8; padding: 0 6px 0 14px; font-size: 15px; }
+  .sz { margin: 14px 2px 0; font-size: 13px; font-weight: 700; color: #7A8799; }
+  .sh-bigb { float: right; margin-top: -6px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; background: #EEF2F6; color: #1B2A41; font: 700 14px/1 inherit; }
+  /* 마트용 큰 화면: 큰 글씨·큰 체크, 지우기·메모 버튼은 숨겨서 한 손으로 체크만 */
+  .shbig .si { font-size: 24px; min-height: 76px; padding: 14px 4px; } .shbig .si .tx small { font-size: 16px; }
+  .shbig .si .ck { width: 42px; height: 42px; line-height: 38px; font-size: 26px; border-radius: 10px; margin-right: 16px; }
+  .shbig .si .ed, .shbig .si .x { display: none; } .shbig .sz { font-size: 17px; }
   .sh-clr { margin-top: 10px; background: none; border: 0; color: #475467; font-size: 14px; text-decoration: underline; padding: 4px 0; }
   .pv button { border: 0; background: var(--ink); color: var(--mist); border-radius: 10px; min-height: 40px; padding: 0 12px; font: 600 14px/1 inherit; }
   /* 아래 탭 메뉴: 공지 · 장보기 · 지안 · 인스타 · 설정 */
@@ -261,8 +268,8 @@
   </div>
   <div data-tab="trip" id="tr"><div class="card"><div class="none">불러오는 중…</div></div></div>
   <div class="seg kseg" data-tab="shop"><button class="on">장보기</button><button id="go-fridge">냉장고 ›</button></div>
-  <div class="card" data-tab="shop">
-    <div class="now-h">아이패드 메인 화면에도 보여요</div>
+  <div class="card" data-tab="shop" id="sh-c">
+    <div class="now-h">아이패드 메인 화면에도 보여요<button class="sh-bigb" id="sh-big">🔍 크게</button></div>
     <div class="shop-add"><input id="sh-in" maxlength="60" placeholder="살 것 (쉼표로 여러 개)"><button id="sh-b">넣기</button></div>
     <div id="sh-l"><div class="none">불러오는 중…</div></div>
     <div class="msg" id="sh-m"></div>
@@ -515,38 +522,55 @@ if (!API || !TOKEN) {
   }
   ipLoad(); setInterval(ipLoad, 60000);
   /* ---------- 장보기 ---------- */
-  var SH = null;
+  var SH = null, SHZ = ["채소", "정육", "유제품", "반찬", "냉동", "생활"];   // 매장 구역 순서 (냉장고 앱 설정에서 바꾸면 서버가 zones로 줌)
+  function shFind(id) { for (var j = 0; j < SH.length; j++) if (SH[j].id === id) return SH[j]; return null; }
+  function shBig(v) {   // 마트용 큰 화면 켜고 끄기 (이 휴대폰에만 기억)
+    if (v != null) try { localStorage.setItem("n_shbig", v ? "1" : ""); } catch (e) {}
+    var on = false; try { on = !!localStorage.getItem("n_shbig"); } catch (e) {}
+    $("sh-c").className = "card" + (on ? " shbig" : ""); $("sh-big").innerHTML = on ? "작게" : "🔍 크게"; return on;
+  }
   function shRender() {
-    var a = [], b = [], h = "", i;
+    var a = [], b = [], h = "", i, j, g = {}, zs;
     for (i = 0; i < SH.length; i++) (SH[i].done ? b : a).push(SH[i]);
     setBadge("shop", a.length); sumRender();
     var SRC = { "다먹음": "다 먹음에서", "메뉴": "메뉴 추천에서", "냉장고앱": "냉장고 앱에서" };
-    var row = function (x) { var sub = [x.by, SRC[x.src]].filter(Boolean).join(" · ");   // 냉장고 앱이 넣은 사람·경로 (없으면 예전 그대로)
+    var row = function (x) { var sub = [x.q, x.by, SRC[x.src]].filter(Boolean).join(" · ");   // 수량·메모, 넣은 사람·경로 (없으면 예전 그대로)
       return "<div class='si" + (x.done ? " done" : "") + "' data-id='" + esc(x.id) + "'><span class='ck' data-k='chk'>" + (x.done ? "✓" : "") + "</span><span class='tx' data-k='chk'>" + esc(x.t) +
-        (sub ? "<small style='display:block;font-size:12px;color:#5E6A7D;text-decoration:none'>" + esc(sub) + "</small>" : "") + "</span><span class='x' data-k='del'>✕</span></div>"; };
-    for (i = 0; i < a.length; i++) h += row(a[i]);
+        (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span><span class='ed' data-k='memo' role='button' aria-label='수량·메모'>✎</span><span class='x' data-k='del' role='button' aria-label='지우기'>✕</span></div>"; };
+    for (i = 0; i < a.length; i++) { var z = SHZ.indexOf(a[i].z) > -1 ? a[i].z : "기타"; (g[z] = g[z] || []).push(a[i]); }   // 구역순으로 묶기, 구역 없는 것은 맨 아래
+    zs = SHZ.concat(["기타"]).filter(function (z) { return g[z]; });
+    for (i = 0; i < zs.length; i++) { if (zs.length > 1) h += "<div class='sz'>" + esc(zs[i]) + "</div>"; for (j = 0; j < g[zs[i]].length; j++) h += row(g[zs[i]][j]); }
+    if (b.length && a.length) h += "<div class='sz'>산 것</div>";
     for (i = 0; i < b.length; i++) h += row(b[i]);
     $("sh-l").innerHTML = (h || "<div class='none'>살 것이 없어요</div>") + (b.length ? "<button class='sh-clr' id='sh-clr'>산 것 " + b.length + "개 지우기</button>" : "");
     var rs = document.querySelectorAll("#sh-l .si [data-k]");
-    for (i = 0; i < rs.length; i++) rs[i].onclick = function () { var id = this.parentNode.getAttribute("data-id"), k = this.getAttribute("data-k");
-      if (k === "chk") for (var j = 0; j < SH.length; j++) if (SH[j].id === id) { SH[j].done = SH[j].done ? 0 : Date.now(); }   // 먼저 바꿔 보여 주고 저장
-      if (k === "del") SH = SH.filter(function (x) { return x.id !== id; });
+    for (i = 0; i < rs.length; i++) rs[i].onclick = function () { var id = this.parentNode.getAttribute("data-id"), k = this.getAttribute("data-k"), x = shFind(id);
+      if (k === "memo") {
+        if (!x) return;
+        var v = window.prompt(x.t + " · 수량·메모 (예: 2모, 부침용)", x.q || ""); if (v === null) return;
+        v = v.replace(/^\s+|\s+$/g, ""); if (v) x.q = v; else delete x.q;
+        shRender(); shDo("memo", "&id=" + encodeURIComponent(id) + "&q=" + encodeURIComponent(v)); return;
+      }
+      if (k === "chk" && x) x.done = x.done ? 0 : Date.now();   // 먼저 바꿔 보여 주고 저장
+      if (k === "del") SH = SH.filter(function (y) { return y.id !== id; });
       shRender(); shDo(k, "&id=" + encodeURIComponent(id)); };
     if ($("sh-clr")) $("sh-clr").onclick = function () { SH = SH.filter(function (x) { return !x.done; }); shRender(); shDo("clr", ""); };
   }
+  shBig();
+  $("sh-big").onclick = function () { shBig(!shBig()); };
   function shDo(act, q) {
     $("sh-m").innerHTML = "저장하는 중…";
     var who = ""; try { who = JSON.parse(localStorage.getItem("f_who") || '""'); } catch (e) {}   // 냉장고 앱에서 고른 이름 (넣은 사람·장 본 사람 표시용)
     call("type=shop&act=" + act + q + (who ? "&by=" + encodeURIComponent(who) : ""), function (r) {
       if (!r || !r.shop) { $("sh-m").innerHTML = "저장하지 못했어요. 다시 해 주세요."; return; }
-      SH = r.shop; shRender(); $("sh-m").innerHTML = "저장했어요 · 아이패드에 1분 안에 보여요";
+      SH = r.shop; if (r.zones) SHZ = r.zones; shRender(); $("sh-m").innerHTML = "저장했어요 · 아이패드에 1분 안에 보여요";
       if (r.have && r.have.length) { var hv = []; for (var i = 0; i < r.have.length; i++) hv.push(esc(r.have[i].msg)); $("sh-m").innerHTML += "<br>🧊 냉장고에 있어요: " + hv.join(", "); }   // 냉장고 재고 (Fridge.gs frHave)
     });
   }
   function shAdd() { var v = $("sh-in").value.replace(/^\s+|\s+$/g, ""); if (!v) return; $("sh-in").value = ""; shDo("add", "&item=" + encodeURIComponent(v)); }
   $("sh-b").onclick = shAdd;
   $("sh-in").onkeydown = function (e) { if (e.keyCode === 13) { e.preventDefault(); shAdd(); } };
-  call("type=shop", function (r) { if (r && r.shop) { SH = r.shop; shRender(); } else $("sh-l").innerHTML = "<div class='none'>불러오지 못했어요</div>"; });
+  call("type=shop", function (r) { if (r && r.shop) { SH = r.shop; if (r.zones) SHZ = r.zones; shRender(); } else $("sh-l").innerHTML = "<div class='none'>불러오지 못했어요</div>"; });
   /* ---------- 인스타 '오늘 반응할 글' (Insta.gs): 누르면 인스타에서 열림, '했어요'로 목록에서 빼기 ---------- */
   // 가장 최근의 오후 7시 반(맥 스튜디오 lib/engage.ts lastSlot과 같은 셈). 그 뒤에 받은 목록이 없으면 맥이 꺼져 있었던 것
   function igSlot() { var d = new Date(); d.setHours(19, 30, 0, 0); if (d > new Date()) d.setDate(d.getDate() - 1); return d; }

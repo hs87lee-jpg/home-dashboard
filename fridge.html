@@ -124,6 +124,17 @@
   button.mc b { font-size: 17px; } button.mc small { display: block; margin-top: 2px; font-size: 13px; color: var(--sub); }
   .mv { margin-top: 8px; font-size: 13px; color: var(--navy); }
   .mv button { margin-left: 6px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--blue2); color: var(--navy); font-size: 13px; font-weight: 700; }
+  .toast button { margin-left: 10px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 700; }
+  .card { background: var(--card); border-radius: 14px; overflow: hidden; }
+  .li { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 8px 6px 14px; border-top: 1px solid #EEF0F2; font-size: 15px; }
+  .li:first-child { border-top: 0; }
+  .li .t { flex: 1; min-width: 0; } .li .t small { display: block; font-size: 12px; color: var(--sub); }
+  .li button { min-width: 44px; min-height: 40px; border: 0; border-radius: 10px; background: var(--bg); font-size: 14px; }
+  .li button.u { padding: 0 12px; background: var(--blue2); color: var(--navy); font-weight: 700; }
+  .li button:disabled { opacity: .35; }
+  button.li { width: 100%; border: 0; background: none; text-align: left; }
+  .sheet input[type=number] { width: 120px; height: 48px; border: 0; border-radius: 12px; background: var(--bg); padding: 0 12px; font-size: 16px; }
+  .ck2 { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 15px; } .ck2 input { width: 24px; height: 24px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -170,7 +181,11 @@ function call(params) {
 }
 const qs = (o) => Object.entries(o).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
 let toastT = 0;
-function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
+function toast(m, btn) {   // btn = {label, fn}: 저장 실패 때 '다시 시도'
+  const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT);
+  if (btn) { const b = document.createElement('button'); b.textContent = btn.label; b.onclick = () => { t.hidden = true; btn.fn(); }; t.appendChild(b); }
+  toastT = setTimeout(() => { t.hidden = true; }, btn ? 8000 : 3200);
+}
 
 /* ---------- 날짜 ---------- */
 const dleft = (exp) => exp && D ? Math.round((Date.parse(exp) - Date.parse(D.today)) / 864e5) : null;
@@ -207,7 +222,7 @@ async function flush() {
       try { r = await call('type=' + j.k + '&act=' + j.act + '&' + qs({ ...p, by: WHO })); }
       catch (e) { render(); return; }                                                       // 연결 끊김: 대기열 그대로, online 때 다시
       Q.shift();
-      if (!r || r.error) toast('저장하지 못했어요 · ' + (r && r.error || '다시 해 주세요'));
+      if (!r || r.error) toast('저장하지 못했어요 · ' + (r && r.error || '') + ' · 화면은 되돌렸어요', { label: '다시 시도', fn: () => enqueue({ ...j, tmp: [] }) });   // 대기열이 비면 load()가 서버 값으로 되돌림
       else handle(j, r);
       saveLocal();
     }
@@ -290,8 +305,8 @@ function listHtml() {
   L.sort((a, b) => key(a) - key(b) || a.name.localeCompare(b.name, 'ko'));
   if (!L.length) return `<div class="empty">${D.items.length ? '찾는 품목이 없어요' : '아직 재고가 없어요. 아래 ‘추가’에서 넣어 주세요'}</div>`;
   if (UI.sort !== 'cat') return L.map(rowHtml).join('');
-  const g = {}; L.forEach((x) => { const c = CATS.includes(x.cat) ? x.cat : '기타'; (g[c] = g[c] || []).push(x); });
-  return [...CATS, '기타'].filter((c) => g[c]).map((c) => `<div class="grp">${c}</div>` + g[c].map(rowHtml).join('')).join('');
+  const cats = D.cats || CATS, g = {}; L.forEach((x) => { const c = cats.includes(x.cat) ? x.cat : '기타'; (g[c] = g[c] || []).push(x); });
+  return [...cats, '기타'].filter((c) => g[c]).map((c) => `<div class="grp">${c}</div>` + g[c].map(rowHtml).join('')).join('');
 }
 function addDynHtml() {
   const last = (UI.addv || '').split(',').pop().trim();
@@ -305,6 +320,7 @@ function addBtnHtml() {
 const SKEL = {
   review: () => SKEL_RV(),
   menu: () => SKEL_MENU(),
+  set: () => SKEL_SET(),
   stock: () => `<div id="top"></div>
   <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5C626B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input id="q" type="search" aria-label="재고 검색" placeholder="계란, 달걀, 두부…" value="${esc(UI.q)}"></label>
@@ -319,7 +335,7 @@ const SKEL = {
   <h2 class="sec">자주 쓰는 것 · 한 번 누르면 넣어요</h2>
   <div class="chips freq" id="freq"></div>`
 };
-const TITLE = { stock: '우리집 냉장고', add: '재고에 넣기', review: '<span id="rvt">읽는 중</span>', menu: '오늘 뭐 먹지' };
+const TITLE = { stock: '우리집 냉장고', add: '재고에 넣기', review: '<span id="rvt">읽는 중</span>', menu: '오늘 뭐 먹지', set: '설정' };
 let built = '';
 function render() {
   if (!API || !TOKEN) { $('#app').innerHTML = `<div class="setup">먼저 휴대폰 ‘공지 보내기’를 연결해 주세요.<br>같은 휴대폰이면 따로 할 일 없이 바로 열려요.</div>`; return; }
@@ -337,6 +353,7 @@ function render() {
   if (UI.view === 'stock') { $('#top').innerHTML = topHtml(); $('#tabs').innerHTML = tabsHtml(); $('#list').innerHTML = listHtml(); }
   else if (UI.view === 'review') reviewFill();
   else if (UI.view === 'menu') menuFill();
+  else if (UI.view === 'set') setFill();
   else { $('#aib').innerHTML = aiBtnsHtml(); $('#sugs').innerHTML = addDynHtml(); $('#addbtn').innerHTML = addBtnHtml(); $('#freq').innerHTML = D.dict.filter((d) => d.f).map((d) => `<button class="chip" data-a="quick" data-v="${esc(d.n)}">${esc(d.n)}</button>`).join(''); }
 }
 
@@ -449,13 +466,76 @@ function menuFill() {
   }).join('') || '<div class="empty">추천할 메뉴가 없어요</div>';
 }
 
+/* ---------- 설정: 이름 · 임박 기준일 · AI · 되돌리기 · 품목사전 · 순서 (10-3~10-7) ---------- */
+const SKEL_SET = () => `<h2 class="sec">내 이름 · 기록과 장보기에 남아요</h2><div id="s-who"></div>
+  <h2 class="sec">곧 먹을 것 기준 · 기한이 이만큼 남으면 주황색</h2><div id="s-soon"></div>
+  <h2 class="sec">AI 사용 (사진 읽기·메뉴 추천) · 집 전체</h2><div id="s-ai"></div>
+  <h2 class="sec">최근 한 일 · 되돌리기 (10개)</h2><div class="card" id="s-undo"></div>
+  <h2 class="sec">품목사전 · 기본 보관일수·구역·별칭</h2>
+  <label class="search" style="margin-top:0"><input id="dq" type="search" aria-label="품목사전 찾기" placeholder="품목 찾기" value="${esc(UI.dq || '')}"></label>
+  <div class="card" id="s-dict" style="margin-top:8px"></div>
+  <h2 class="sec">카테고리 순서 · 재고 ‘카테고리별’ 보기</h2><div class="card" id="s-cats"></div>
+  <h2 class="sec">매장 구역 순서 · 휴대폰 장보기를 이 순서로 묶어요</h2><div class="card" id="s-zones"></div>`;
+const seg = (a, k, cur, cols) => `<div class="seg" style="grid-template-columns:repeat(${cols || a.length},minmax(0,1fr))">${a.map(([v, t]) => `<button data-a="${k}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+const uniq = (a) => [...new Set(a.filter(Boolean))];
+const orderOf = (k) => k === 'cats' ? uniq([...(D.cats || CATS), ...D.dict.map((d) => d.c)]) : uniq([...(D.zones || []), ...D.dict.map((d) => d.z)]);
+function setFill() {
+  $('#s-who').innerHTML = seg([['상석', '상석'], ['현주', '현주']], 'setwho', WHO);
+  $('#s-soon').innerHTML = seg([1, 2, 3, 5, 7].map((n) => [n, n + '일']), 'setsoon', D.soon);
+  $('#s-ai').innerHTML = seg([[1, '켜기'], [0, '끄기']], 'setai', D.ai ? 1 : 0) + `<p class="note">끄면 직접 입력과 ‘먼저 먹을 재료’만 보여요</p>`;
+  const U = UI.undo;
+  $('#s-undo').innerHTML = !U ? '<div class="li">불러오는 중…</div>' : U.err ? `<div class="li">${esc(U.err)}</div>` : !U.list.length ? '<div class="li">되돌릴 것이 없어요</div>' :
+    U.list.map((u) => `<div class="li"><span class="t">${esc(u.label)}<small>${esc(u.at)}${u.by ? ' · ' + esc(u.by) : ''}</small></span><button class="u" data-a="undo" data-v="${esc(u.id)}" ${Q.length || U.busy ? 'disabled' : ''}>되돌리기</button></div>`).join('') +
+    (Q.length ? '<div class="li"><span class="t"><small>저장 대기가 끝나면 되돌릴 수 있어요</small></span></div>' : '');
+  const q = (UI.dq || '').replace(/\s+/g, ''), L = D.dict.filter((d) => !q || d.n.includes(q) || d.a.includes(q));
+  $('#s-dict').innerHTML = L.slice(0, q ? 50 : 12).map((d) => `<button class="li" data-a="dedit" data-v="${esc(d.n)}"><span class="t">${esc(d.n)}${d.a ? ` <small style="display:inline">(${esc(d.a)})</small>` : ''}<small>${esc(d.l)}${d.days ? ' · ' + d.days + '일' : ''}${d.z ? ' · ' + esc(d.z) : ''}${d.no ? ' · 재고 아님' : ''}</small></span></button>`).join('') +
+    (!q && L.length > 12 ? `<div class="li"><span class="t"><small>${L.length}개 중 12개 · 찾기로 더 보기</small></span></div>` : '') +
+    `<button class="li" data-a="dedit" data-v="" style="color:var(--blue);font-weight:700">+ 새 품목${q ? ' ‘' + esc(UI.dq) + '’' : ''}</button>`;
+  for (const k of ['cats', 'zones']) {
+    const a = orderOf(k);
+    $('#s-' + k).innerHTML = a.map((c, i) => `<div class="li"><span class="t">${i + 1}. ${esc(c)}</span><button data-a="ord" data-k="${k}" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="${esc(c)} 위로">↑</button><button data-a="ord" data-k="${k}" data-i="${i}" data-d="1" ${i < a.length - 1 ? '' : 'disabled'} aria-label="${esc(c)} 아래로">↓</button></div>`).join('') || '<div class="li">없어요</div>';
+  }
+}
+async function undoLoad() {
+  UI.undo = null; render();
+  try { const r = await call('type=fridge&act=undolist'); UI.undo = r && !r.error ? { list: r.undo } : { err: '불러오지 못했어요 · ' + (r && r.error || '') }; }
+  catch (e) { UI.undo = { err: '연결을 확인해 주세요' }; }
+  render();
+}
+async function setCall(k, v, msg) {   // 집 전체 설정 바꾸기 (화면은 이미 바꿈, 실패하면 서버 값으로)
+  try { const r = await call('type=fridge&act=set&' + qs({ k, v })); if (!r || r.error) throw new Error(r && r.error || ''); if (msg) toast(msg); }
+  catch (e) { toast('바꾸지 못했어요 · ' + (e.message === 'timeout' || e.message === 'network' ? '연결을 확인해 주세요' : e.message)); load(); }
+}
+function dictSheet(d) {
+  d = d || { n: UI.dq || '', a: '', c: '', l: '냉장', days: 0, z: '', no: false, f: false };
+  UI.dopen = { old: D.dict.includes(d) ? d.n : '', l: d.l };
+  sheet(`<h3>${UI.dopen.old ? esc(d.n) : '새 품목'}</h3>
+  <label for="d-n">이름</label><input id="d-n" type="text" value="${esc(d.n)}" maxlength="20">
+  <label for="d-a">별칭 · 쉼표로 (예: 달걀, 계란)</label><input id="d-a" type="text" value="${esc(d.a)}" maxlength="100">
+  <label>기본 위치</label>${seg(['냉장', '냉동', '실온'].map((l) => [l, l]), 'dloc', d.l)}
+  <label for="d-d">기본 보관일수 · 넣은 날부터 (비우면 기한 없음)</label><input id="d-d" type="number" inputmode="numeric" min="0" max="730" value="${d.days || ''}">
+  <label for="d-c">카테고리</label><input id="d-c" type="text" list="dl-c" value="${esc(d.c)}" maxlength="10"><datalist id="dl-c">${orderOf('cats').map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+  <label for="d-z">매장 구역 · 장보기 묶음</label><input id="d-z" type="text" list="dl-z" value="${esc(d.z)}" maxlength="10"><datalist id="dl-z">${orderOf('zones').map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+  <label class="ck2"><input id="d-no" type="checkbox" ${d.no ? 'checked' : ''}>재고 아님 (휴지·세제처럼 장 봐도 냉장고에 안 넣는 것)</label>
+  <label class="ck2"><input id="d-f" type="checkbox" ${d.f ? 'checked' : ''}>자주 쓰는 것 (추가 화면 버튼)</label>
+  <div class="btns"><button data-a="close">닫기</button><button class="p" data-a="dsave">저장</button></div>`);
+}
+async function dictSave(b) {
+  const f = { n: $('#d-n').value.trim(), a: $('#d-a').value, c: $('#d-c').value.trim(), l: UI.dopen.l, days: +$('#d-d').value || 0, z: $('#d-z').value.trim(), no: $('#d-no').checked, f: $('#d-f').checked };
+  if (!f.n) return toast('이름을 적어 주세요');
+  b.disabled = true;
+  try {
+    const r = await call('type=fridge&act=dict&' + qs({ n: UI.dopen.old, f: JSON.stringify(f), by: WHO }));
+    if (!r || r.error) throw new Error(r && r.error || '');
+    D.dict = r.dict; saveLocal(); close(); render(); toast(f.n + ' 저장했어요 · 다음에 넣을 때부터 써요');
+  } catch (e) { b.disabled = false; toast('저장하지 못했어요 · ' + (e.message === 'timeout' || e.message === 'network' ? '연결을 확인해 주세요' : e.message)); }
+}
+
 /* ---------- 아래에서 올라오는 창 ---------- */
 function sheet(html) { $('#modal').innerHTML = `<div class="dim" data-a="close"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`; }
 function close() { $('#modal').innerHTML = ''; UI.open = null; }
 function whoSheet() { sheet(`<h3>누구세요?</h3><p style="margin:0 0 14px;color:var(--sub);font-size:14px">기록과 장보기에 이름이 남아요</p>
-  <div class="who"><button data-a="setwho" data-v="상석">상석</button><button data-a="setwho" data-v="현주">현주</button></div>
-  ${D ? `<label>AI 사용 (사진 읽기·메뉴 추천) — 집 전체 설정</label><div class="seg" style="grid-template-columns:1fr 1fr"><button data-a="setai" data-v="1" class="${D.ai ? 'on' : ''}">켜기</button><button data-a="setai" data-v="0" class="${D.ai ? '' : 'on'}">끄기</button></div>
-  <p class="note" style="margin:6px 0 0">끄면 직접 입력과 ‘먼저 먹을 재료’만 보여요</p>` : ''}`); }
+  <div class="who"><button data-a="setwho" data-v="상석">상석</button><button data-a="setwho" data-v="현주">현주</button></div>`); }
 function editSheet(x) {
   UI.open = { ...x };
   sheet(`<h3>${esc(x.name)}</h3>
@@ -506,8 +586,23 @@ document.addEventListener('click', (e) => {
   if (a === 'close') return close();
   if (a === 'view') { UI.view = b.dataset.v; window.scrollTo(0, 0); return render(); }
   if (a === 'toshop') { localStorage.setItem('n_tab', 'shop'); location.href = 'notice.html'; return; }
-  if (a === 'who') return whoSheet();
+  if (a === 'who') { if (!D) return whoSheet(); UI.view = 'set'; window.scrollTo(0, 0); return undoLoad(); }
   if (a === 'setwho') { WHO = b.dataset.v; ls.set('f_who', WHO); close(); return render(); }
+  if (a === 'setsoon') { D.soon = +b.dataset.v; saveLocal(); render(); return setCall('임박기준일', D.soon, '기한 ' + D.soon + '일 남으면 주황색으로 보여요'); }
+  if (a === 'ord') {
+    const k = b.dataset.k, o = orderOf(k), i = +b.dataset.i, j = i + +b.dataset.d; [o[i], o[j]] = [o[j], o[i]];
+    D[k] = o; saveLocal(); render(); return setCall(k === 'cats' ? '카테고리순서' : '구역순서', o.join(','));
+  }
+  if (a === 'undo') {
+    UI.undo.busy = 1; render();
+    return call('type=fridge&act=undo&' + qs({ id: b.dataset.v, by: WHO })).then((r) => {
+      if (!r || r.error) toast('되돌리지 못했어요 · ' + (r && r.error || '')); else toast(r.label + ' → 되돌렸어요');
+      load(); undoLoad();
+    }).catch(() => { toast('연결을 확인해 주세요'); UI.undo.busy = 0; render(); });
+  }
+  if (a === 'dedit') return dictSheet(D.dict.find((d) => d.n === b.dataset.v));
+  if (a === 'dloc') { UI.dopen.l = b.dataset.v; b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); return; }
+  if (a === 'dsave') return dictSave(b);
   if (a === 'tab') { UI.tab = b.dataset.v; return render(); }
   if (a === 'sort') { UI.sort = UI.sort === 'cat' ? 'exp' : 'cat'; ls.set('f_sort', UI.sort); return render(); }
   if (a === 'edit' && it) { if (row.querySelector('.fg').style.transform) return closeSwipes(); return editSheet(it); }
@@ -550,7 +645,7 @@ document.addEventListener('click', (e) => {
     return enqueue({ k: 'shop', act: 'add', p: { item: buy.join(','), src: '메뉴' } }); }
   if (a === 'mvexp') { $('#e-d').value = b.dataset.v; UI.open.src = '추정'; $('#e-mv').innerHTML = '<p class="mv">기한을 바꿨어요 · 저장을 눌러 주세요</p>'; return; }
   if (a === 'setai') {
-    const v = b.dataset.v === '1'; close();
+    const v = b.dataset.v === '1'; close(); D.ai = v; render();
     return call('type=fridge&act=set&k=' + encodeURIComponent('AI사용') + '&v=' + (v ? 1 : 0)).then((r) => {
       if (!r || r.error) return toast('바꾸지 못했어요 · ' + (r && r.error || ''));
       load(); toast(v ? 'AI를 켰어요' : 'AI를 껐어요');
@@ -559,6 +654,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'q') { UI.q = e.target.value; render(); }
+  if (e.target.id === 'dq') { UI.dq = e.target.value; render(); }
   if (e.target.id === 'addin') { UI.addv = e.target.value; render(); }
   const rv = e.target.closest('.rv'); if (rv && UI.rv) { const x = UI.rv.items[+rv.dataset.i];
     if (e.target.dataset.f === 'name') x.name = e.target.value;

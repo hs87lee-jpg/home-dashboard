@@ -7,6 +7,7 @@
  *   qty     id, base, d=+1|-1   (0이 되면 다먹음, askShop)
  *   eat     id, base, shop=1이면 장보기에 넣음 / toss id, base
  *   inin    ids=… (장 본 것 → 재고) / inskip ids=… (재고 아님)
+ *   undolist / undo id   최근 동작 10개 되돌리기 · dict n, f   품목사전 고치기 · set k, v   설정 (아래 P0.5)
  * 충돌: base(화면이 알던 updatedAt)가 시트 값과 다르면 저장하지 않고 {conflict:1, row} */
 
 var FR_HEAD = {
@@ -129,8 +130,8 @@ function frList() {
   return {
     items: frRead('재고').filter(function (r) { return r.id && r['이름'] && r['상태'] === '있음'; }).map(frItem),   // 깨진 행은 건너뜀
     inbox: frRead('장본것').filter(function (r) { return r.id && r['처리'] === '대기'; }).map(function (r) { return { id: String(r.id), name: String(r['이름']), by: r['사람'] || '' }; }),
-    dict: frDict().map(function (d) { return { n: d.n, a: d.a, l: d.l, days: d.days, f: d.f, no: d.no }; }),
-    soon: soon, today: frToday(), ai: frAiOn() && !!GEMINI_KEY
+    dict: frDict().map(function (d) { return { n: d.n, a: d.a, c: d.c, l: d.l, days: d.days, z: d.z, f: d.f, no: d.no }; }),
+    soon: soon, today: frToday(), ai: frAiOn() && !!GEMINI_KEY, cats: frOrder('카테고리순서', FR_CATS), zones: frZones()
   };
 }
 function frNew(name, by, dict) {
@@ -147,27 +148,34 @@ function fridgeRoute(p) {
   if (p.act === 'menu') return frMenu(p);
   if (p.act === 'menupick') { frWrite('메뉴', { '일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '추천메뉴': String(p.name || '').slice(0, 30), '쓴재료': String(p.use || '').slice(0, 100), '선택': String(p.by || '').slice(0, 10) }); return { ok: 1 }; }
   if (p.act === 'set') return frSet(p.k, p.v);
+  if (p.act === 'undolist') return { undo: frUndoGet().reverse().map(function (e) { return { id: e.id, at: e.at, by: e.by, label: e.label }; }) };
   var lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (e) { return { error: '잠시 뒤 다시 해 주세요' }; }
   try { return frDo(p); } finally { try { lock.releaseLock(); } catch (e) {} }
 }
 function frDo(p) {
   var by = String(p.by || '').slice(0, 10), now = Date.now(), dict = frDict();
   if (p.act === 'add') {
-    return { added: String(p.items || '').split(/[,\n]/).map(function (t) { return t.replace(/\s+/g, ' ').trim().slice(0, 30); })
-      .filter(String).slice(0, 30).map(function (t) { return frNew(t, by, dict); }) };
+    var ad = String(p.items || '').split(/[,\n]/).map(function (t) { return t.replace(/\s+/g, ' ').trim().slice(0, 30); })
+      .filter(String).slice(0, 30).map(function (t) { return frNew(t, by, dict); });
+    frUndoAdded(ad, by, []);
+    return { added: ad };
   }
   if (p.act === 'inin' || p.act === 'inskip') {
-    var ids = String(p.ids || '').split(','), added = [];
+    var ids = String(p.ids || '').split(','), added = [], done = [], names = [];
     frRead('장본것').forEach(function (r) {
       if (ids.indexOf(String(r.id)) < 0 || r['처리'] !== '대기') return;
       if (p.act === 'inin') added.push(frNew(String(r['이름']), by, dict));
-      r['처리'] = p.act === 'inin' ? '재고로' : '재고아님'; frWrite('장본것', r);
+      r['처리'] = p.act === 'inin' ? '재고로' : '재고아님'; frWrite('장본것', r); done.push(String(r.id)); names.push(String(r['이름']));
     });
+    if (p.act === 'inin') frUndoAdded(added, by, done);
+    else if (done.length) frUndoPush('inskip', names.join(', ') + ' 재고 아님', by, [], done);
     return { added: added };
   }
+  if (p.act === 'undo') return frUndo(p.id, by);
+  if (p.act === 'dict') return frDictSet(p);
   var r = frFind(p.id);
   if (String(+r.updatedAt || 0) !== String(+p.base || 0)) return { conflict: 1, row: frItem(r), gone: r['상태'] !== '있음' ? 1 : 0 };
-  var out = {};
+  var out = {}, snap = frSnap(r);
   if (p.act === 'update') {
     var f = JSON.parse(p.f || '{}');
     if (f.name) r['이름'] = String(f.name).slice(0, 30);
@@ -186,6 +194,7 @@ function frDo(p) {
   } else throw new Error('알 수 없는 요청');
   r.updatedAt = now; r.updatedBy = by;
   frWrite('재고', r);
+  frUndoPush(p.act, String(r['이름']) + ' ' + (p.act === 'qty' ? '수량 ' + r['수량'] : { update: '고침', eat: '다 먹음', toss: '버림' }[p.act]), by, [{ id: String(r.id), before: snap, up: now }]);
   out.row = frItem(r); out.gone = r['상태'] !== '있음' ? 1 : 0;
   return out;
 }
@@ -283,6 +292,7 @@ function frSaveAi(p) {
       if (x.ai && x.ai !== name) frLearn(x.raw, name, loc);
       if (x.shop) chk[x.shop] = 1;
     });
+    frUndoAdded(added, by, []);
     var n = 0;
     if (Object.keys(chk).length) {   // 냉장고 앱이 체크: 이미 재고에 넣었으니 '장 본 것'에는 넣지 않음
       var L = shopList(); L.forEach(function (s) { if (chk[s.id] && !s.done) { s.done = Date.now(); s.src = s.src || '냉장고앱'; n++; } }); shopSave(L);
@@ -312,9 +322,11 @@ function frMenu(p) {
   }) };
 }
 function frSet(k, v) {
-  if (['AI사용', '임박기준일'].indexOf(k) < 0) throw new Error('바꿀 수 없는 설정이에요');
+  if (['AI사용', '임박기준일', '카테고리순서', '구역순서'].indexOf(k) < 0) throw new Error('바꿀 수 없는 설정이에요');
   var r = frRead('설정').filter(function (x) { return x['키'] === k; })[0] || { '키': k };
-  r['값'] = k === 'AI사용' ? String(v) === '1' : Math.max(0, Math.min(14, +v || 0)); frWrite('설정', r);
+  r['값'] = k === 'AI사용' ? String(v) === '1' : k === '임박기준일' ? Math.max(0, Math.min(14, +v || 0))
+    : String(v || '').split(',').map(function (s) { return s.trim().slice(0, 10); }).filter(String).slice(0, 20).join(',');
+  frWrite('설정', r);
   return { ok: 1 };
 }
 // 장보기에 넣을 때 재고에 이미 있으면 알려 줌 (3-6): "두부 · 냉장에 1모 있어요 (D-4)"
@@ -330,4 +342,65 @@ function frHave(items) {
     out.push({ t: t, msg: t + ' · ' + x.loc + '에 ' + x.qty + (x.unit || '개') + ' 있어요' + (n == null ? '' : n < 0 ? ' (기한 지남)' : n === 0 ? ' (오늘까지)' : ' (D-' + n + ')') + (hit.length > 1 ? ' 외 ' + (hit.length - 1) : '') });
   });
   return out;
+}
+
+/* ---------------- P0.5: 되돌리기 · 품목사전 관리 · 순서 바꾸기 ----------------
+ * 되돌리기: 재고를 바꾼 동작마다 바꾸기 전 행을 스크립트 속성 fr_undo에 10개까지 남김.
+ *   undo는 그 뒤에 아무도 안 고친 품목만 되돌림(updatedAt 비교) — 다른 사람 수정을 덮지 않음.
+ *   shortcut: 다 먹음+장보기를 되돌려도 장보기에 넣은 줄은 남음(장보기에서 지우면 됨) */
+var FR_CATS = ['채소', '과일', '정육', '유제품', '반찬', '냉동식품', '소스', '음료', '간식', '생활'];
+var FR_ZONES = ['채소', '정육', '유제품', '반찬', '냉동', '생활'];
+function frOrder(k, d) { var v = String(frSetting(k, '') || '').split(',').filter(String); return v.length ? v : d; }
+function frZones() { return frOrder('구역순서', FR_ZONES); }   // Code.gs 장보기 응답에도 씀
+function frSnap(r) { var o = {}; FR_HEAD['재고'].forEach(function (k) { o[k] = r[k] instanceof Date ? frYmd(r[k]) : r[k]; }); return o; }
+function frUndoGet() { var v = PropertiesService.getScriptProperties().getProperty('fr_undo'); return v ? JSON.parse(v) : []; }
+function frUndoPush(kind, label, by, rows, inbox) {
+  var L = frUndoGet(), last = L[L.length - 1], now = Date.now();
+  if (kind === 'qty' && last && last.kind === 'qty' && last.rows[0].id === rows[0].id && last.by === by && now - last.t < 120000) {
+    last.rows[0].up = rows[0].up; last.label = label; last.t = now;   // −1 −1 −1 은 한 줄로
+  } else L.push({ id: String(now) + Math.floor(Math.random() * 1000), t: now, at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm'), by: by, kind: kind, label: label.slice(0, 60), rows: rows, inbox: inbox || [] });
+  L = L.slice(-10);
+  while (L.length > 1 && JSON.stringify(L).length > 8500) L.shift();   // 속성 한 칸 9KB 한도
+  PropertiesService.getScriptProperties().setProperty('fr_undo', JSON.stringify(L));
+}
+function frUndoAdded(added, by, inbox) {
+  if (added.length) frUndoPush('add', added.map(function (x) { return x.name; }).join(', ') + ' 넣음', by, added.map(function (x) { return { id: x.id, before: null, up: x.up }; }), inbox);
+}
+function frUndo(id, by) {
+  var L = frUndoGet(), e = L.filter(function (x) { return x.id === String(id); })[0];
+  if (!e) throw new Error('이미 되돌렸거나 오래된 동작이에요');
+  var all = frRead('재고'), now = Date.now();
+  var pairs = e.rows.map(function (u) {
+    var r = all.filter(function (x) { return String(x.id) === u.id; })[0];
+    if (!r || String(+r.updatedAt || 0) !== String(u.up)) throw new Error('그 뒤에 ' + (r && r.updatedBy || '누군가') + '가 또 고쳐서 되돌릴 수 없어요');
+    return [u, r];
+  });
+  pairs.forEach(function (x) {
+    var u = x[0], r = x[1];
+    if (u.before) Object.keys(u.before).forEach(function (k) { r[k] = u.before[k]; }); else r['상태'] = '취소';   // 넣은 것은 빼기
+    r.updatedAt = now; r.updatedBy = by; frWrite('재고', r);
+  });
+  if (e.inbox.length) frRead('장본것').forEach(function (r) { if (e.inbox.indexOf(String(r.id)) > -1) { r['처리'] = '대기'; frWrite('장본것', r); } });
+  frLog(e.label, '되돌림', by, '');
+  PropertiesService.getScriptProperties().setProperty('fr_undo', JSON.stringify(L.filter(function (x) { return x !== e; })));
+  return { ok: 1, label: e.label };
+}
+// 품목사전 고치기·새로 넣기. n = 원래 이름(없으면 새 품목)
+function frDictSet(p) {
+  var f = JSON.parse(p.f || '{}'), name = String(f.n || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+  if (!name) throw new Error('이름을 적어 주세요');
+  var rows = frRead('품목사전'), old = String(p.n || '');
+  var r = old ? rows.filter(function (x) { return String(x['이름']) === old; })[0] : null;
+  if (name !== old && rows.some(function (x) { return String(x['이름']) === name; })) throw new Error('이미 있는 이름이에요');
+  r = r || {};
+  r['이름'] = name;
+  r['별칭'] = String(f.a || '').split(',').map(function (s) { return s.trim(); }).filter(String).join(',').slice(0, 100);
+  r['카테고리'] = String(f.c || '').slice(0, 10);
+  r['기본위치'] = /^(냉장|냉동|실온)$/.test(f.l) ? f.l : '냉장';
+  r['기본보관일수'] = +f.days > 0 ? Math.min(730, Math.round(+f.days)) : '';
+  r['매장구역'] = String(f.z || '').slice(0, 10);
+  r['재고아님'] = !!f.no; r['자주씀'] = !!f.f;
+  frWrite('품목사전', r);
+  CacheService.getScriptCache().remove('fr_dict');
+  return { dict: frList().dict };
 }
