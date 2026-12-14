@@ -22,7 +22,7 @@
 | `notice.html` | 여행 코드가 `/* ---------- ✈️ 여행 플래너` 주석부터 `trLoad()`·1분 새로고침 `setInterval`까지 한 덩어리. CSS는 `.tr-*` 클래스. 화면 칸은 `<div data-tab="trip" id="tr">`, 탭 버튼은 `#tb-trip` |
 | `Trip.gs` | 서버. `tripRoute()`(읽기), `tripSave(x)`(저장), `tripPropSave/Load`(나눠 저장), `tripReset()` |
 | `Code.gs` | doGet에 `if (p.type === 'trip') return out(cb, tripRoute());`, doPost에 `if (p.type === 'tripsave') return jsonOut(tripSave(p.trip));` 한 줄씩 |
-| Apps Script `TripData.gs` | 편집기에만 있는 예전 한 건짜리 일정(`var TRIP_DATA`). 저장소에는 없음. 지금은 이전이 끝나서 안 쓰지만 지우지 말 것 |
+| `TripData.gs` | 예전 한 건짜리 일정(`var TRIP_DATA`). GitHub에는 없고 이 맥의 저장소 폴더(.gitignore)와 서버에만 있음. 지금은 이전이 끝나서 안 쓰지만 지우지 말 것 |
 
 ### 서버와 저장
 
@@ -31,7 +31,7 @@
   - 묶음이 없으면 `{ legacy: 예전 한 건 }`을 돌려주고, 휴대폰이 묶음으로 바꿔서 저장해요.
 - 저장은 `POST {type:'tripsave', trip: [여행 묶음 전체]}`예요. 묶음을 통째로 덮어써요.
 - 스크립트 속성에 `trips_n`, `trips_0`, `trips_1` …로 나눠 저장해요. 한 칸이 9KB까지라 8000자씩 나눠요.
-- `.gs`를 고치면 Apps Script에 붙여 넣고 **배포 관리 → 수정 → 새 버전**으로 배포해야 반영돼요.
+- `.gs`를 고치면 커밋·푸시한 뒤 `./deploy.sh`로 배포해야 반영돼요. 편집기에서 코드를 직접 고치지 않아요(다음 배포 때 덮어써져요).
 
 ### 데이터 모양 (지금)
 
@@ -220,4 +220,4 @@ prep.money = [{ id, text, amount, done }]   // done: 결제함
 - [ ] 꼬리표, 기간 한정 배지, 날씨(16일 안), 경비 합계가 보인다
 - [ ] 두 휴대폰에서 같은 여행을 열고 한쪽에서 체크하면 1분 안에 다른 쪽에 보인다
 - [ ] 저장소에 진짜 일정·주소·토큰이 없다 (`git grep -nE "AIza|ghp_"`, 집 주소 검색)
-- [ ] `Trip.gs`를 바꿨다면 사용자에게 Apps Script 붙여 넣기와 새 버전 배포를 알렸다(또는 브라우저로 직접 했다)
+- [ ] `Trip.gs`를 바꿨다면 푸시 후 `./deploy.sh`로 배포했다

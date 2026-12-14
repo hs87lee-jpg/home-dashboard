@@ -54,7 +54,7 @@
 1. `git status` → `git pull --rebase`
 2. playwright로 390×844에서 각 탭 스크린샷 + pageerror 0개 (서버는 `https://mock.cal/**`로 가짜 응답: `ipadstat`, `shop`, `insta`, `tennis`, `prep`, `notice`, `fridge`)
 3. `git grep -nE "AIza|ghp_"` (CLAUDE.md 안의 규칙 문장만 나와야 함)
-4. 내 파일만 커밋 → 바로 push. `.gs`를 고쳤으면 Apps Script에 붙여 넣고 '배포 관리 → 새 버전' 안내
+4. 내 파일만 커밋 → 바로 push. `.gs`를 고쳤으면 푸시 후 `./deploy.sh`로 서버 배포(편집기에 붙여 넣지 않기)
 
 ## 5. 남은 일 / 생각해 둔 것
 - 테니스 기록에 실수로 들어간 '빠짐' 한 건이 있을 수 있음 — 사용자 확인 뒤 지우기
