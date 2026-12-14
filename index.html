@@ -2051,30 +2051,31 @@ function renderTennis() {
   var st = r && r.k === "came" ? "✓ 오늘 " + r.no + "회차 다녀왔어요" : r ? "오늘은 빠졌어요" :
            ymd(nx) === today ? "오늘 " + T.time + " 레슨 · " + (T.left > 0 ? (T.used + 1) + "회차" : "4회 다 써서 결제 먼저") : "다음 레슨 " + tnMD(ymd(nx)) + " " + T.time + " · " + (T.left > 0 ? (T.used + 1) + "회차" : "그 전에 결제해야 해요");
   var days = "";
-  var lesson = ymd(nx) === today, armTxt = function (d0, t) { return TN_ARM === "came" + d0 ? "4회 다 썼어요 · 한 번 더 누르면 기록" : t; };
+  var lesson = ymd(nx) === today, ck = T.left > 0 ? "came" : "paycame", lt = T.log[0];   // 4회를 다 썼으면 다녀옴 = 결제하고 다녀옴
+  var ld = !lt ? "" : (lt.d ? tnMD(lt.d) + " " : "") + (lt.k === "pay" ? "결제" : lt.k === "skip" ? "빠짐" : lt.pc ? "결제+다녀옴" : "다녀옴");
   // 레슨 날(토)이 아니면 '오늘'도 날짜 목록 안에서 고름 (아이가 잘못 눌러 횟수가 올라가지 않게)
-  for (var k = lesson ? 1 : 0; k <= 6; k++) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k); days += "<button class='mbtn ghost' data-act='tndo' data-k='came' data-d='" + ymd(d) + "'>" + armTxt(ymd(d), (k ? "" : "오늘 ") + tnMD(ymd(d))) + "</button>"; }
+  for (var k = lesson ? 1 : 0; k <= 6; k++) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k); days += "<button class='mbtn ghost' data-act='tndo' data-k='" + ck + "' data-d='" + ymd(d) + "'>" + (T.left > 0 ? "" : "💳+ ") + (k ? "" : "오늘 ") + tnMD(ymd(d)) + "</button>"; }
   var log = "";
   for (var j = 0; j < T.log.length; j++) {
     var x = T.log[j];
-    log += "<div>" + (x.k === "pay" ? "💳 " + (x.d ? tnMD(x.d) + " " : "") + "새 " + T.size + "회권 시작" + (x.base ? " <span>앞의 " + x.base + "회는 날짜 없이 넣음</span>" : "") : (x.d ? tnMD(x.d) : "") + (x.k === "came" ? " · 다녀옴 <span>" + x.no + "회차</span>" : " · 빠짐")) + "</div>";
+    log += "<div>" + (x.k === "pay" ? "💳 " + (x.d ? tnMD(x.d) + " " : "") + "결제 · 새 " + T.size + "회권" + (x.base ? " <span>앞의 " + x.base + "회는 날짜 없이 넣음</span>" : "") : (x.d ? tnMD(x.d) : "") + (x.k === "came" ? " · 다녀옴 <span>" + x.no + "회차</span>" : " · 빠짐")) + "</div>";
   }
   $("prep-body").innerHTML =
     "<div class='pd-when'>매주 토요일 " + T.time + " · " + T.size + "회권</div>" +
     "<div class='pd-t'>" + head + "</div><div class='tn-dots'>" + dots + "</div>" +
     "<div class='pd-note" + (T.left > 0 ? "" : " due") + "'>" + st + "</div>" +
     "<div class='tn-b'>" +
-      (r && r.k === "came" || !lesson ? "" : "<button class='mbtn' data-act='tndo' data-k='came' data-d='" + today + "'>" + armTxt(today, "✓ 오늘 다녀왔어요") + "</button>") +
+      (r && r.k === "came" || !lesson ? "" : "<button class='mbtn' data-act='tndo' data-k='" + ck + "' data-d='" + today + "'>" + (T.left > 0 ? "✓ 오늘 다녀왔어요" : "💳 결제하고 오늘 다녀왔어요") + "</button>") +
       "<button class='mbtn ghost' data-act='tnother'>" + (lesson ? "다른 날 다녀왔어요" : "다녀온 날 고르기") + "</button>" +
       (r ? "" : "<button class='mbtn ghost' data-act='tndo' data-k='skip' data-d='" + ymd(nx) + "'>" + (ymd(nx) === today ? "오늘" : "이번 주") + " 빠져요</button>") +
-      "<button class='mbtn pay' data-act='tndo' data-k='pay'>" + (TN_ARM === "pay" ? "한 번 더 누르면 새 4회 시작" : "💳 결제했어요") + "</button>" +
-      "<button class='mbtn ghost' data-act='tndo' data-k='undo'>" + (TN_ARM === "undo" ? "한 번 더 누르면 지워요" : "↩ 마지막 기록 지우기") + "</button>" +
-    "</div><div class='tn-b' id='tn-days' style='" + (TN_ARM.indexOf("came") === 0 ? "" : "display:none") + "'>" + days + "</div>" +
+      "<button class='mbtn pay' data-act='tndo' data-k='pay'>" + (TN_ARM === "pay" ? "한 번 더 누르면 새 " + T.size + "회권 시작" : T.left > 0 ? "💳 결제했어요" : "💳 결제만 했어요") + "</button>" +
+      (ld ? "<button class='mbtn ghost' data-act='tndo' data-k='undo'>" + (TN_ARM === "undo" ? "한 번 더 누르면 '" + ld + "' 지워요" : "↩ 지우기 · " + ld) + "</button>" : "") +
+    "</div><div class='tn-b' id='tn-days' style='" + "display:none" + "'>" + days + "</div>" +
     "<div class='pd-h'>기록</div><div class='tn-l'>" + (log || "<span>아직 없어요</span>") + "</div>";
 }
 function tennisDo(k, d) {
   var key = k === "came" ? "came" + d : k;
-  if ((k === "pay" || k === "undo" || (k === "came" && TENNIS.left <= 0)) && TN_ARM !== key) {   // 결제·지우기, 4회를 다 쓴 뒤 '다녀옴'은 두 번 눌러야
+  if ((k === "pay" || k === "undo") && TN_ARM !== key) {   // 결제·지우기만 두 번 눌러야 (4회를 다 쓴 뒤 다녀옴은 '결제하고 다녀옴' 한 번)
     TN_ARM = key; renderTennis(); if (TN_ARM_T) clearTimeout(TN_ARM_T);
     TN_ARM_T = setTimeout(function () { TN_ARM = ""; if (TN_OPEN) renderTennis(); }, 4000); return;
   }
@@ -2883,7 +2884,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261214220946";
+var PAGE_VERSION = "20261214230652";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

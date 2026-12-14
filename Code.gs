@@ -937,18 +937,19 @@ function tennisState(log) {
   for (var j = lp + 1; j < log.length; j++) if (log[j].k === 'came') { used++; came.push(log[j].d); }
   var c = 0, rows = log.map(function (x) {   // 기록마다 몇 회차였는지
     if (x.k === 'pay') c = x.base || 0; else if (x.k === 'came') c++;
-    return { k: x.k, d: x.d, no: x.k === 'came' ? c : 0, base: x.k === 'pay' ? (x.base || 0) : 0 };
+    return { k: x.k, d: x.d, no: x.k === 'came' ? c : 0, base: x.k === 'pay' ? (x.base || 0) : 0, pc: x.pc ? 1 : 0 };
   });
   return { size: size, used: used, left: size - used, paid: lp >= 0 ? log[lp].d : '', dow: TENNIS_DOW, time: TENNIS_TIME, log: rows.slice(-8).reverse() };
 }
 function tennisDo(act, d) {
   var log = tennisLog(), today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
   d = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : today;
-  if (act === 'came' || act === 'skip') {
+  if (act === 'came' || act === 'skip' || act === 'paycame') {   // paycame: 4회를 다 쓴 뒤 '결제하고 다녀왔어요' = 새 4회권 + 1회차
     log = log.filter(function (x) { return !((x.k === 'came' || x.k === 'skip') && x.d === d); });   // 같은 날은 하나만
-    log.push({ k: act, d: d, at: Date.now() });
+    if (act === 'paycame') log.push({ k: 'pay', d: d, base: 0, size: TENNIS_SIZE, at: Date.now() });
+    log.push(act === 'paycame' ? { k: 'came', d: d, pc: 1, at: Date.now() } : { k: act, d: d, at: Date.now() });
   } else if (act === 'pay') log.push({ k: 'pay', d: d, base: 0, size: TENNIS_SIZE, at: Date.now() });
-  else if (act === 'undo' && log.length > 1) log.pop();
+  else if (act === 'undo' && log.length > 1) { if (log.pop().pc && log.length > 1) log.pop(); }   // '결제하고 다녀옴'은 둘 다 지움
   if (log.length > 60) log = log.slice(-60);
   PropertiesService.getScriptProperties().setProperty('tennis', JSON.stringify(log));
   return tennisState(log);

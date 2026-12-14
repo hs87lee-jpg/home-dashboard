@@ -725,22 +725,22 @@ if (!API || !TOKEN) {
     for (i = 0; i < T.size; i++) dots += i < T.used ? "●" : "<i>○</i>";
     var st = r && r.k === "came" ? "✓ 오늘 " + r.no + "회차 다녀왔어요" : r ? "오늘은 빠졌어요" :
              ymdT(nx) === today ? "오늘 " + T.time + " 레슨 · " + (T.left > 0 ? (T.used + 1) + "회차" : "결제 먼저") : "다음 레슨 " + md(ymdT(nx)) + " " + T.time + (T.left > 0 ? " · " + (T.used + 1) + "회차" : " · 그 전에 결제");
-    $("tn").innerHTML = T.used + " / " + T.size + "회 · " + (T.left > 0 ? T.left + "회 남음" : "다 썼어요") + "<div class='tn-dots'>" + dots + "</div><small" + (T.left > 0 ? "" : " style='color:#B85F00;font-weight:700'") + ">" + st + (msg ? " · " + esc(msg) : "") + "</small>";
-    var arm = function (d0, t) { return TN_ARM === "came" + d0 ? "4회 다 썼어요 · 한 번 더 누르면 기록" : t; };
-    var b = (r && r.k === "came" ? "" : "<button class='ok' data-k='came' data-d='" + today + "'>" + arm(today, "✓ 오늘 다녀왔어요") + "</button>") +
+    $("tn").innerHTML = T.used + " / " + T.size + "회 · " + (T.left > 0 ? T.left + "회 남음" : T.used > T.size ? "결제 전 " + (T.used - T.size) + "회 더 감" : "다 썼어요") + "<div class='tn-dots'>" + dots + "</div><small" + (T.left > 0 ? "" : " style='color:#B85F00;font-weight:700'") + ">" + st + (msg ? " · " + esc(msg) : "") + "</small>";
+    var ck = T.left > 0 ? "came" : "paycame", lt = T.log[0], ld = !lt ? "" : (lt.d ? md(lt.d) + " " : "") + (lt.k === "pay" ? "결제" : lt.k === "skip" ? "빠짐" : lt.pc ? "결제+다녀옴" : "다녀옴");   // 4회를 다 썼으면 다녀옴 = 결제하고 다녀옴
+    var b = (r && r.k === "came" ? "" : "<button class='ok' data-k='" + ck + "' data-d='" + today + "'>" + (T.left > 0 ? "✓ 오늘 다녀왔어요" : "💳 결제하고 오늘 다녀왔어요") + "</button>") +
             "<button data-k='other'>다른 날 다녀왔어요</button>" +
             (r ? "" : "<button data-k='skip' data-d='" + ymdT(nx) + "'>" + (ymdT(nx) === today ? "오늘" : "이번 주") + " 빠져요</button>") +
-            "<button class='pay' data-k='pay'>" + (TN_ARM === "pay" ? "한 번 더 누르면 새 4회 시작" : "💳 결제했어요") + "</button>" +
-            "<button data-k='undo'>" + (TN_ARM === "undo" ? "한 번 더 누르면 지워요" : "↩ 마지막 기록 지우기") + "</button>";
+            "<button class='pay' data-k='pay'>" + (TN_ARM === "pay" ? "한 번 더 누르면 새 " + T.size + "회권 시작" : T.left > 0 ? "💳 결제했어요" : "💳 결제만 했어요") + "</button>" +
+            (ld ? "<button data-k='undo'>" + (TN_ARM === "undo" ? "한 번 더 누르면 '" + ld + "' 지워요" : "↩ 지우기 · " + ld) + "</button>" : "");
     $("tn-b").innerHTML = b;
     var dd = "";
-    for (i = 1; i <= 6; i++) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); dd += "<button data-k='came' data-d='" + ymdT(d) + "'>" + arm(ymdT(d), md(ymdT(d))) + "</button>"; }
+    for (i = 1; i <= 6; i++) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); dd += "<button data-k='" + ck + "' data-d='" + ymdT(d) + "'>" + (T.left > 0 ? "" : "💳+ ") + md(ymdT(d)) + "</button>"; }
     $("tn-d").innerHTML = dd;
     var l = "";
     for (i = 0; i < T.log.length; i++) {
       var x = T.log[i];
       l += "<div class='pv'><span class='d'>" + (x.d ? md(x.d) : "") + "</span><span class='tx'>" +
-           (x.k === "pay" ? "💳 새 " + T.size + "회권 시작" + (x.base ? "<small>앞의 " + x.base + "회는 날짜 없이 넣음</small>" : "") : x.k === "came" ? "다녀옴 · " + x.no + "회차" : "빠짐") + "</span></div>";
+           (x.k === "pay" ? "💳 결제 · 새 " + T.size + "회권" + (x.base ? "<small>앞의 " + x.base + "회는 날짜 없이 넣음</small>" : "") : x.k === "came" ? "다녀옴 · " + x.no + "회차" : "빠짐") + "</span></div>";
     }
     $("tn-l").innerHTML = l;
     var bs = document.querySelectorAll("#tn-b button, #tn-d button");
@@ -750,7 +750,7 @@ if (!API || !TOKEN) {
     var k = this.getAttribute("data-k"), d = this.getAttribute("data-d");
     if (k === "other") { $("tn-d").style.display = $("tn-d").style.display === "none" ? "" : "none"; return; }
     var key = k === "came" ? "came" + d : k;
-    if ((k === "pay" || k === "undo" || (k === "came" && TN.left <= 0)) && TN_ARM !== key) {   // 4회를 다 쓴 뒤 '다녀옴'도 두 번 눌러야
+    if ((k === "pay" || k === "undo") && TN_ARM !== key) {   // 결제·지우기만 두 번 눌러야 (4회를 다 쓴 뒤 다녀옴은 '결제하고 다녀옴' 한 번)
       TN_ARM = key; tnRender(); if (TN_T) clearTimeout(TN_T);
       TN_T = setTimeout(function () { TN_ARM = ""; tnRender(); }, 4000); return;
     }
