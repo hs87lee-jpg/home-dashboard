@@ -78,7 +78,7 @@ function doGet(e) {
     if (p.type === 'delnotice') return out(cb, { notices: removeNotice(p.token, p.id) });
     if (p.type === 'acknotice') return out(cb, { notices: ackNotice(p.id) });
     if (p.type === 'insta') return out(cb, instaRoute(p));   // Insta.gs
-    if (p.type === 'trip') return out(cb, tripRoute());   // Trip.gs (일정 내용은 편집기의 TripData.gs에만)
+    if (p.type === 'trip') return out(cb, tripRoute(p));   // Trip.gs (일정 내용은 편집기의 TripData.gs에만)
     if (p.type === 'fridge') { try { return out(cb, fridgeRoute(p)); } catch (fe) { return out(cb, { error: String(fe && fe.message || fe) }); } }   // Fridge.gs (냉장고 오류는 여기서 끝)
     return out(cb, getCalendar());
   } catch (err) {
@@ -832,6 +832,7 @@ function doPost(e) {
     if (p.type === 'unsubscribe') return jsonOut(delPushSub(p.endpoint));
     if (p.type === 'saveprep') { var sv = savePrep(p.items || []); return jsonOut({ prep: sv.prep, cal: sv.cal }); }
     if (p.type === 'tripsave') return jsonOut(tripSave(p.trip));   // Trip.gs (휴대폰에서 고친 여행 일정)
+    if (p.type === 'tripfound') return jsonOut(tripFound(p));     // Trip.gs (맥 스튜디오가 찾은 여행 추천)
     if (p.type === 'insta' || p.picks) return jsonOut(instaPost(p));   // 맥 스튜디오의 인스타 반응할 글 (Insta.gs)
     return jsonOut({ error: '알 수 없는 요청' });
   } catch (err) { return jsonOut({ error: String(err) }); }

@@ -4,9 +4,13 @@
  *   prep  = 예약 확인(book) · 할 일(todo) · 짐 싸기(pack, cat=분류) · 링크(links, url) — 체크(done)도 가족 모두 같이 봐요
  * 저장 위치: 스크립트 속성 trips_0, trips_1 … (한 칸 9KB 제한이라 8000자씩 나눔). 일정 내용은 공개 저장소에 올리지 않아요.
  * 예전 한 건짜리 여행(휴대폰에서 고친 trip_* 또는 편집기의 TripData.gs의 TRIP_DATA)은 처음 열 때 휴대폰이 묶음으로 옮겨 저장해요. */
-function tripRoute() {
+function tripRoute(p) {
+  p = p || {};
+  if (p.ask) return tripAsk(p.ask);                 // 휴대폰: ✨ 추천 받기 요청
+  if (p.seen) return tripSeen(p.seen);              // 휴대폰: 받은 추천을 여행에 넣고 저장했어요
+  if (p.asks) return { asks: tripAsks() };          // 맥 스튜디오: 남은 요청
   var trips = tripPropLoad('trips');
-  if (trips) return { trips: trips };
+  if (trips) return { trips: trips, asks: tripAsks(), found: tripPropLoad('trip_found') || [] };
   var legacy = tripPropLoad('trip') || (typeof TRIP_DATA !== 'undefined' ? TRIP_DATA : null);
   return legacy ? { legacy: legacy } : { trips: [] };
 }
@@ -34,4 +38,44 @@ function tripReset() {
   var props = PropertiesService.getScriptProperties(), n = +props.getProperty('trips_n') || 0;
   for (var i = 0; i < n; i++) props.deleteProperty('trips_' + i);
   props.deleteProperty('trips_n');
+}
+
+/* ✨ 추천 받기: 휴대폰이 요청(trip_ask)을 남기면 → 맥 스튜디오가 5분마다 가져가 웹 검색 + 인스타 계정 조회로 찾아 →
+ * doPost {type:'tripfound', ask, cands | error} → trip_found에 두고 → 휴대폰이 다음에 불러올 때 그 여행 후보에 넣고 저장한 뒤 seen으로 지움.
+ * (서버가 trips를 직접 고치지 않는 까닭: 휴대폰이 묶음을 통째로 덮어써서 그 사이 넣은 후보가 사라질 수 있어요) */
+var TRIP_CATS = ['식당', '카페·간식', '쇼핑', '식물·가게', '아이', '구경', '숙소', '기타'];
+function tripAsks() {
+  var l = tripPropLoad('trip_ask') || [], old = Date.now() - 3 * 86400000;
+  return l.filter(function (x) { return x.at > old; });
+}
+function tripAsk(json) {
+  var a = JSON.parse(json), cats = (a.cats || []).filter(function (c) { return TRIP_CATS.indexOf(c) >= 0; });
+  if (!/^[\w-]{1,40}$/.test(a.trip || '') || !/^\d{4}-\d{2}-\d{2}$/.test(a.day || '') || !cats.length) throw new Error('요청 모양이 아니에요');
+  var l = tripAsks();
+  l.push({ id: 'a' + Date.now().toString(36), trip: a.trip, day: a.day, area: String(a.area || '').slice(0, 30), cats: cats, note: String(a.note || '').slice(0, 100), at: Date.now() });
+  tripPropSave('trip_ask', l.slice(-10));
+  return { ok: 1, asks: l.slice(-10) };
+}
+function tripFound(b) {
+  var l = tripAsks(), a = l.filter(function (x) { return x.id === b.ask; })[0];
+  if (!a) throw new Error('없는 요청이에요');
+  var s = function (v, n) { return String(v == null ? '' : v).slice(0, n); };
+  var got = (b.cands || []).slice(0, 40).map(function (c, i) {
+    var o = { id: 's' + Date.now().toString(36) + i, status: 'cand', from: '추천', want: a.day,
+      cat: TRIP_CATS.indexOf(c.cat) >= 0 ? c.cat : '기타', name: s(c.name, 60), addr: s(c.addr, 120), hours: s(c.hours, 80), tel: s(c.tel, 20),
+      ig: s(c.ig, 30).replace(/[^A-Za-z0-9_.]/g, ''), why: s(c.why, 200), limit: s(c.limit, 40),
+      src: /^https:\/\//.test(c.src || '') ? s(c.src, 300) : '', tags: (c.tags || []).slice(0, 6).map(function (g) { return s(g, 20); }) };
+    if (!o.addr) o.q = (a.area + ' ' + o.name).trim();   // 주소를 못 찾았으면 지도에서 '지역 이름'으로 찾기
+    for (var k in o) if (o[k] === '' || (o[k] && o[k].length === 0)) delete o[k];
+    return o;
+  }).filter(function (c) { return c.name; });
+  if (got.length) tripPropSave('trip_found', (tripPropLoad('trip_found') || []).concat(got.map(function (c) { return { trip: a.trip, cand: c }; })).slice(-120));
+  a.done = Date.now(); a.n = got.length; if (b.error) a.error = s(b.error, 200);
+  tripPropSave('trip_ask', l);
+  return { ok: 1, n: got.length };
+}
+function tripSeen(ids) {
+  var drop = String(ids).split(','), l = (tripPropLoad('trip_found') || []).filter(function (x) { return drop.indexOf(x.cand.id) < 0; });
+  tripPropSave('trip_found', l);
+  return { ok: 1, left: l.length };
 }

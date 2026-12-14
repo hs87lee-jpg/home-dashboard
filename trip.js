@@ -100,7 +100,8 @@
 var TRIPS = null, TRIP = null, TRIP_D = "", TRIP_JUMP = true, TR_VIEW = "list", TR_TAB = "plan";
 var TR_EDIT = false, TR_FORM = null, TR_DEL = "", TR_PE = "", TR_NEW = false, TR_INFO = false, TR_SAVE_T = null, TR_PAST = false;
 var TR_CF = null, TR_CAT = "", TR_OUT = false, TR_WX = {};   // 후보 양식 {id, m: put|out|edit}, 고른 분류, 제외 펼침, 날씨(도시별)
-var TR_CATS = ["식당", "카페·간식", "아이", "식물·가게", "숙소", "구경", "기타"];
+var TR_CATS = ["식당", "카페·간식", "쇼핑", "아이", "식물·가게", "숙소", "구경", "기타"];
+var TR_ASKS = [], TR_ASK = false;   // ✨ 추천 받기: 서버에 남긴 요청들, 요청 양식 열림
 var TR_CF_F = [["name", "이름", "예: 가짜 국수집"], ["why", "추천 이유", "예: 아이 메뉴 있음"], ["addr", "주소", ""], ["hours", "영업시간", ""], ["tel", "전화", ""],
                ["ig", "인스타 계정", "@ 없이"], ["src", "출처 링크", "인스타 게시물 · 블로그 주소"], ["tags", "꼬리표 (쉼표로)", "예: 아기의자, 주차 가능"], ["limit", "기간 한정", "예: ~1/10"]];
 var TR_LG = [["name", "숙소 이름"], ["addr", "주소"], ["tel", "전화"], ["checkin", "체크인", "15:00"], ["checkout", "체크아웃", "11:00"], ["parking", "주차"], ["price", "가격"], ["note", "메모"]];
@@ -401,7 +402,7 @@ function trKeepHead() {   // 고치기 모드의 그날 제목 · 날씨 지역 
   d.stay = "";   // 예전 숙소 글자는 숙소 칸으로 옮겨졌어요
 }
 /* ----- 후보: 추천받고 → 일정에 넣거나 → 빼기 (제외 사유 남김) ----- */
-var TR_CICO = { "식당": "🍽️", "카페·간식": "☕", "아이": "🧒", "식물·가게": "🪴", "숙소": "🏨", "구경": "👀", "기타": "📌" };
+var TR_CICO = { "식당": "🍽️", "카페·간식": "☕", "쇼핑": "🛍️", "아이": "🧒", "식물·가게": "🪴", "숙소": "🏨", "구경": "👀", "기타": "📌" };
 function trCand(id) { return (TRIP.cands || []).filter(function (c) { return c.id === id; })[0]; }
 function trCandForm(c) {
   var h = "<div class='tr-form'><div class='now-h'>" + (c.id ? "✏️ 후보 고치기" : "＋ 후보 더하기") + "</div><label>분류<select id='cf-cat'>" +
@@ -416,21 +417,36 @@ function trCandH(c) {
   if (f === "edit") return trCandForm(c);
   TRIP.days.forEach(function (x) { if (x.d === c.day) dl = x.label; });
   var h = "<div class='tr-cc'><div class='tr-nm'><span class='tr-tag'>" + esc(c.cat || "기타") + "</span>" + esc(c.name) + "</div>" +
-    (c.why ? "<div class='tr-why'>💡 " + esc(c.why) + "</div>" : "") + (c.limit ? "<span class='tr-lim'>⏰ " + esc(c.limit) + "</span>" : "") + trInfo(c) + trTags(c.tags);
+    (c.want && st === "cand" ? "<div class='tr-sub'>✨ " + esc(trMD(c.want)) + " 추천</div>" : "") + (c.why ? "<div class='tr-why'>💡 " + esc(c.why) + "</div>" : "") + (c.limit ? "<span class='tr-lim'>⏰ " + esc(c.limit) + "</span>" : "") + trInfo(c) + trTags(c.tags);
   if (st === "in") h += "<div class='tr-st'>✅ " + esc(dl || c.day || "") + (c.t ? " " + esc(c.t) : "") + " 일정에 있어요</div>";
   if (st === "out") h += "<div class='tr-st out'>❌ 제외" + (c.outWhy ? " · " + esc(c.outWhy) : "") + "</div>";
-  if (f === "put") h += "<div class='tr-form'><label>어느 날<select id='cf-day'>" + TRIP.days.map(function (x) { return "<option value='" + x.d + "'" + (x.d === TRIP_D ? " selected" : "") + ">" + esc(x.label + " " + (x.title || "")) + "</option>"; }).join("") + "</select></label>" +
+  if (f === "put") h += "<div class='tr-form'><label>어느 날<select id='cf-day'>" + TRIP.days.map(function (x) { return "<option value='" + x.d + "'" + (x.d === (c.want || TRIP_D) ? " selected" : "") + ">" + esc(x.label + " " + (x.title || "")) + "</option>"; }).join("") + "</select></label>" +
     "<label>시간<input id='cf-t' placeholder='예: 12:00~13:00 (비우면 맨 끝)'></label><div class='aw-b'><button data-e='ccancel'>취소</button><button data-e='cputsave' class='on'>일정에 넣기</button></div></div>";
   else if (f === "out") h += "<div class='tr-form'><label>제외 사유<input id='cf-why' placeholder='예: 노키즈존 · 너무 멀어요'></label><div class='aw-b'><button data-e='ccancel'>취소</button><button data-e='coutsave' class='on'>빼기</button></div></div>";
   else h += "<div class='tr-ed'>" + (st === "cand" ? "<button data-e='cput' data-id='" + c.id + "'>📅 일정에 넣기</button><button data-e='cout' data-id='" + c.id + "'>❌ 빼기</button>" : "") +
     (st === "out" ? "<button data-e='cback' data-id='" + c.id + "'>↩ 후보로</button>" : "") + "<button data-e='cedit' data-id='" + c.id + "'>✏️ 고치기</button></div>";
   return h + "</div>";
 }
+function trAskH() {   // ✨ 추천 받기: 요청 → 맥 스튜디오가 웹 검색 + 인스타 계정 조회로 찾아 ⭐ 후보로 보내 줘요
+  var A = TR_ASKS.filter(function (a) { return a.trip === TRIP.id; }).slice(-3).reverse(), day = trDay();
+  var h = "<div class='card'><div class='tr-sh'><b>✨ 추천 받기</b><span>웹·인스타에서 찾아 후보로</span></div>";
+  A.forEach(function (a) {
+    h += "<div class='tr-ln'>" + esc(trMD(a.day) + " " + a.area + " · " + a.cats.join(", ")) + " — " +
+      (a.error ? "<b style='color:var(--red)'>못 찾았어요 (" + esc(a.error) + ")</b>" : a.done ? "<b style='color:#1C6B4A'>" + a.n + "곳 왔어요</b>" : "찾는 중… <small>(맥 스튜디오가 켜져 있으면 10~20분)</small>") + "</div>";
+  });
+  if (!TR_ASK) return h + "<button class='tr-add' data-e='ask'>✨ 날짜 · 분류 골라 추천 받기</button></div>";
+  return h + "<div class='tr-form'><label>어느 날<select id='ask-day'>" + TRIP.days.map(function (x) { return "<option value='" + x.d + "'" + (x === day ? " selected" : "") + ">" + esc(x.label + " " + (x.title || "")) + "</option>"; }).join("") + "</select></label>" +
+    "<label>지역<input id='ask-area' value='" + trQ(trWxCity(day)) + "' placeholder='예: 강릉 · 경주 황리단길'></label><div class='tr-lb'>무엇을</div>" +
+    ["식당", "카페·간식", "쇼핑", "식물·가게", "아이", "구경"].map(function (c) { return "<label class='pushchk' style='display:inline-flex;margin-right:12px'><input type='checkbox' class='ask-c' value='" + c + "'" + (c === "쇼핑" ? "" : " checked") + "><span>" + TR_CICO[c] + " " + c + "</span></label>"; }).join("") +
+    "<label>더 바라는 것<input id='ask-note' maxlength='100' placeholder='예: 유모차 가능, 비 오는 날, 숙소 근처'></label>" +
+    "<div class='aw-b'><button data-e='askcancel'>취소</button><button data-e='asksend' class='on'>요청하기</button></div></div></div>";
+}
 function trRenderCand() {
   var C = TRIP.cands = TRIP.cands || [], h = trHead(), cnt = {};
   C.forEach(function (c) { cnt[c.cat || "기타"] = (cnt[c.cat || "기타"] || 0) + 1; });
   h += "<div class='tr-chips'><button data-e='ccat' data-v='' class='" + (TR_CAT ? "" : "on") + "'>전체 " + C.length + "</button>" +
     TR_CATS.filter(function (x) { return cnt[x] || x === TR_CAT; }).map(function (x) { return "<button data-e='ccat' data-v='" + x + "' class='" + (TR_CAT === x ? "on" : "") + "'>" + TR_CICO[x] + " " + x + " " + (cnt[x] || 0) + "</button>"; }).join("") + "</div>";
+  h += trAskH();
   var L = C.filter(function (c) { return !TR_CAT || (c.cat || "기타") === TR_CAT; });
   [["cand", "⭐ 후보"], ["in", "✅ 일정에 넣음"], ["out", "❌ 제외"]].forEach(function (g) {
     var G = L.filter(function (c) { return (c.status || "cand") === g[0]; }), fold = g[0] === "out" && !TR_OUT;
@@ -499,6 +515,19 @@ $("tr").onclick = function (ev) {
   }
   // 후보
   var c = id && TRIP && trCand(id), C = TRIP && (TRIP.cands = TRIP.cands || []);
+  if (a === "ask") { TR_ASK = true; trRender(); return; }
+  if (a === "askcancel") { TR_ASK = false; trRender(); return; }
+  if (a === "asksend") {
+    var cs = [].slice.call($("tr").querySelectorAll(".ask-c:checked")).map(function (x) { return x.value; }), ar = $("ask-area").value.trim();
+    if (!cs.length || !ar) { $("tr-msg").className = "msg err"; $("tr-msg").textContent = "지역과 분류를 골라 주세요"; return; }
+    el.disabled = true;
+    call("type=trip&ask=" + encodeURIComponent(JSON.stringify({ trip: TRIP.id, day: $("ask-day").value, area: ar, cats: cs, note: $("ask-note").value.trim() })), function (r) {
+      el.disabled = false;
+      if (!r || r.error) { $("tr-msg").className = "msg err"; $("tr-msg").textContent = "요청하지 못했어요. " + (r && r.error ? r.error : ""); return; }
+      TR_ASKS = r.asks || TR_ASKS; TR_ASK = false; trRender(); $("tr-msg").className = "msg ok"; $("tr-msg").textContent = "요청했어요 · 찾으면 ⭐ 후보에 들어와요";
+    });
+    return;
+  }
   if (a === "ccat") { TR_CAT = el.getAttribute("data-v"); TR_CF = null; trRender(); return; }
   if (a === "cfold") { TR_OUT = !TR_OUT; trRender(); return; }
   if (a === "cnew") { TR_CF = { id: "", m: "edit" }; trRender(); var c0 = $("tr").querySelector(".tr-form input"); if (c0) c0.focus(); return; }
@@ -563,6 +592,14 @@ function trLoad() {
     else if (d.legacy && d.legacy.days) { TRIPS = [trMigrate(d.legacy)]; migrated = true; }
     else if (d.days) { TRIPS = [trMigrate(d)]; migrated = true; }   // 예전 서버
     else TRIPS = [];
+    TR_ASKS = d.asks || [];
+    var seen = [];   // 맥 스튜디오가 찾아 둔 추천 → 그 여행 후보에 넣고 저장한 뒤 서버에서 지움
+    (d.found || []).forEach(function (f) {
+      var t = TRIPS.filter(function (x) { return x.id === f.trip; })[0];
+      if (t && !(t.cands = t.cands || []).some(function (c) { return c.id === f.cand.id; })) t.cands.push(f.cand);
+      seen.push(f.cand.id);
+    });
+    if (seen.length) post({ type: "tripsave", trip: TRIPS }, function (r) { if (r && !r.error) call("type=trip&seen=" + encodeURIComponent(seen.join(",")), function () {}); });
     if (TR_VIEW === "trip" && TRIP) TRIP = TRIPS.filter(function (x) { return x.id === TRIP.id; })[0] || null;
     if (!TRIP) {   // 지금 여행 중인 여행이 있으면 바로 그 일정으로
       var on = TRIPS.filter(function (t) { return trStatus(t).k === "during"; })[0];
@@ -576,7 +613,7 @@ if (API && TOKEN) {
   $("tb-trip").style.display = "";
   trLoad();
   setInterval(function () {   // 1분마다: 가족이 고친 내용 받아 오기 (고치는 중·입력 중이면 건너뜀)
-    if (!TRIPS || TR_EDIT || TR_FORM || TR_CF || TR_NEW || TR_INFO || TR_SAVE_T || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
+    if (!TRIPS || TR_EDIT || TR_FORM || TR_CF || TR_ASK || TR_NEW || TR_INFO || TR_SAVE_T || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
     if (document.querySelector("[data-tab=trip].off")) return;
     trLoad();
   }, 60000);
