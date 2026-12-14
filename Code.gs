@@ -4,7 +4,10 @@
  */
 
 /* ===================== 설정 ===================== */
-var TOKEN = 'change-me-1234';     // 대시보드 calToken과 똑같이. 꼭 바꾸세요.
+// 키는 코드에 적지 않고 스크립트 속성(프로젝트 설정 → 스크립트 속성)에만 둠: TOKEN, BUS_KEY, GEMINI_KEY
+// 그래서 이 파일은 GitHub 것을 그대로 서버에 올려도 됨 (./deploy.sh)
+var KEYS_ = PropertiesService.getScriptProperties();
+var TOKEN = KEYS_.getProperty('TOKEN') || Utilities.getUuid();   // 대시보드 calToken과 똑같이. 속성이 없으면 매번 다른 값이라 아무 요청도 통과 못 함
 
 // 캘린더
 var DAYS_AHEAD = 14;
@@ -15,7 +18,7 @@ function isFamily(cal) { return INCLUDE_CALENDARS.indexOf(cal.getName()) > -1; }
 function isHolidayCal(cal) { return cal.getName() === HOLIDAY_CALENDAR; }
 
 // 버스: 공공데이터포털 '부산광역시_부산버스정보시스템' 활용신청 후 받은 일반 인증키(Decoding)
-var BUS_KEY = '';
+var BUS_KEY = KEYS_.getProperty('BUS_KEY') || '';
 // 정류장 목록 (버스 칸 안에서 밀어 넘기는 순서)
 // - ars: 정류장 표지판의 5자리 정류소 번호
 // - find: 번호가 없는 정류장(마을버스 등)은 이름으로 찾음. 같은 이름이 여러 개면
@@ -549,7 +552,7 @@ var NOTICE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
  *  - 오늘 브리핑: 오늘 하루 (시간대별 기온, 비 오는 시간, 미세먼지, 옷차림, 내일 미리보기)
  *  - 이번 주 브리핑: 오늘부터 (다음) 일요일까지
  * 예보는 날마다 바뀌므로 매일 다시 만들어 늘 최신 내용을 듣게 합니다. */
-var GEMINI_KEY = '';   // 구글 AI Studio에서 받은 키
+var GEMINI_KEY = KEYS_.getProperty('GEMINI_KEY') || '';   // 구글 AI Studio에서 받은 키
 var TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
 var TTS_VOICE = 'Kore';
 var WX_LAT = 35.17, WX_LON = 129.06;
@@ -781,7 +784,26 @@ function setupBriefings() {
 /* 설정 확인용: 편집기에서 이 함수를 실행하면 로그에 결과가 나와요 */
 function testAll() {
   Logger.log(JSON.stringify(getYearStats()).slice(0, 600));
+  Logger.log(JSON.stringify(getCalendar()).slice(0, 600));
   Logger.log(JSON.stringify(getBus()).slice(0, 1500));
+}
+function testSubway() {
+  var urls = [
+    'http://data.humetro.busan.kr/voc/api/open_api_process.tnn?serviceKey=' + BUS_KEY + '&act=json&scode=120&day=1&updown=0',
+    'https://apis.data.go.kr/6260000/BusanSubwayTimetable/getTimetable?serviceKey=' + BUS_KEY + '&scode=120&day=1&updown=0&resultType=json'
+  ];
+  urls.forEach(function (u) {
+    try { var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); Logger.log(r.getResponseCode() + ' ' + u.split('?')[0] + ' :: ' + r.getContentText().slice(0, 400)); }
+    catch (e) { Logger.log('ERR ' + u.split('?')[0] + ' ' + e); }
+  });
+}
+function testCal() {
+  CalendarApp.getAllCalendars().forEach(function (c) { Logger.log(c.getName() + ' | owned=' + c.isOwnedByMe() + ' | hidden=' + c.isHidden() + ' | id=' + c.getId().slice(0, 12)); });
+}
+function testPush() {
+  var fakes = ['https://web.push.apple.com/QTEST_invalid_device_token', 'https://fcm.googleapis.com/fcm/send/fake123:APA91bFAKE'];
+  fakes.forEach(function (f) { addPushSub(f, 'test'); });
+  fakes.forEach(function (f) { Logger.log(f.slice(8, 30) + ' ' + JSON.stringify(sendPush(f))); delPushSub(f); });
 }
 
 /* ---------------- 가정통신문 → 아이 준비물 (공지 보내기 화면에서 사진 올림) ----------------

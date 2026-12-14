@@ -1,0 +1,4 @@
+# clasp가 서버로 보내는 것: .gs 파일과 appsscript.json만
+**/**
+!*.gs
+!appsscript.json
