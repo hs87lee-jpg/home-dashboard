@@ -34,7 +34,7 @@
   .due { background: #FFF4E6; } .due h2 { color: #8A4B08; } .due .chip small { color: #8A6D4B; font-size: 12px; }
   .chip { min-height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: var(--card); font-size: 14px; }
   .main-b { width: 100%; min-height: 48px; margin-top: 10px; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font-size: 16px; font-weight: 700; }
-  .main-b:disabled { opacity: .5; }
+  .main-b:disabled { opacity: .5; } .main-b.g2 { background: var(--blue2); color: var(--navy); margin: 4px 0 8px; }
   .search { display: flex; align-items: center; gap: 8px; margin-top: 12px; height: 46px; background: var(--card); border-radius: 12px; padding: 0 12px; }
   .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 16px; }
   .bar { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
@@ -195,7 +195,8 @@ const dleft = (exp) => exp && D ? Math.round((Date.parse(exp) - Date.parse(D.tod
 const stage = (n) => n == null ? 'none' : n < 0 ? 'over' : n <= D.soon ? 'soon' : 'ok';
 const dtext = (n) => n == null ? '기한 없음' : n < 0 ? (-n) + '일 지남' : n === 0 ? '오늘까지' : 'D-' + n;
 const EST = ['사전', 'AI', '추정'];   // 기한 출처: 포장(포장 표시) · 사전·AI·추정(어림) · 직접
-const SRC = { '포장': '포장 표시', '사전': '추정 · 품목사전', 'AI': 'AI 추정', '추정': '추정', '직접': '직접 입력' };
+const SRC = { '포장': '포장 표시', '사전': '추정 · 품목사전', 'AI': 'AI 추정', '추정': '추정', '직접': '직접 입력', '개봉': '개봉 후' };
+const dictOf = (n) => D.dict.find((d) => d.n === n || (d.a || '').split(',').some((w) => w.trim() === n));
 const plusDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 function match(t) {   // 서버 frMatch와 같은 규칙: 정확히 같으면 그것, 아니면 들어 있는 가장 긴 이름·별칭
   t = String(t).replace(/\s+/g, ''); let best = null, bl = 0;
@@ -284,7 +285,7 @@ function rowHtml(x) {
   const n = dleft(x.exp), s = stage(n);
   return `<div class="row" data-id="${esc(x.id)}">
     <div class="acts" aria-hidden="true"><button tabindex="-1" data-a="eat" style="background:var(--blue)">다 먹음</button><button tabindex="-1" data-a="toss" style="background:#5C626B">버림</button></div>
-    <div class="fg"><button class="nm" data-a="edit" aria-label="${esc(x.name)} · ${dtext(n)} · 고치기"><b>${esc(x.name)}</b><span>${esc(x.loc)} · ${esc(x.qty)}${esc(x.unit || '개')}${EST.includes(x.src) ? ' · 기한 추정' : ''}</span></button>
+    <div class="fg"><button class="nm" data-a="edit" aria-label="${esc(x.name)} · ${dtext(n)} · 고치기"><b>${esc(x.name)}</b><span>${esc(x.loc)} · ${esc(x.qty)}${esc(x.unit || '개')}${EST.includes(x.src) ? ' · 기한 추정' : x.src === '개봉' ? ' · 개봉함' : ''}</span></button>
     <span class="dl s-${s}">${dtext(n)}</span></div></div>`;
 }
 const CATS = ['채소', '과일', '정육', '유제품', '반찬', '냉동식품', '소스', '음료', '간식', '생활'];
@@ -521,6 +522,7 @@ function dictSheet(d) {
   <label for="d-a">별칭 · 쉼표로 (예: 달걀, 계란)</label><input id="d-a" type="text" value="${esc(d.a)}" maxlength="100">
   <label>기본 위치</label>${seg(['냉장', '냉동', '실온'].map((l) => [l, l]), 'dloc', d.l)}
   <label for="d-d">기본 보관일수 · 넣은 날부터 (비우면 기한 없음)</label><input id="d-d" type="number" inputmode="numeric" min="0" max="730" value="${d.days || ''}">
+  <label for="d-o">개봉 후 며칠 · 뜯으면 기한이 바뀜 (비우면 개봉 버튼 없음)</label><input id="d-o" type="number" inputmode="numeric" min="0" max="60" value="${d.o || ''}">
   <label for="d-c">카테고리</label><input id="d-c" type="text" list="dl-c" value="${esc(d.c)}" maxlength="10"><datalist id="dl-c">${orderOf('cats').map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
   <label for="d-z">매장 구역 · 장보기 묶음</label><input id="d-z" type="text" list="dl-z" value="${esc(d.z)}" maxlength="10"><datalist id="dl-z">${orderOf('zones').map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
   <label class="ck2"><input id="d-no" type="checkbox" ${d.no ? 'checked' : ''}>재고 아님 (휴지·세제처럼 장 봐도 냉장고에 안 넣는 것)</label>
@@ -528,7 +530,7 @@ function dictSheet(d) {
   <div class="btns"><button data-a="close">닫기</button><button class="p" data-a="dsave">저장</button></div>`);
 }
 async function dictSave(b) {
-  const f = { n: $('#d-n').value.trim(), a: $('#d-a').value, c: $('#d-c').value.trim(), l: UI.dopen.l, days: +$('#d-d').value || 0, z: $('#d-z').value.trim(), no: $('#d-no').checked, f: $('#d-f').checked };
+  const f = { n: $('#d-n').value.trim(), a: $('#d-a').value, c: $('#d-c').value.trim(), l: UI.dopen.l, days: +$('#d-d').value || 0, o: +$('#d-o').value || 0, z: $('#d-z').value.trim(), no: $('#d-no').checked, f: $('#d-f').checked };
   if (!f.n) return toast('이름을 적어 주세요');
   b.disabled = true;
   try {
@@ -551,6 +553,7 @@ function editSheet(x) {
   <label>수량 (바로 저장돼요)</label><div class="qty"><button data-a="eqty" data-v="-1" aria-label="하나 빼기">−</button><b id="e-q">${esc(x.qty)}</b><button data-a="eqty" data-v="1" aria-label="하나 더하기">+</button></div>
   <label for="e-d">소비기한${x.src ? ' · ' + SRC[x.src] : ''}${EST.includes(x.src) ? ' — 포장 표시로 고쳐 주세요' : ''}</label><input id="e-d" type="date" value="${esc(x.exp)}"><div id="e-mv"></div>
   <label for="e-m">메모</label><input id="e-m" type="text" value="${esc(x.memo)}" maxlength="60" placeholder="예: 부침용, 반 남음">
+  ${x.src !== '개봉' && (dictOf(x.name) || {}).o ? `<button class="main-b g2" data-a="open">오늘 개봉했어요 · 기한 ${dictOf(x.name).o}일로</button>` : ''}
   <div class="btns"><button data-a="eat">다 먹음</button><button data-a="toss">버림</button><button class="p" data-a="esave">저장</button></div>`);
 }
 // 위치를 옮기면 기한을 다시 셀지 물어봄 (1-11). shortcut: 냉동 +30일·해동 2일 어림, 품목별 냉동 보관일이 필요해지면 품목사전에 열 추가
@@ -623,6 +626,11 @@ document.addEventListener('click', (e) => {
     enqueue({ k: 'fridge', act: 'qty', p: { id: it.id, d } });
     if (it.qty === 0) { D.items = D.items.filter((y) => y.id !== it.id); close(); askShop(it.name); }
     return;
+  }
+  if (a === 'open' && it) {   // 1-14: 서버가 기한을 '오늘 + 개봉 후 일수'로 (원래가 더 빠르면 그대로)
+    const o = dictOf(it.name).o, ne = new Date(Date.parse(D.today) + o * 864e5).toISOString().slice(0, 10);
+    if (!it.exp || it.exp > ne) it.exp = ne; it.src = '개봉';
+    close(); toast(it.name + ' 개봉 · 기한 ' + it.exp.slice(5).replace('-', '/')); return enqueue({ k: 'fridge', act: 'open', p: { id: it.id } });
   }
   if (a === 'esave' && it) {
     const f = { name: $('#e-n').value.trim() || it.name, loc: UI.open.loc, exp: $('#e-d').value, memo: $('#e-m').value.trim() };

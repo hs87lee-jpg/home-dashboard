@@ -52,11 +52,13 @@ function doGet(e) {
     }
     if (p.type === 'ipadstat') return out(cb, ipadStat());
     if (p.type === 'shop') {
+      if (p.voice) p.item = shopVoice_(p.item);   // 시리 단축어 (2-14)
       var sr = { shop: p.act ? shopDo(p.act, p) : shopList() };
       if (p.act === 'add') try { sr.have = frHave(p.item); } catch (he) {}   // 재고에 이미 있으면 알려 줌 (Fridge.gs)
       if (p.act === 'add' && p.by) try { shopPush_(p.by, p.item); } catch (pe) {}   // 다른 사람 휴대폰에 알림 (6-4)
       try { sr.prices = frPrices(sr.shop); } catch (pe) {}   // 지난 가격 (3-12)
       try { sr.zones = frZones(); } catch (ze) {}   // 매장 구역 순서 (휴대폰 장보기 탭이 구역순으로 묶음)
+      if (p.fmt === 'text') return ContentService.createTextOutput(p.item ? p.item.split(',').join(', ') + ' 넣었어요' + (sr.have && sr.have.length ? '. ' + sr.have.map(function (h) { return h.msg; }).join('. ') : '') : '무엇을 넣을지 못 들었어요');   // 단축어가 읽어 줄 말
       return out(cb, sr);
     }
     if (p.type === 'tennis') return out(cb, p.act ? tennisDo(p.act, p.d) : tennisState());
@@ -976,6 +978,13 @@ function shopDo(act, p) {
   var lock = LockService.getScriptLock(); try { lock.waitLock(8000); } catch (e) {}   // 두 사람이 동시에 넣어도 하나가 사라지지 않게
   try { return shopDo_(act, p); } finally { try { lock.releaseLock(); } catch (e) {} }
 }
+var SHOP_STORES = ['마트', '쿠팡', '컬리'];
+function shopWhere_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('shopwhere') || '{}'); } catch (e) { return {}; } }
+// 시리 받아쓰기: "우유랑 계란 그리고 두부 넣어줘" → "우유,계란,두부"
+function shopVoice_(t) {
+  return String(t || '').replace(/[.!?]/g, ' ').replace(/\s*(장보기에|장보기)\s*/g, ' ').replace(/\s*(넣어\s*줘|넣어\s*주세요|추가해\s*줘|추가|사야\s*해|사\s*와)\s*$/, '')
+    .split(/\s*,\s*|\s+그리고\s+|(?:이랑|랑|하고)\s+/).map(function (x) { return x.trim(); }).filter(String).join(',');
+}
 function shopDo_(act, p) {
   var L = shopList();
   if (act === 'add') {
@@ -988,12 +997,20 @@ function shopDo_(act, p) {
       if (p.by) n.by = String(p.by).slice(0, 10);
       if (p.src) n.src = String(p.src).slice(0, 10);
       try { var z = frZone(t); if (z) n.z = z; } catch (e) {}   // 냉장고 시트가 없어도 장보기는 그대로
+      var wh = shopWhere_()[t]; if (wh) n.s = wh;   // 지난번에 고른 가게 (3-9)
       L.push(n);
     });
   } else if (act === 'chk') L.forEach(function (x) {
     if (x.id !== p.id) return;
     x.done = x.done ? 0 : Date.now();
     try { frOnShopChk(x, p); } catch (e) {}   // 산 것 → 냉장고 앱 '장 본 것' (Fridge.gs)
+  });
+  else if (act === 'store') L.forEach(function (x) {   // 어디서 살지 (3-9): 마트·쿠팡·컬리, 빈 값 = 아무 데나. 품목 이름별로 기억
+    if (x.id !== p.id) return;
+    var s = SHOP_STORES.indexOf(p.s) > -1 ? p.s : '', m = shopWhere_();
+    if (s) { x.s = s; m[x.t] = s; } else { delete x.s; delete m[x.t]; }
+    var k = Object.keys(m); if (k.length > 200) delete m[k[0]];
+    PropertiesService.getScriptProperties().setProperty('shopwhere', JSON.stringify(m));
   });
   else if (act === 'memo') L.forEach(function (x) { if (x.id === p.id) { var q = String(p.q || '').replace(/\s+/g, ' ').trim().slice(0, 30); if (q) x.q = q; else delete x.q; } });
   else if (act === 'del') L = L.filter(function (x) { return x.id !== p.id; });

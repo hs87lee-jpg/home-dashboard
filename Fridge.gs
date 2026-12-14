@@ -13,7 +13,7 @@
 var FR_HEAD = {
   '재고': ['id', '이름', '카테고리', '위치', '수량', '단위', '구매일', '소비기한', '기한출처', '상태', '메모', 'updatedAt', 'updatedBy'],
   '장본것': ['id', '이름', '체크시각', '사람', '처리', 'shopId'],
-  '품목사전': ['이름', '별칭', '카테고리', '기본위치', '기본보관일수', '매장구역', '재고아님', '자주씀', '바코드'],
+  '품목사전': ['이름', '별칭', '카테고리', '기본위치', '기본보관일수', '매장구역', '재고아님', '자주씀', '바코드', '개봉후일수'],
   '기록': ['일시', '품목', '동작', '사람', '가격', '재고id'],
   '메뉴': ['일시', '추천메뉴', '쓴재료', '선택'],
   '설정': ['키', '값']
@@ -57,7 +57,7 @@ function setupFridgeSheet() {
     var sh = b.insertSheet(n), h = FR_HEAD[n];
     sh.getRange(1, 1, 1, h.length).setValues([h]); sh.setFrozenRows(1);
     if (n === '재고') sh.getRange('G:H').setNumberFormat('@');   // 날짜를 글자로 (시간대 문제 방지)
-    if (n === '품목사전') sh.getRange(2, 1, FR_DICT.length, 9).setValues(FR_DICT.map(function (r) { return [r[0], r[1], r[2], r[3], r[4], r[5], !!r[6], !!r[7], '']; }));
+    if (n === '품목사전') sh.getRange(2, 1, FR_DICT.length, 10).setValues(FR_DICT.map(function (r) { return [r[0], r[1], r[2], r[3], r[4], r[5], !!r[6], !!r[7], '', FR_OPEN[r[0]] || '']; }));
     if (n === '설정') sh.getRange(2, 1, 1, 2).setValues([['임박기준일', 3]]);
   });
   var s1 = b.getSheetByName('Sheet1') || b.getSheetByName('시트1');
@@ -73,6 +73,7 @@ function frYmd(v) {   // 사람이 시트를 고쳐 날짜가 Date로 바뀌어�
 }
 function frRead(name) {   // [{…열, _r: 시트 행 번호}]
   var sh = frBook().getSheetByName(name), v = sh.getDataRange().getValues(), h = v[0], out = [];
+  if (FR_HEAD[name] && h.length < FR_HEAD[name].length) h = frAddCols(sh, name, v);   // 예전 시트에 새 열 (한 번만)
   for (var i = 1; i < v.length; i++) { var o = { _r: i + 1 }; for (var j = 0; j < h.length; j++) o[h[j]] = v[i][j]; out.push(o); }
   return out;
 }
@@ -88,7 +89,7 @@ function frDict() {
   if (hit) return JSON.parse(hit);
   var d = frRead('품목사전').filter(function (x) { return x['이름']; }).map(function (x) {
     return { n: String(x['이름']), a: String(x['별칭'] || ''), c: x['카테고리'] || '', l: x['기본위치'] || '냉장', days: +x['기본보관일수'] || 0,
-      z: x['매장구역'] || '', no: x['재고아님'] === true || x['재고아님'] === 'TRUE', f: x['자주씀'] === true || x['자주씀'] === 'TRUE' };
+      z: x['매장구역'] || '', no: x['재고아님'] === true || x['재고아님'] === 'TRUE', f: x['자주씀'] === true || x['자주씀'] === 'TRUE', o: +x['개봉후일수'] || 0 };
   });
   c.put('fr_dict', JSON.stringify(d), 600);
   return d;
@@ -131,7 +132,7 @@ function frList() {
   return {
     items: frRead('재고').filter(function (r) { return r.id && r['이름'] && r['상태'] === '있음'; }).map(frItem),   // 깨진 행은 건너뜀
     inbox: frRead('장본것').filter(function (r) { return r.id && r['처리'] === '대기'; }).map(function (r) { return { id: String(r.id), name: String(r['이름']), by: r['사람'] || '' }; }),
-    dict: frDict().map(function (d) { return { n: d.n, a: d.a, c: d.c, l: d.l, days: d.days, z: d.z, f: d.f, no: d.no }; }),
+    dict: frDict().map(function (d) { return { n: d.n, a: d.a, c: d.c, l: d.l, days: d.days, z: d.z, f: d.f, no: d.no, o: d.o }; }),
     soon: soon, today: frToday(), ai: frAiOn() && !!GEMINI_KEY, cats: frOrder('카테고리순서', FR_CATS), zones: frZones(),
     due: frDue(), shopPush: frShopPushOn()
   };
@@ -193,10 +194,16 @@ function frDo(p) {
     r['상태'] = p.act === 'eat' ? '다먹음' : '버림';
     frLog(r['이름'], r['상태'], by, r.id);
     if (p.act === 'eat' && p.shop) out.shop = shopDo_('add', { item: String(r['이름']), by: by, src: '다먹음' });   // 장보기 잠금은 이미 잡고 있음(같은 스크립트 잠금)
+  } else if (p.act === 'open') {   // 1-14: 뜯으면 기한이 '오늘 + 개봉 후 일수'로 (원래 기한이 더 빠르면 그대로)
+    var om = frMatch(String(r['이름']), dict), od = +p.days > 0 ? Math.min(60, Math.round(+p.days)) : om && om.o;
+    if (!od) throw new Error('개봉 후 며칠 먹을 수 있는지 품목사전에 적어 주세요');
+    var oe = frPlus(frToday(), od), ce = frYmd(r['소비기한']);
+    if (!ce || ce > oe) r['소비기한'] = oe;
+    r['기한출처'] = '개봉'; frLog(r['이름'], '개봉', by, r.id);
   } else throw new Error('알 수 없는 요청');
   r.updatedAt = now; r.updatedBy = by;
   frWrite('재고', r);
-  frUndoPush(p.act, String(r['이름']) + ' ' + (p.act === 'qty' ? '수량 ' + r['수량'] : { update: '고침', eat: '다 먹음', toss: '버림' }[p.act]), by, [{ id: String(r.id), before: snap, up: now }]);
+  frUndoPush(p.act, String(r['이름']) + ' ' + (p.act === 'qty' ? '수량 ' + r['수량'] : { update: '고침', eat: '다 먹음', toss: '버림', open: '개봉' }[p.act]), by, [{ id: String(r.id), before: snap, up: now }]);
   out.row = frItem(r); out.gone = r['상태'] !== '있음' ? 1 : 0;
   return out;
 }
@@ -207,7 +214,7 @@ function frDo(p) {
  * GET  type=fridge&act=menu&only=1&kid=1 → {menus:[{name,min,use,steps,missing:[{n,opt}]}]} / act=menupick name,use / act=set k,v
  * 사진은 읽기만 하고 저장하지 않음. GEMINI_KEY·LETTER_MODELS는 Code.gs 것을 같이 씀 */
 var FR_KIND = { order: '온라인 장보기(쿠팡·컬리 등) 주문내역 화면 캡처', photo: '장바구니나 냉장고 칸을 찍은 사진', receipt: '마트 영수증 사진' };
-var FR_SRC = ['포장', '사전', 'AI', '직접', '추정'];
+var FR_SRC = ['포장', '사전', 'AI', '직접', '추정', '개봉'];
 function frSetting(k, d) { var v = d; try { frRead('설정').forEach(function (r) { if (r['키'] === k) v = r['값']; }); } catch (e) {} return v; }
 function frAiOn() { var v = frSetting('AI사용', true); return !(v === false || v === 'FALSE' || v === 0 || v === '0'); }
 function frAiCheck() {
@@ -402,6 +409,7 @@ function frDictSet(p) {
   r['기본보관일수'] = +f.days > 0 ? Math.min(730, Math.round(+f.days)) : '';
   r['매장구역'] = String(f.z || '').slice(0, 10);
   r['재고아님'] = !!f.no; r['자주씀'] = !!f.f;
+  r['개봉후일수'] = +f.o > 0 ? Math.min(60, Math.round(+f.o)) : '';
   frWrite('품목사전', r);
   CacheService.getScriptCache().remove('fr_dict');
   return { dict: frList().dict };
@@ -463,4 +471,18 @@ function frIpad() {
   var out = { soon: soon.slice(0, 5), more: Math.max(0, soon.length - 5), toss: toss, at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm') };
   c.put('fr_ipad', JSON.stringify(out), 300);
   return out;
+}
+
+/* ---------- 후보 1-14: 개봉 후 일수 ---------- */
+var FR_OPEN = { '우유': 3, '두부': 2, '순두부': 1, '요거트': 5, '생크림': 3, '주스': 5, '햄': 3, '소시지': 3, '치즈': 7, '어묵': 3 };
+function frAddCols(sh, name, v) {   // 머리줄에 빠진 열 이름을 채우고, 품목사전이면 개봉 후 일수 기본값도
+  var H = FR_HEAD[name], h = v[0].slice();
+  sh.getRange(1, 1, 1, H.length).setValues([H]);
+  if (name === '품목사전') {
+    var c = H.indexOf('개봉후일수');
+    for (var i = 1; i < v.length; i++) if (FR_OPEN[v[i][0]]) { sh.getRange(i + 1, c + 1).setValue(FR_OPEN[v[i][0]]); v[i][c] = FR_OPEN[v[i][0]]; }
+    CacheService.getScriptCache().remove('fr_dict');
+  }
+  for (var j = 1; j < v.length; j++) while (v[j].length < H.length) v[j].push('');
+  return H;
 }
