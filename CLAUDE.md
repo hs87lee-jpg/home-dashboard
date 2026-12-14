@@ -15,7 +15,7 @@
 | 영역 | 파일 |
 |------|------|
 | 냉장고 | `fridge.html`, `Fridge.gs` |
-| 여행 | `Trip.gs` (일정 내용은 Apps Script `TripData.gs`에만) |
+| 여행 | `Trip.gs`, `docs/TRIP_PRD.md`(이어서 만들 때 먼저 읽기) (일정 내용은 Apps Script에만) |
 | 인스타 | `Insta.gs` |
 | 아이패드 메인 | `index.html` |
 | 함께 씀 | `notice.html`(가족앱), `Code.gs`, `README.md` — 짧게 고치고 바로 올리기 |
