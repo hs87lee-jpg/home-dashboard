@@ -117,10 +117,14 @@
   .mc { margin-top: 10px; background: var(--card); border-radius: 16px; padding: 16px; }
   .mc h2 { margin: 0; font-size: 19px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .mc h2 span { font-size: 13px; font-weight: 400; color: var(--sub); white-space: nowrap; }
-  .mc .chips { margin-top: 10px; } .mc .chips span { font-size: 13px; padding: 3px 10px; border-radius: 10px; }
+  .mc .chips { margin-top: 10px; } .mc .chips span, .sheet .chips span { font-size: 13px; padding: 3px 10px; border-radius: 10px; }
   .mc ol { margin: 10px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: #33373D; }
   .mc .miss { margin-top: 10px; background: #F5F6F8; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
   .mc .btns { margin-top: 12px; }
+  .pl { background: var(--card); border-radius: 16px; overflow: hidden; }
+  .pl button { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border: 0; border-top: 1px solid var(--bg); background: none; font-size: 15px; text-align: left; }
+  .pl button:first-child { border-top: 0; } .pl span { width: 64px; flex: none; font-size: 13px; color: var(--sub); } .pl em { font-style: normal; color: var(--blue); }
+  .s-miss { font-size: 13px; padding: 3px 10px; border-radius: 10px; background: #FDECEC; color: #B42318; }
   button.mc { display: block; width: 100%; text-align: left; border: 0; padding: 14px 16px; }
   button.mc b { font-size: 17px; } button.mc small { display: block; margin-top: 2px; font-size: 13px; color: var(--sub); }
   .mv { margin-top: 8px; font-size: 13px; color: var(--navy); }
@@ -432,7 +436,7 @@ async function reviewSave() {
 }
 
 /* ---------- 오늘 뭐 먹지 (AI 메뉴) ---------- */
-const SKEL_MENU = () => `<p class="note" id="mnote"></p><div class="opts" id="mopt"></div><div id="mlist"></div>`;
+const SKEL_MENU = () => `<div id="mplan"></div><h2 class="sec">✨ 오늘 뭐 먹지 · 냉장고 재료로 추천</h2><p class="note" id="mnote"></p><div class="opts" id="mopt"></div><div id="mlist"></div>`;
 function soonItems() { return D.items.filter((x) => { const n = dleft(x.exp); return n != null && n >= 0; }).sort((a, b) => dleft(a.exp) - dleft(b.exp)); }
 async function menuLoad() {
   const M = UI.menu = { busy: 1, open: 0, list: [], only: ls.get('f_only', false), kid: ls.get('f_kid', true) };
@@ -448,7 +452,39 @@ function chipFor(name) {
   const x = D.items.find((y) => y.name === name), n = x ? dleft(x.exp) : null, s = n == null ? 'none' : stage(n);
   return `<span class="s-${s === 'ok' ? 'none' : s}">${esc(name)}${s === 'soon' || s === 'over' ? ' ' + dtext(n) : ''}</span>`;
 }
+/* ---------- 5-5 이번 주 저녁 · 5-6 즐겨찾는 메뉴 (메뉴 = {name, ing, steps, min}) ---------- */
+const dayAdd = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+const dayName = (d, i) => i === 0 ? '오늘' : i === 1 ? '내일' : `${+d.slice(5, 7)}/${+d.slice(8)} ${'일월화수목금토'[new Date(Date.parse(d)).getUTCDay()]}`;
+const inStock = (n) => D.items.some((x) => x.name === n);   // shortcut: 이름이 똑같아야 있는 걸로 봄, 헷갈리면 품목사전 별칭으로
+const aiMeal = (m) => ({ name: m.name, min: m.min, steps: m.steps, ing: m.use.concat(m.missing.map((x) => x.n)) });
+function planDays() { return [...Array(7)].map((_, i) => dayAdd(D.today, i)); }
+function planNeed() { const out = []; planDays().forEach((d) => { const m = (D.plan || {})[d]; if (m) m.ing.forEach((n) => { if (!inStock(n) && !out.includes(n)) out.push(n); }); }); return out; }
+function planFill() {
+  const P = D.plan || {}, F = D.fav || [], need = planNeed();
+  $('#mplan').innerHTML = `<h2 class="sec">📅 이번 주 저녁</h2><div class="pl">${planDays().map((d, i) => { const m = P[d];
+      return `<button data-a="pday" data-v="${d}"><span>${dayName(d, i)}</span>${m ? `<b>${esc(m.name)}</b>` : '<em>＋ 정하기</em>'}</button>`; }).join('')}</div>` +
+    (need.length ? `<div class="btns" style="margin-top:10px"><button class="g" data-a="pshop">없는 재료 ${need.length}개 장보기에 · ${esc(need.slice(0, 4).join('·'))}${need.length > 4 ? '…' : ''}</button></div>` : '') +
+    `<h2 class="sec">⭐ 즐겨찾는 메뉴</h2><div class="opts" style="margin-top:0">${F.map((m, i) => `<button data-a="favopen" data-v="${i}">${esc(m.name)}</button>`).join('')}<button data-a="favnew">＋ 직접 추가</button></div>`;
+}
+function mealSheet(m, d) {   // 메뉴 한 개: 재료(있음/없음) · 순서 · 날짜에 넣기 · 이걸로 할게요
+  UI.pick = m; UI.pickDay = d; const fav = (D.fav || []).some((x) => x.name === m.name);
+  sheet(`<h3>${esc(m.name)}${m.min ? ` <small style="font-weight:400;color:var(--sub)">${m.min}분</small>` : ''}</h3>
+    <div class="chips">${m.ing.map((n) => inStock(n) ? chipFor(n) : `<span class="s-miss">${esc(n)} 없음</span>`).join('') || '<span class="s-none">재료를 안 적었어요</span>'}</div>
+    ${m.steps.length ? `<ol style="font-size:14px;line-height:1.6;padding-left:20px">${m.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+    <label>${d ? '다른 날로 옮기기' : '저녁 식단에 넣기'}</label><div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))">${planDays().map((x, i) => `<button data-a="pput" data-v="${x}" class="${x === d ? 'on' : ''}">${dayName(x, i)}</button>`).join('')}</div>
+    <div class="btns">${d ? `<button data-a="pdel" data-v="${d}">식단에서 빼기</button>` : fav ? `<button data-a="favdel">즐겨찾기 지우기</button>` : `<button data-a="favadd">⭐ 즐겨찾기</button>`}<button class="p" data-a="pcook">이걸로 할게요</button></div>`);
+}
+function pickSheet(d) {   // 빈 날: 즐겨찾기 · 방금 추천에서 고르기, 또는 직접 적기
+  UI.pday = d; const F = D.fav || [], A = (UI.menu && UI.menu.list) || [];
+  sheet(`<h3>${dayName(d, planDays().indexOf(d))} 저녁</h3>
+    ${F.length ? `<label>⭐ 즐겨찾는 메뉴</label><div class="opts" style="margin-top:4px">${F.map((m, i) => `<button data-a="pchoose" data-v="f${i}">${esc(m.name)}</button>`).join('')}</div>` : ''}
+    ${A.length ? `<label>✨ 방금 추천</label><div class="opts" style="margin-top:4px">${A.map((m, i) => `<button data-a="pchoose" data-v="a${i}">${esc(m.name)}</button>`).join('')}</div>` : ''}
+    <div class="btns"><button data-a="close">닫기</button><button class="p" data-a="favnew">직접 적기</button></div>`);
+}
+function planSet(d, m) { D.plan = { ...(D.plan || {}) }; if (m) D.plan[d] = m; else delete D.plan[d]; close(); enqueue({ k: 'fridge', act: 'plan', p: { d, m: m ? JSON.stringify(m) : '' } }); }
+function favSet(m, del) { D.fav = (D.fav || []).filter((x) => x.name !== (del || m.name)); if (!del) D.fav.unshift(m); enqueue({ k: 'fridge', act: 'fav', p: del ? { del } : { m: JSON.stringify(m) } }); }
 function menuFill() {
+  planFill();
   const soon = soonItems().filter((x) => dleft(x.exp) <= D.soon).slice(0, 3).map((x) => x.name);
   if (!D.ai) {   // AI를 끄면 단순 추천: 먼저 먹을 재료
     $('#mnote').textContent = 'AI가 꺼져 있어요 · 기한이 가까운 재료부터 드세요'; $('#mopt').innerHTML = '';
@@ -468,7 +504,7 @@ function menuFill() {
       <div class="chips">${m.use.map(chipFor).join('')}</div>
       <ol>${m.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
       ${m.missing.length ? `<div class="miss">없는 재료 · <b>${m.missing.map((x) => esc(x.n) + (x.opt ? '(빼도 됨)' : '')).join(', ')}</b></div>` : ''}
-      <div class="btns"><button class="p" data-a="mpick" data-v="${i}">이걸로 할게요</button>${buy.length ? `<button class="g" data-a="mshop" data-v="${i}">${esc(buy.join('·'))} 장보기에</button>` : ''}</div></article>`;
+      <div class="btns"><button class="g" data-a="mmeal" data-v="${i}">⭐·📅 저장</button><button class="p" data-a="mpick" data-v="${i}">이걸로 할게요</button></div><div class="btns" style="margin-top:8px">${buy.length ? `<button class="g" data-a="mshop" data-v="${i}">${esc(buy.join('·'))} 장보기에</button>` : ''}</div></article>`;
   }).join('') || '<div class="empty">추천할 메뉴가 없어요</div>';
 }
 
@@ -667,6 +703,23 @@ document.addEventListener('click', (e) => {
   if (a === 'mopt') { const M = UI.menu, k = b.dataset.v; M[k] = !M[k]; ls.set(k === 'only' ? 'f_only' : 'f_kid', M[k]); return menuLoad(); }
   if (a === 'mre') return menuLoad();
   if (a === 'mopen') { UI.menu.open = +b.dataset.v; return render(); }
+  if (a === 'mmeal') return mealSheet(aiMeal(UI.menu.list[+b.dataset.v]));
+  if (a === 'pday') { const m = (D.plan || {})[b.dataset.v]; return m ? mealSheet(m, b.dataset.v) : pickSheet(b.dataset.v); }
+  if (a === 'pchoose') { const v = b.dataset.v, m = v[0] === 'f' ? D.fav[+v.slice(1)] : aiMeal(UI.menu.list[+v.slice(1)]); planSet(UI.pday, m); return toast(m.name + ' 넣었어요'); }
+  if (a === 'pput') { const was = UI.pickDay; if (was && was !== b.dataset.v) planSet(was, null); planSet(b.dataset.v, UI.pick); return toast(UI.pick.name + ' · ' + dayName(b.dataset.v, planDays().indexOf(b.dataset.v)) + ' 저녁'); }
+  if (a === 'pdel') { planSet(b.dataset.v, null); return toast('식단에서 뺐어요'); }
+  if (a === 'pshop') { const need = planNeed(); return enqueue({ k: 'shop', act: 'add', p: { item: need.join(','), src: '메뉴' } }); }
+  if (a === 'pcook') { const m = UI.pick; close(); call('type=fridge&act=menupick&' + qs({ name: m.name, use: m.ing.filter(inStock).join(','), by: WHO })).catch(() => {}); return useSheet({ name: m.name, use: m.ing.filter(inStock) }); }
+  if (a === 'favopen') return mealSheet(D.fav[+b.dataset.v]);
+  if (a === 'favadd') { favSet(UI.pick); close(); return toast('⭐ ' + UI.pick.name + ' 즐겨찾기에 넣었어요'); }
+  if (a === 'favdel') { favSet(null, UI.pick.name); close(); return toast('즐겨찾기에서 지웠어요'); }
+  if (a === 'favnew') {
+    const d = $('#modal').innerHTML && UI.pday; close(); UI.pday = null;
+    const name = (prompt('메뉴 이름 (예: 된장찌개)') || '').trim(); if (!name) return;
+    const ing = (prompt(name + '에 들어가는 재료를 쉼표로 (예: 두부, 애호박, 된장)') || '').split(/[,，]/).map((x) => x.trim()).filter(Boolean);
+    const m = { name, ing, steps: [], min: 0 }; favSet(m); if (d) planSet(d, m);
+    return toast('⭐ ' + name + (d ? ' · 식단에도 넣었어요' : ' 즐겨찾기에 넣었어요'));
+  }
   if (a === 'mpick') { const m = UI.menu.list[+b.dataset.v]; call('type=fridge&act=menupick&' + qs({ name: m.name, use: m.use.join(','), by: WHO })).catch(() => {}); return useSheet(m); }
   if (a === 'usev') { UI.use.rows[+b.dataset.i].v = b.dataset.v; return useSheet(); }
   if (a === 'usego') {   // 5-4: 메뉴에 쓴 재료를 재고에서 빼기 (하나 빼기 = 수량 -1, 다 씀 = 다 먹음). 되돌리기는 설정의 최근 한 일

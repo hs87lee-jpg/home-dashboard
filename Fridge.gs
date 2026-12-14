@@ -134,8 +134,16 @@ function frList() {
     inbox: frRead('장본것').filter(function (r) { return r.id && r['처리'] === '대기'; }).map(function (r) { return { id: String(r.id), name: String(r['이름']), by: r['사람'] || '' }; }),
     dict: frDict().map(function (d) { return { n: d.n, a: d.a, c: d.c, l: d.l, days: d.days, z: d.z, f: d.f, no: d.no, o: d.o }; }),
     soon: soon, today: frToday(), ai: frAiOn() && !!GEMINI_KEY, cats: frOrder('카테고리순서', FR_CATS), zones: frZones(),
-    due: frDue(), shopPush: frShopPushOn()
+    due: frDue(), shopPush: frShopPushOn(), fav: frMeals_('fr_fav', []), plan: frMeals_('fr_plan', {})
   };
+}
+/* 5-5 주간 식단 · 5-6 즐겨찾는 메뉴: 스크립트 속성 fr_fav [{name,ing,steps,min}], fr_plan {날짜: 메뉴} */
+function frMeals_(k, dflt) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(k) || 'null') || dflt; } catch (e) { return dflt; } }
+function frMenuClean_(m) {
+  m = typeof m === 'string' ? JSON.parse(m) : m;
+  var s = function (a, n, w) { return (a || []).map(function (x) { return String(x).trim().slice(0, w); }).filter(String).slice(0, n); };
+  if (!String(m.name || '').trim()) throw new Error('메뉴 이름이 없어요');
+  return { name: String(m.name).trim().slice(0, 30), ing: s(m.ing, 12, 20), steps: s(m.steps, 5, 60), min: Math.round(+m.min || 0) };
 }
 function frNew(name, by, dict) {
   var d = frMatch(name, dict), today = frToday(), now = Date.now();
@@ -176,6 +184,21 @@ function frDo(p) {
   }
   if (p.act === 'undo') return frUndo(p.id, by);
   if (p.act === 'dict') return frDictSet(p);
+  if (p.act === 'fav') {   // 5-6: m(JSON) 저장·고치기(같은 이름), del=이름 지우기
+    var F = frMeals_('fr_fav', []), nm = p.del || frMenuClean_(p.m).name;
+    F = F.filter(function (x) { return x.name !== nm; });
+    if (!p.del) F.unshift(frMenuClean_(p.m));
+    PropertiesService.getScriptProperties().setProperty('fr_fav', JSON.stringify(F.slice(0, 30)));
+    return { ok: 1 };
+  }
+  if (p.act === 'plan') {   // 5-5: d 날짜에 m(JSON), m 없으면 그날 비움. 1주 넘게 지난 날은 지움
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.d || '')) throw new Error('날짜가 이상해요');
+    var P = frMeals_('fr_plan', {}), old = frPlus(frToday(), -7);
+    if (p.m) P[p.d] = frMenuClean_(p.m); else delete P[p.d];
+    for (var d in P) if (d < old) delete P[d];
+    PropertiesService.getScriptProperties().setProperty('fr_plan', JSON.stringify(P));
+    return { ok: 1 };
+  }
   var r = frFind(p.id);
   if (String(+r.updatedAt || 0) !== String(+p.base || 0)) return { conflict: 1, row: frItem(r), gone: r['상태'] !== '있음' ? 1 : 0 };
   var out = {}, snap = frSnap(r);
