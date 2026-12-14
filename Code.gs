@@ -58,6 +58,7 @@ function doGet(e) {
       if (p.act === 'add' && p.by) try { shopPush_(p.by, p.item); } catch (pe) {}   // 다른 사람 휴대폰에 알림 (6-4)
       try { sr.prices = frPrices(sr.shop); } catch (pe) {}   // 지난 가격 (3-12)
       try { sr.zones = frZones(); } catch (ze) {}   // 매장 구역 순서 (휴대폰 장보기 탭이 구역순으로 묶음)
+      sr.sets = shopSets_();   // 장보기 묶음 (3-10)
       if (p.fmt === 'text') return ContentService.createTextOutput(p.item ? p.item.split(',').join(', ') + ' 넣었어요' + (sr.have && sr.have.length ? '. ' + sr.have.map(function (h) { return h.msg; }).join('. ') : '') : '무엇을 넣을지 못 들었어요');   // 단축어가 읽어 줄 말
       return out(cb, sr);
     }
@@ -986,8 +987,17 @@ function shopVoice_(t) {
   return String(t || '').replace(/[.!?]/g, ' ').replace(/\s*(장보기에|장보기)\s*/g, ' ').replace(/\s*(넣어\s*줘|넣어\s*주세요|추가해\s*줘|추가|사야\s*해|사\s*와)\s*$/, '')
     .split(/\s*,\s*|\s+그리고\s+|(?:이랑|랑|하고)\s+/).map(function (x) { return x.trim(); }).filter(String).join(',');
 }
+function shopSets_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('shopsets') || '[]'); } catch (e) { return []; } }
 function shopDo_(act, p) {
   var L = shopList();
+  if (act === 'setsave') {   // 묶음 만들기·고치기 (3-10): n 이름, item "두부,애호박", 빈 item이면 지움
+    var n = String(p.n || '').replace(/\s+/g, ' ').trim().slice(0, 20), it = String(p.item || '').split(/[,\n]/).map(function (x) { return x.replace(/\s+/g, ' ').trim().slice(0, 30); }).filter(String).slice(0, 30);
+    if (!n) throw new Error('묶음 이름이 없어요');
+    var S = shopSets_().filter(function (x) { return x.n !== n; });
+    if (it.length) S.push({ n: n, i: it.join(',') });
+    PropertiesService.getScriptProperties().setProperty('shopsets', JSON.stringify(S.slice(-20)));
+    return L;
+  }
   if (act === 'add') {
     String(p.item || '').split(/[,\n]/).forEach(function (t) {
       t = t.replace(/\s+/g, ' ').trim().slice(0, 30);
