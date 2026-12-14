@@ -9,13 +9,14 @@ self.addEventListener("push", function (e) {
     return fetch(c.api + "?type=pushmsg&token=" + encodeURIComponent(c.token) + "&callback=m&t=" + Date.now()).then(function (r) { return r.text(); })
       .then(function (t) { return JSON.parse(t.slice(t.indexOf("(") + 1, t.lastIndexOf(")"))); });
   }).catch(function () { return { title: "우리집 아침 알림", body: "오늘 공지와 일정을 확인해 주세요" }; }).then(function (m) {
-    return self.registration.showNotification(m.title || "우리집 아침 알림", { body: m.body || "", icon: "notice-icon.png", badge: "notice-icon.png", tag: "morning" });
+    return self.registration.showNotification(m.title || "우리집 아침 알림", { body: m.body || "", icon: "notice-icon.png", badge: "notice-icon.png", tag: "morning", data: { url: m.url || "" } });
   }));
 });
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
+  var u = (e.notification.data && e.notification.data.url) || "";   // 예: notice.html#tab=jian (테니스 알림)
   e.waitUntil(self.clients.matchAll({ type: "window" }).then(function (l) {
-    for (var i = 0; i < l.length; i++) if (l[i].url.indexOf("notice.html") > -1) return l[i].focus();
-    return self.clients.openWindow("notice.html");
+    for (var i = 0; i < l.length; i++) if (l[i].url.indexOf("notice.html") > -1) { if (u) l[i].postMessage({ tab: u.split("tab=")[1] }); return l[i].focus(); }
+    return self.clients.openWindow(u || "notice.html");
   }));
 });

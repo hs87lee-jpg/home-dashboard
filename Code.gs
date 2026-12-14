@@ -62,7 +62,7 @@ function doGet(e) {
       if (p.fmt === 'text') return ContentService.createTextOutput(p.item ? p.item.split(',').join(', ') + ' 넣었어요' + (sr.have && sr.have.length ? '. ' + sr.have.map(function (h) { return h.msg; }).join('. ') : '') : '무엇을 넣을지 못 들었어요');   // 단축어가 읽어 줄 말
       return out(cb, sr);
     }
-    if (p.type === 'tennis') return out(cb, p.act ? tennisDo(p.act, p.d) : tennisState());
+    if (p.type === 'tennis') return out(cb, p.act ? tennisDo(p.act, p.d, p.at) : tennisState());
     if (p.type === 'chimeaudio') return out(cb, getChimeAudio());
     if (p.type === 'chimeok') { PropertiesService.getScriptProperties().setProperty('chime_ipad', JSON.stringify({ id: String(p.id || ''), at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm') })); return out(cb, { ok: 1 }); }   // 아이패드가 새 목소리를 받았다고 알림
     if (p.type === 'chimeai') return out(cb, makeChimeAI());
@@ -341,7 +341,8 @@ function dayNo() { return Math.floor((Date.now() + 9 * 3600000) / 86400000); }
  * 마을버스가 다니지 않는 새벽(0~5시)에는 쉼. 동의과학대 두 정류장만 확인해서 가볍게. */
 function learnTick() {
   try { morningPush(); } catch (e) {}   // 아침 8시 알림
-  try { tripEveningPush(); } catch (e) {}   // 여행 출발 전날 저녁 8시 (Trip.gs)
+  try { tripEveningPush(); } catch (e) {}
+  try { tennisPush(); } catch (e) {}   // 레슨 날 13:30에 아직 기록이 없으면   // 여행 출발 전날 저녁 8시 (Trip.gs)
   var h = +Utilities.formatDate(new Date(), 'Asia/Seoul', 'H');
   if (h < 5) return;
   var cache = CacheService.getScriptCache(), last = +(cache.get('busCalled') || 0);
@@ -928,7 +929,7 @@ function tennisLog() {
   var raw = PropertiesService.getScriptProperties().getProperty('tennis');
   if (raw) return JSON.parse(raw);
   // 처음: 12/12(토)에 4회차까지 다녀옴 (앞의 3회는 날짜 모름)
-  return [{ k: 'pay', d: '', base: 3, size: TENNIS_SIZE, at: Date.now() }, { k: 'came', d: '2026-12-12', at: Date.now() }];
+  return [{ k: 'pay', d: '', base: 3, size: TENNIS_SIZE, at: 1 }, { k: 'came', d: '2026-12-12', at: 2 }];   // at은 고정 (기록 줄을 골라 고칠 때 씀)
 }
 function tennisState(log) {
   log = log || tennisLog();
@@ -938,22 +939,48 @@ function tennisState(log) {
   for (var j = lp + 1; j < log.length; j++) if (log[j].k === 'came') { used++; came.push(log[j].d); }
   var c = 0, rows = log.map(function (x) {   // 기록마다 몇 회차였는지
     if (x.k === 'pay') c = x.base || 0; else if (x.k === 'came') c++;
-    return { k: x.k, d: x.d, no: x.k === 'came' ? c : 0, base: x.k === 'pay' ? (x.base || 0) : 0, pc: x.pc ? 1 : 0 };
+    return { k: x.k, d: x.d, no: x.k === 'came' ? c : 0, base: x.k === 'pay' ? (x.base || 0) : 0, pc: x.pc ? 1 : 0, at: x.at || 0 };
   });
   return { size: size, used: used, left: size - used, paid: lp >= 0 ? log[lp].d : '', dow: TENNIS_DOW, time: TENNIS_TIME, log: rows.slice(-8).reverse() };
 }
-function tennisDo(act, d) {
+function tennisDo(act, d, at) {
   var log = tennisLog(), today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  var T0 = Date.now(); log.forEach(function (x) { if (+x.at >= T0) T0 = +x.at + 1; });   // 기록마다 다른 시각 (줄을 골라 고칠 때 씀)
   d = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : today;
   if (act === 'came' || act === 'skip' || act === 'paycame') {   // paycame: 4회를 다 쓴 뒤 '결제하고 다녀왔어요' = 새 4회권 + 1회차
     log = log.filter(function (x) { return !((x.k === 'came' || x.k === 'skip') && x.d === d); });   // 같은 날은 하나만
-    if (act === 'paycame') log.push({ k: 'pay', d: d, base: 0, size: TENNIS_SIZE, at: Date.now() });
-    log.push(act === 'paycame' ? { k: 'came', d: d, pc: 1, at: Date.now() } : { k: act, d: d, at: Date.now() });
-  } else if (act === 'pay') log.push({ k: 'pay', d: d, base: 0, size: TENNIS_SIZE, at: Date.now() });
+    if (act === 'paycame') log.push({ k: 'pay', d: d, base: 0, size: TENNIS_SIZE, at: T0++ });
+    log.push(act === 'paycame' ? { k: 'came', d: d, pc: 1, at: T0 } : { k: act, d: d, at: T0 });
+  } else if (act === 'pay') log.push({ k: 'pay', d: d, base: 0, size: TENNIS_SIZE, at: T0 });
   else if (act === 'undo' && log.length > 1) { if (log.pop().pc && log.length > 1) log.pop(); }   // '결제하고 다녀옴'은 둘 다 지움
+  else if (act === 'del' || act === 'move') {   // 기록 줄을 눌러 지우기 · 날짜 바꾸기 (at = 그 기록의 저장 시각)
+    var i = -1; for (var j = 1; j < log.length; j++) if (String(log[j].at) === String(at)) i = j;   // 맨 앞(처음 넣은 기준)은 못 건드림
+    if (i < 0) throw new Error('그 기록을 찾지 못했어요. 새로 고쳐 주세요');
+    var pair = log[i].pc ? i - 1 : (log[i + 1] && log[i + 1].pc && log[i].k === 'pay' ? i + 1 : -1);   // 결제하고 다녀옴은 한 묶음
+    var S = pair > -1 ? [i, pair] : [i];
+    if (act === 'del') log = log.filter(function (x, k) { return S.indexOf(k) < 0; });
+    else {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) throw new Error('날짜가 이상해요');
+      S.forEach(function (k) { log[k].d = d; });
+      if (S.some(function (k) { return log[k].k !== 'pay'; })) log = log.filter(function (x, k) { return S.indexOf(k) > -1 || !((x.k === 'came' || x.k === 'skip') && x.d === d); });   // 같은 날은 하나만
+    }
+  }
   if (log.length > 60) log = log.slice(-60);
   PropertiesService.getScriptProperties().setProperty('tennis', JSON.stringify(log));
   return tennisState(log);
+}
+
+// 레슨 날 13:30~13:39 첫 실행에 하루 한 번: 오늘 다녀옴·빠짐 기록이 없으면 '다녀왔어요?' 알림 (누르면 가족앱 지안 탭)
+function tennisPush() {
+  var tz = 'Asia/Seoul', now = new Date(), H = +Utilities.formatDate(now, tz, 'H'), M = +Utilities.formatDate(now, tz, 'm');
+  if (+Utilities.formatDate(now, tz, 'u') % 7 !== TENNIS_DOW || H !== 13 || M < 30 || M > 39) return;
+  var props = PropertiesService.getScriptProperties(), day = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  if (props.getProperty('tnpushday') === day) return;
+  props.setProperty('tnpushday', day);
+  var log = tennisLog(), ts = tennisState(log);
+  if (log.some(function (x) { return (x.k === 'came' || x.k === 'skip') && x.d === day; }) || !pushSubs().length) return;
+  props.setProperty('pushnow', JSON.stringify({ title: '🎾 지안 테니스 다녀왔어요?', body: ts.left > 0 ? '눌러서 ' + (ts.used + 1) + '회차를 기록해요' : '4회를 다 썼어요 · 결제하고 다녀왔는지 기록해요', url: 'notice.html#tab=jian', at: Date.now() }));
+  sendPush();
 }
 
 /* ---------------- 아이패드 연결 확인 (휴대폰 '공지 보내기' 맨 위에 표시) ----------------
@@ -1114,7 +1141,7 @@ function sendPush(only) {
 // 휴대폰이 알림을 받으면 불러가는 내용: 공지 + 오늘 일정 + 지안이 준비물
 function pushMsg() {
   var pn = PropertiesService.getScriptProperties().getProperty('pushnow');   // 방금 보낸 공지 알림이면 그 내용
-  if (pn) { pn = JSON.parse(pn); if (Date.now() - pn.at < 15 * 60000) return { title: pn.title, body: pn.body }; }
+  if (pn) { pn = JSON.parse(pn); if (Date.now() - pn.at < 15 * 60000) return { title: pn.title, body: pn.body, url: pn.url || '' }; }
   var tz = 'Asia/Seoul', now = new Date(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), L = [];
   var nt = noticeList();
   L.push(nt.length ? '📢 ' + nt[0].text + (nt[0].who ? ' (' + nt[0].who + ')' : '') : '📢 오늘 공지는 없어요');
