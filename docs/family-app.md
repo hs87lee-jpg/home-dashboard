@@ -1,0 +1,63 @@
+# 가족앱(notice.html) 이어하기 메모
+
+다른 세션(냉장고 PRD 등)이 가족앱을 이어서 고칠 때 먼저 읽는 문서예요. 2026-12-14 기준.
+작업 규칙(파일 주인, pull·push 순서, 키 금지)은 `CLAUDE.md`, 기능별 동작은 `README.md`에 있어요.
+
+## 1. 무엇인가
+- `notice.html` = 휴대폰 **가족앱**(예전 이름 '공지 보내기'). GitHub Pages로 열고, 서버는 Apps Script 웹앱 하나(`Code.gs` + `Fridge.gs` + `Trip.gs` + `Insta.gs`).
+- 처음 한 번 아이패드 QR(`#api=…&token=…`)로 열면 `localStorage`의 `n_api`, `n_token`에 저장. `fridge.html`도 같은 값을 써서 같은 휴대폰이면 따로 연결할 필요 없음.
+- 서버 호출은 JSONP `call("type=…&…", cb)`. `call()`이 `&t=`를 붙이므로 **파라미터 이름 `t`는 쓰지 않기**(장보기는 `item`).
+
+## 2. 화면 구조 (디자인 A, 2026-12-14 적용)
+- 색: 바탕 `#F2F4F6`, 흰 카드(radius 14), 강조 파랑 `#2B6FE6` 하나, 글자 `#191F28`/`#4E5968`, 배지 `#E8590C`. 글꼴 Pretendard(cdnjs) → 없으면 시스템.
+- 아래 **떠 있는 캡슐 탭 5개**: 홈(`notice`) · 여행(`trip`) · 부엌(`shop`) · 지안(`jian`) · 더보기(`more`).
+  - 카드는 `data-tab="…"`로 탭에 속함. 더보기 = `data-tab="insta"` + `data-tab="set"` 카드 (`TAB_OF` 매핑).
+  - 마지막 탭은 `localStorage.n_tab`에 기억. 예전 값 `insta`/`set`은 더보기로 열림.
+  - 배지: `setBadge("shop", n)` → 부엌, `setBadge("insta", n)` → 더보기.
+
+### 홈 탭 (위에서부터)
+1. **바로가기 6칸** `.qa` — 버튼은 `data-go` 값으로 `goTo()`가 처리
+   | 칸 | data-go | 하는 일 |
+   |---|---|---|
+   | 공지 쓰기 | `compose` | 새 공지 칸으로 스크롤 + 입력 포커스 |
+   | 가정통신문 | (label for=`ph`) | 지안 탭의 사진 입력을 바로 열고, 고르면 지안 탭으로 |
+   | 냉장고에 넣기 | `f:add` | `fridge.html?v=add` (영수증·사진·주문내역 AI 읽기) |
+   | 냉장고 | `f:stock` | `fridge.html` 재고 |
+   | 오늘 뭐 먹지 | `f:menu` | `fridge.html?v=menu` |
+   | 장보기 | `shop` | 부엌 탭 |
+2. **아이패드에 떠 있는 공지** (`#l`) — 지금 울리기·휴대폰 알림·내리기
+3. **오늘 챙길 것** (`#sum`, `sumRender()`) — 줄을 누르면 해당 탭/화면
+   - 준비물(가정통신문, `PREPL`) · 장보기 남은 개수(`SH`) · 가까운 여행 D-day·준비 진행(`TRIPS`, `trStatus`, `trPrepN`) · 테니스 회차(`TN`, 다 쓰면 주황 '결제 필요') · 냉장고 임박(`FR`) · 인스타 반응할 글 수(`IGN`, 있을 때만)
+   - 데이터가 올 때마다 `showPrep`/`shRender`/`tnRender`/`trRender`/`setBadge`/`frShow`에서 다시 그림
+4. **새 공지** (`#compose`) — 빠른 문구, 보낸 사람, 기간, 아이패드 소리, 가족 휴대폰 알림
+
+### 부엌 탭
+- 맨 위 **냉장고 카드** `.frc`: 재고 요약(`#fr-s`), 「영수증·사진으로 넣기」(`f:add`), 「오늘 뭐 먹지」(`f:menu`)
+- 아래 **장보기** 카드(`#sh-c`, 냉장고 세션이 구역순 묶기·수량메모·🔍 크게 추가)
+
+### 지안 탭
+- 가정통신문 사진(`#ph`) → Gemini가 만 4세 반 날짜·준비물 읽기 → 확인 후 저장
+- 테니스 4회권(`#tn`): 결제·지우기·다 쓴 뒤 '다녀옴'은 두 번 눌러야 적용
+
+### 더보기 탭
+- 인스타 '오늘 반응할 글'(`#ig-l`), 🖼️ 사진·영상 스튜디오로 보내기(iOS 단축어 `스튜디오로 보내기`)
+- 아이패드 절전모드, 알림 목소리, 아침 8시 알림
+
+## 3. 냉장고와 이어지는 부분 (냉장고 세션이 알아야 할 것)
+- **바로가기 열기**: `fridge.html?v=add` / `?v=menu`면 그 화면부터 열림. `START_V`를 `#api` 처리(주소 지우기) **전에** 읽음 — 이 순서를 바꾸면 바로가기가 깨짐. 처리 뒤 `?v`는 주소에서 지움.
+- **임박 요약**: 가족앱은 `localStorage.f_cache`(냉장고 앱이 남긴 `{items, soon, today}`)를 먼저 쓰고, 열 때 한 번 `type=fridge`(act 없음 = `frList`)를 불러 갱신. `items[].exp`와 `today`로 남은 날을 세고, `soon`(설정의 임박 기준일) 안이면 '곧 먹을 것', 0 미만이면 '기한 지남'.
+  → `frList` 응답 모양(`items[].name/exp`, `soon`, `today`)이나 `f_cache` 이름을 바꾸면 `notice.html`의 `frSum()`도 같이 고쳐야 함.
+- 냉장고 → 가족앱: '가족앱' 버튼은 `notice.html`, '장보기'는 `n_tab=shop` 저장 후 `notice.html`.
+- 장보기 목록은 아이패드·가족앱·냉장고가 **같은 서버 속성 `shop`**.
+
+## 4. 고칠 때 확인 순서
+1. `git status` → `git pull --rebase`
+2. playwright로 390×844에서 각 탭 스크린샷 + pageerror 0개 (서버는 `https://mock.cal/**`로 가짜 응답: `ipadstat`, `shop`, `insta`, `tennis`, `prep`, `notice`, `fridge`)
+3. `git grep -nE "AIza|ghp_"` (CLAUDE.md 안의 규칙 문장만 나와야 함)
+4. 내 파일만 커밋 → 바로 push. `.gs`를 고쳤으면 Apps Script에 붙여 넣고 '배포 관리 → 새 버전' 안내
+
+## 5. 남은 일 / 생각해 둔 것
+- 테니스 기록에 실수로 들어간 '빠짐' 한 건이 있을 수 있음 — 사용자 확인 뒤 지우기
+- 지하철 API 키는 나중에(사용자가 '나중에'라고 함)
+- 홈 바로가기 칸을 사용자가 고르게 하기(아직 고정 6칸)
+- 냉장고 '장 본 것'(inbox)이 있으면 홈 '오늘 챙길 것'에 '재고로 넣을 것 N개' 줄 추가 검토
