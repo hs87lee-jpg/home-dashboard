@@ -79,3 +79,38 @@ function tripSeen(ids) {
   tripPropSave('trip_found', l);
   return { ok: 1, left: l.length };
 }
+
+/* ---------------- 여행 출발 알림 (휴대폰 푸시) ----------------
+ * 아침 8시 알림에 한 줄: 출발 3일 전부터 'D-n · 짐·예약·할 일 남은 것', 여행 중이면 'n일차 · 첫 일정'.
+ * 출발 전날 저녁 8시: 따로 '🧳 내일 출발' 알림 (learnTick에서 1분마다 확인, 하루 한 번). */
+function tripDaysBetween_(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
+function tripLeft_(t) {   // 아직 안 한 짐·예약 확인·할 일 개수
+  var p = t.prep || {}, n = function (k) { return (p[k] || []).filter(function (x) { return !x.done; }).length; };
+  return [['짐', n('pack')], ['예약 확인', n('book')], ['할 일', n('todo')]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1] + '개'; });
+}
+function tripFirst_(t, d) {   // 그날 시간이 적힌 첫 일정 (대안·틈새 빼고)
+  var day = (t.days || []).filter(function (x) { return x.d === d; })[0], it = day && (day.items || []).filter(function (x) { return !x.alt && /^\d{1,2}:\d{2}/.test(x.t || ''); })[0];
+  return it ? String(it.t).split('~')[0] + ' ' + it.name : '';
+}
+function tripMorningLine(today) {
+  var T = (tripPropLoad('trips') || []).filter(function (t) { return t.start && t.end && today <= t.end && tripDaysBetween_(today, t.start) <= 3; })
+    .sort(function (a, b) { return a.start < b.start ? -1 : 1; })[0];
+  if (!T) return '';
+  var dd = tripDaysBetween_(today, T.start), nm = (T.emoji || '🧳') + ' ' + T.title, left = tripLeft_(T);
+  if (dd > 0) return nm + ' D-' + dd + (left.length ? ' · 아직 ' + left.join(', ') : ' · 준비 다 했어요');
+  var f = tripFirst_(T, today);
+  return nm + ' ' + (1 - dd) + '일차' + (f ? ' · 첫 일정 ' + f : '');
+}
+function tripEveningPush() {
+  var tz = 'Asia/Seoul', now = new Date(), h = +Utilities.formatDate(now, tz, 'H'), m = +Utilities.formatDate(now, tz, 'm');
+  if (h !== 20 || m > 9) return;
+  var props = PropertiesService.getScriptProperties(), day = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  if (props.getProperty('trippushday') === day) return;
+  props.setProperty('trippushday', day);
+  var tm = Utilities.formatDate(new Date(now.getTime() + 864e5), tz, 'yyyy-MM-dd');
+  var T = (tripPropLoad('trips') || []).filter(function (t) { return t.start === tm; })[0];
+  if (!T || !pushSubs().length) return;
+  var f = tripFirst_(T, tm), left = tripLeft_(T);
+  props.setProperty('pushnow', JSON.stringify({ title: '🧳 내일 출발 · ' + T.title, body: (f ? '첫 일정 ' + f : '내일부터 ' + T.title) + '\n' + (left.length ? '아직 ' + left.join(', ') : '준비 다 했어요 ✓'), at: Date.now() }));
+  sendPush();
+}

@@ -16,6 +16,7 @@
   ".tr-adr button { margin-left: 6px; border: 0; border-radius: 8px; background: #EEF3FB; color: #2B6FE6; font-size: 13px; font-weight: 700; padding: 5px 10px; min-height: 32px; }",
   "#tr-dt:not(:empty) { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; }",
   ".tr-dts { background: #fff; width: 100%; max-width: 560px; margin: 0 auto; border-radius: 18px 18px 0 0; padding: 18px 18px calc(env(safe-area-inset-bottom) + 22px); max-height: 80vh; overflow: auto; font-size: 15px; }",
+  ".tr-dts textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font-size: 16px; border: 0; border-radius: 10px; background: #F2F4F6; font-family: inherit; box-sizing: border-box; }",
   ".tr-dth { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 18px; } .tr-dth button { border: 0; background: #F2F4F6; border-radius: 16px; width: 36px; height: 36px; font-size: 16px; }",
   ".tr-tm { flex: 0 0 50px; font-size: 15px; font-weight: 800; color: var(--city); line-height: 1.25; }",
   ".tr-tm small { display: block; font-size: 12px; font-weight: 600; color: var(--mist); }",
@@ -179,17 +180,24 @@ function trCopy(t, btn) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
 }
 /* ----- 일정 상세: 일정을 누르면 아래에서 올라오는 창 (전화·주소는 여기서) ----- */
+var TR_DT = null;
 function trDetail(it) {
   var dt = $("tr-dt");
   if (!dt) { dt = document.createElement("div"); dt.id = "tr-dt"; document.body.appendChild(dt);
     dt.onclick = function (ev) { var el = ev.target;
       while (el && el !== this && !el.getAttribute("data-e")) { if (el.tagName === "A") return; el = el.parentNode; }
       if (el === this || (el && el.getAttribute("data-e") === "dtclose")) { if (el === this && ev.target !== this) return; dt.innerHTML = ""; return; }
-      if (el && el.getAttribute("data-e") === "copy") trCopy(el.getAttribute("data-s"), el); }; }
+      if (el && el.getAttribute("data-e") === "copy") trCopy(el.getAttribute("data-s"), el);
+      if (el && el.getAttribute("data-e") === "dtmemo" && TR_DT) {   // 여행지 메모: 상세 창에서 바로 적고 저장 (고치기 모드 없이)
+        var v = $("tr-dtm").value.replace(/^\s+|\s+$/g, "").slice(0, 300); if (v) TR_DT.memo = v; else delete TR_DT.memo;
+        dt.innerHTML = ""; trRender(); trSave(v ? "메모 저장했어요" : "메모를 지웠어요", true); } }; }
+  TR_DT = it;
   dt.innerHTML = "<div class='tr-dts' role='dialog' aria-modal='true'><div class='tr-dth'><b>" + esc((it.icon ? it.icon + " " : "") + (it.name || "")) + "</b><button data-e='dtclose' aria-label='닫기'>✕</button></div>" +
     (it.t ? "<div class='tr-ln'>🕒 " + esc(it.t) + "</div>" : "") + (it.move ? "<div class='tr-ln'>🚗 앞 장소에서 " + esc(it.move) + "</div>" : "") +
     (it.limit ? "<span class='tr-lim'>⏰ " + esc(it.limit) + "</span>" : "") + trInfo(it) + trTags(it.tags) +
-    (it.memo ? "<div class='tr-memo'>" + esc(it.memo) + "</div>" : "") + (it.todo ? "<span class='tr-todo'>❗ " + esc(it.todo) + "</span>" : "") + "</div>";
+    (it.todo ? "<span class='tr-todo'>❗ " + esc(it.todo) + "</span>" : "") +
+    "<label class='tr-lb'>📝 메모 <small>(아이 반응, 주차, 다음에 시킬 메뉴…)</small><textarea id='tr-dtm' rows='3' maxlength='300' placeholder='여기에 적어 두면 일정에 보여요'>" + esc(it.memo || "") + "</textarea></label>" +
+    "<div class='aw-b'><button data-e='dtclose'>닫기</button><button data-e='dtmemo' class='on'>메모 저장</button></div></div>";
 }
 function trInfo(it) {   // 주소 · 영업시간 · 전화 · 인스타 · 출처 (글자 그대로, 누르면 열림)
   var q = it.addr || it.q, info = "";

@@ -341,6 +341,7 @@ function dayNo() { return Math.floor((Date.now() + 9 * 3600000) / 86400000); }
  * 마을버스가 다니지 않는 새벽(0~5시)에는 쉼. 동의과학대 두 정류장만 확인해서 가볍게. */
 function learnTick() {
   try { morningPush(); } catch (e) {}   // 아침 8시 알림
+  try { tripEveningPush(); } catch (e) {}   // 여행 출발 전날 저녁 8시 (Trip.gs)
   var h = +Utilities.formatDate(new Date(), 'Asia/Seoul', 'H');
   if (h < 5) return;
   var cache = CacheService.getScriptCache(), last = +(cache.get('busCalled') || 0);
@@ -1130,6 +1131,7 @@ function pushMsg() {
   } catch (e) {}
   try { var ig = instaLine(); if (ig) L.push(ig); } catch (e) {}   // Insta.gs
   try { var fl = frMorningLine(); if (fl) L.push(fl); } catch (e) {}   // Fridge.gs (6-3)
+  try { var tl = tripMorningLine(today); if (tl) L.push(tl); } catch (e) {}   // Trip.gs: 출발 D-3부터 · 여행 중 n일차
   if (pr.length) L.push('🎒 지안: ' + pr.map(function (x) { return x.title + (x.prep.length ? '(' + x.prep.join(', ') + ')' : ''); }).join(' / '));
   var wd = ['일', '월', '화', '수', '목', '금', '토'][+Utilities.formatDate(now, tz, 'u') % 7];
   return { title: Utilities.formatDate(now, tz, 'M월 d일') + ' ' + wd + '요일 아침 알림', body: L.join('\n') };
