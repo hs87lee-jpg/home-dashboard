@@ -1,0 +1,583 @@
+/* ✈️ 여행 플래너 — 가족앱(notice.html) 여행 탭. notice.html의 $, esc, call, post, sumRender를 써요.
+ * 서버 연결(API·TOKEN)이 있을 때만 불러와요. 화면 칸은 notice.html의 #tr, 탭 버튼은 #tb-trip. */
+(function () { var s = document.createElement("style"); s.textContent = [
+  "/* ✈️ 여행: 날짜 고르고 세로로 한 줄씩. 주소는 지도, 번호는 전화로 바로 */",
+  ".tr-days { display: flex; gap: 6px; margin: 0 0 14px; }",
+  ".tr-days button { flex: 1; border: 0; border-radius: 14px; padding: 9px 0 8px; background: var(--tide); color: var(--mist); font: 800 16px/1.2 inherit; }",
+  ".tr-days button small { display: block; font-size: 12px; font-weight: 600; }",
+  ".tr-days button.on { background: var(--foam); color: #fff; }",
+  ".tr-days button.today::after { content: \"오늘\"; display: block; font-size: 10px; color: var(--amber); font-weight: 800; }",
+  ".tr-hd { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; }",
+  ".tr-stay { margin-top: 8px; font-size: 14px; font-weight: 600; color: #1C6B4A; background: #E3F4EC; border-radius: 10px; padding: 7px 10px; }",
+  ".tr-stay.no { color: #B42318; background: #FDECEA; }",
+  ".tr-it { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--ink); }",
+  ".tr-it:first-child { border-top: 0; padding-top: 2px; }",
+  ".tr-tm { flex: 0 0 50px; font-size: 15px; font-weight: 800; color: var(--city); line-height: 1.25; }",
+  ".tr-tm small { display: block; font-size: 12px; font-weight: 600; color: var(--mist); }",
+  ".tr-bd { flex: 1; min-width: 0; }",
+  ".tr-nm { font-size: 17px; font-weight: 700; line-height: 1.35; }",
+  ".tr-sub { font-size: 13px; color: var(--mist); margin-top: 3px; }",
+  ".tr-memo { font-size: 14px; margin-top: 3px; color: #334155; }",
+  ".tr-todo { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 700; color: #B42318; background: #FDECEA; border-radius: 8px; padding: 3px 8px; }",
+  ".tr-act { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }",
+  ".tr-act a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 10px; border-radius: 17px; background: var(--ink); color: var(--foam); font: 600 13px/1 inherit; text-decoration: none; }",
+  ".tr-act a.tel { background: #E3F4EC; color: #1C6B4A; }",
+  ".tr-it.alt { background: #F6F8FB; border-radius: 12px; padding: 12px 10px; margin: 6px -6px; border-top: 0; }",
+  ".tr-it.alt .tr-tm { color: var(--mist); }",
+  ".tr-tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--mist); background: #E4E9F0; border-radius: 6px; padding: 1px 6px; margin-right: 6px; vertical-align: 2px; }",
+  ".tr-it.next { background: #FFF4E5; border-radius: 12px; padding: 12px 10px; margin: 6px -6px; border-top: 0; }",
+  ".tr-it.next .tr-tm { color: var(--amber); }",
+  ".tr-it.next .tr-tm::after { content: attr(data-st); display: block; margin-top: 4px; font-size: 11px; color: #fff; background: var(--amber); border-radius: 6px; text-align: center; padding: 1px 0; }",
+  ".tr-it.past { opacity: .45; }",
+  ".tr-ck { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--ink); font-size: 15px; }",
+  ".tr-ck:first-of-type { border-top: 0; }",
+  ".tr-ck .ck { flex: none; width: 24px; height: 24px; border: 2px solid #9AA7B8; border-radius: 6px; text-align: center; line-height: 21px; color: #fff; font-size: 15px; }",
+  ".tr-ck.done .ck { background: #1C9467; border-color: #1C9467; } .tr-ck.done span { color: #9AA7B8; text-decoration: line-through; }",
+  ".tr-more { border: 0; background: none; color: var(--city); font: 600 14px/1 inherit; padding: 8px 0 0; }",
+  ".tr-info { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }",
+  ".tr-ln { display: block; font-size: 14px; line-height: 1.45; color: #334155; text-decoration: none; word-break: keep-all; }",
+  "a.tr-ln { color: var(--city); }",
+  ".tr-ed { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }",
+  ".tr-ed button { border: 0; border-radius: 10px; min-height: 36px; padding: 0 12px; background: var(--ink); color: var(--foam); font: 600 14px/1 inherit; }",
+  ".tr-ed button.really { background: var(--red); color: #fff; }",
+  ".tr-form { background: #F6F8FB; border-radius: 14px; padding: 14px; margin: 8px -4px; }",
+  ".tr-form label, .tr-lb { display: block; font-size: 13px; color: var(--mist); margin-top: 8px; }",
+  ".tr-form input, .tr-lb input { margin-top: 4px; padding: 10px 12px; font-size: 16px; background: var(--tide); }",
+  ".tr-lb input { background: var(--ink); }",
+  ".tr-add { width: 100%; margin-top: 12px; border: 2px dashed #C9D3E0; border-radius: 14px; min-height: 50px; background: none; color: var(--city); font: 700 16px/1 inherit; }",
+  ".tr-ck .x { margin-left: auto; border: 0; background: none; color: var(--red); font: 600 14px/1 inherit; min-height: 36px; padding: 0 4px; }",
+  "/* 여행 플래너: 목록 카드 · 여행 위쪽 · 사전 준비 */",
+  ".tr-card { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--ink); cursor: pointer; }",
+  ".tr-card:first-child { border-top: 0; }",
+  ".tr-card.after { opacity: .6; }",
+  ".tr-emo { flex: none; width: 46px; height: 46px; border-radius: 14px; background: var(--ink); font-size: 26px; line-height: 46px; text-align: center; }",
+  ".tr-cb { flex: 1; min-width: 0; }",
+  ".tr-ct { font-size: 17px; font-weight: 700; }",
+  ".tr-cd { font-size: 13px; color: var(--mist); }",
+  ".tr-bar { height: 6px; border-radius: 3px; background: var(--ink); margin: 6px 0 3px; overflow: hidden; }",
+  ".tr-bar i { display: block; height: 100%; background: #1C9467; border-radius: 3px; }",
+  ".tr-badge { flex: none; font-size: 13px; font-weight: 800; border-radius: 10px; padding: 5px 9px; background: var(--ink); color: var(--mist); }",
+  ".tr-badge.before { background: #FFF1E0; color: #B45309; } .tr-badge.during { background: #E3F4EC; color: #1C6B4A; }",
+  ".tr-back { border: 0; background: none; color: var(--city); font: 600 16px/1 inherit; padding: 4px 0 12px; }",
+  ".tr-hero { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }",
+  ".tr-hero > div { flex: 1; }",
+  ".tr-hero .tr-emo { background: var(--tide); }",
+  ".tr-seg { margin-bottom: 14px; background: #DFE5EE; }",
+  ".tr-seg button small { font-size: 12px; font-weight: 600; color: var(--mist); }",
+  ".tr-sh { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }",
+  ".tr-sh b { font-size: 17px; } .tr-sh span { font-size: 13px; color: var(--mist); }",
+  ".tr-sh button { margin-left: auto; border: 0; background: var(--ink); color: var(--mist); border-radius: 9px; min-height: 32px; padding: 0 12px; font: 600 13px/1 inherit; }",
+  ".tr-cat { margin: 12px 0 2px; font-size: 13px; font-weight: 700; color: #7A8799; }",
+  ".tr-ck.lk { flex-wrap: wrap; } .tr-ck.lk a { flex: 1; color: var(--city); text-decoration: none; word-break: break-all; } .tr-ck.lk small { width: 100%; color: var(--mist); }",
+  ".tr-pa { margin-top: 10px; } .tr-pa select { flex: none; border: 1px solid #C9D3E0; border-radius: 10px; padding: 0 6px; font-size: 15px; background: #fff; }",
+  ".tr-2 { display: flex; gap: 8px; } .tr-2 label { flex: 1; }",
+  ".tr-form .pushchk { color: var(--foam); }",
+  /* 후보 · 숙소 · 이동 · 꼬리표 · 날씨 · 경비 (PRD 4장) */
+  ".tr-chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 12px; padding-bottom: 2px; }",
+  ".tr-chips button { flex: none; border: 0; border-radius: 16px; min-height: 34px; padding: 0 12px; background: var(--tide); color: var(--mist); font: 600 14px/1 inherit; }",
+  ".tr-chips button.on { background: var(--foam); color: #fff; }",
+  ".tr-cc { padding: 12px 0; border-top: 1px solid var(--ink); } .tr-cc:first-of-type { border-top: 0; }",
+  ".tr-why { font-size: 14px; color: #334155; margin-top: 3px; }",
+  ".tr-st { font-size: 13px; font-weight: 700; color: #1C6B4A; margin-top: 6px; } .tr-st.out { color: var(--mist); }",
+  ".tr-tags { margin-top: 6px; } .tr-tags i { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; color: #4E5968; background: #E9EEF5; border-radius: 6px; padding: 2px 7px; margin: 0 4px 4px 0; }",
+  ".tr-tags i.bad { color: #B42318; background: #FDECEA; }",
+  ".tr-lim { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 800; color: #fff; background: var(--amber); border-radius: 8px; padding: 3px 8px; }",
+  ".tr-lodge { margin-top: 10px; background: #F3F8F5; border-radius: 12px; padding: 10px 12px; }",
+  ".tr-lodge b { font-size: 16px; } .tr-lodge .tr-ln { font-size: 13px; }",
+  ".tr-ok { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 6px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; background: #1C9467; color: #fff; } .tr-ok.no { background: #B42318; }",
+  ".tr-mv { font-size: 13px; color: var(--mist); padding: 10px 0 0 62px; border-top: 1px solid var(--ink); } .tr-mv + .tr-it { border-top: 0; padding-top: 6px; } .tr-mv a { color: var(--city); text-decoration: none; }",
+  ".tr-wx { margin: -6px 0 12px; font-size: 14px; font-weight: 600; color: #4E5968; }",
+  ".tr-sum { font-size: 14px; color: #334155; margin: 2px 0 8px; } .tr-sum b { color: var(--foam); }",
+  ".tr-amt { margin-left: auto; font-weight: 700; white-space: nowrap; }",
+  ".tr-ck.ct { flex-wrap: wrap; } .tr-ck.ct small { width: 100%; padding-left: 34px; color: var(--mist); font-size: 13px; }",
+  ".tr-ck.ct .tr-act { width: 100%; padding-left: 34px; margin-top: 0; }",
+  ".tr-form select, .tr-form textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font-size: 16px; border: 0; border-radius: 10px; background: var(--tide); font-family: inherit; box-sizing: border-box; }"
+].join("\n"); document.head.appendChild(s); })();
+/* ---------- ✈️ 여행 플래너: 여행 목록 → 여행마다 [준비] [일정] [후보] ----------
+ * 서버(Trip.gs)에 여행 묶음(TRIPS)을 통째로 저장해 가족 휴대폰 모두 같은 내용을 봐요.
+ * 준비 = 예약 확인(숙소 자동) · 할 일 · 연락할 곳 · 경비 · 짐 싸기 · 링크, 체크도 가족 모두 함께
+ * 후보 = trip.cands [{ id, cat, name, addr, hours, tel, ig, why, src, tags, limit, status: cand|in|out, outWhy, day, t }] */
+var TRIPS = null, TRIP = null, TRIP_D = "", TRIP_JUMP = true, TR_VIEW = "list", TR_TAB = "plan";
+var TR_EDIT = false, TR_FORM = null, TR_DEL = "", TR_PE = "", TR_NEW = false, TR_INFO = false, TR_SAVE_T = null, TR_PAST = false;
+var TR_CF = null, TR_CAT = "", TR_OUT = false, TR_WX = {};   // 후보 양식 {id, m: put|out|edit}, 고른 분류, 제외 펼침, 날씨(도시별)
+var TR_CATS = ["식당", "카페·간식", "아이", "식물·가게", "숙소", "구경", "기타"];
+var TR_CF_F = [["name", "이름", "예: 가짜 국수집"], ["why", "추천 이유", "예: 아이 메뉴 있음"], ["addr", "주소", ""], ["hours", "영업시간", ""], ["tel", "전화", ""],
+               ["ig", "인스타 계정", "@ 없이"], ["src", "출처 링크", "인스타 게시물 · 블로그 주소"], ["tags", "꼬리표 (쉼표로)", "예: 아기의자, 주차 가능"], ["limit", "기간 한정", "예: ~1/10"]];
+var TR_LG = [["name", "숙소 이름"], ["addr", "주소"], ["tel", "전화"], ["checkin", "체크인", "15:00"], ["checkout", "체크아웃", "11:00"], ["parking", "주차"], ["price", "가격"], ["note", "메모"]];
+var TR_F = [["t", "시간", "예: 16:10~17:00 · 틈새 · 대안"], ["name", "이름", "예: 사월오일"], ["icon", "아이콘", "예: 🌿"], ["move", "🚗 이동 시간 (앞 장소에서)", "예: 25분 · 1시간 30분"], ["addr", "주소", "지도에서 찾을 주소"],
+            ["hours", "영업시간", ""], ["tel", "전화", "예: 0507-1234-5678"], ["ig", "인스타 계정", "@ 없이"], ["src", "출처 링크", "인스타 게시물 · 블로그 주소"],
+            ["tags", "꼬리표 (쉼표로)", "예: 아이밥상, 주차 가능"], ["limit", "⏰ 기간 한정", "예: 1/3이 마지막 날"], ["memo", "메모", ""], ["todo", "❗ 미리 할 일", "빨간 글씨로 보여요"], ["alt", "회색 표시", "예: 대안 · 간식 (비우면 일반 일정)"]];
+var TR_SEC = [["book", "🎫 예약 확인", "예: 숙소 · 황남관 (054-620-5000)"], ["todo", "✅ 할 일", "예: 차량 점검"], ["contact", "💬 연락할 곳", "누구 (예: 가게 사장님)"], ["money", "💰 경비", "무엇 (예: 숙소 잔금)"], ["pack", "🧳 짐 싸기", "챙길 것"], ["links", "🔗 링크 · 메모", "이름 (예: 맛집 블로그)"]];
+var TR_PACK = { "필수": ["신분증", "지갑·카드", "휴대폰 충전기", "보조배터리"], "옷": ["갈아입을 옷 (일수만큼)", "잠옷", "속옷·양말", "겉옷"],
+  "세면·건강": ["칫솔·치약", "세안제·로션", "상비약 (해열제·밴드)", "물티슈"], "아이": ["아이 여벌 옷", "간식·물통", "장난감·책", "아이 상비약"], "기타": ["장바구니·비닐", "우산"] };
+function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function trId() { return "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+function trDate(s) { return new Date(s + "T12:00:00"); }
+function trMD(s) { var d = trDate(s); return (d.getMonth() + 1) + "/" + d.getDate() + "(" + "일월화수목금토".charAt(d.getDay()) + ")"; }
+function trQ(v) { return esc(v || "").replace(/'/g, "&#39;"); }
+function trStatus(t) {
+  var today = ymd(new Date());
+  if (today < t.start) return { k: "before", s: "D-" + Math.round((trDate(t.start) - trDate(today)) / 86400000) };
+  if (today > t.end) return { k: "after", s: "다녀왔어요" };
+  return { k: "during", s: "여행 " + (Math.round((trDate(today) - trDate(t.start)) / 86400000) + 1) + "일째" };
+}
+function trPrepN(t) {
+  var n = 0, d = 0, p = t.prep || {};
+  ["book", "todo", "pack"].forEach(function (k) { (p[k] || []).forEach(function (x) { n++; if (x.done) d++; }); });
+  (t.days || []).forEach(function (x) { if (x.lodge && x.lodge.name) { n++; if (x.lodge.booked) d++; } });   // 숙소 카드 = 예약 확인 한 줄
+  return { n: n, d: d };
+}
+function trLimN(t) { var n = 0; (t.days || []).forEach(function (x) { (x.items || []).forEach(function (it) { if (it.limit) n++; }); }); return n; }
+function trMoveM(s) {   // '1시간 30분' → 90, 못 읽으면 0
+  var h = /(\d+)\s*시간/.exec(s || ""), m = /(\d+)\s*분/.exec(s || "");
+  return (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0);
+}
+function trHM(m) { m = (m + 1440) % 1440; return ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + m % 60).slice(-2); }
+function trTags(v) { return (v || []).length ? "<div class='tr-tags'>" + v.map(function (g) { return "<i" + (/노키즈|주차 ?불가/.test(g) ? " class='bad'" : "") + ">" + esc(g) + "</i>"; }).join("") + "</div>" : ""; }
+function trUrl(u) { return trQ(/^https?:/.test(u) ? u : "https://" + u); }
+function trInfo(it) {   // 주소 · 영업시간 · 전화 · 인스타 · 출처 (글자 그대로, 누르면 열림)
+  var q = it.addr || it.q, info = "";
+  if (it.addr) info += "<a class='tr-ln' href='https://map.naver.com/p/search/" + encodeURIComponent(q) + "' target='_blank'>📍 " + esc(it.addr) + "</a>";
+  else if (it.q) info += "<a class='tr-ln' href='https://map.naver.com/p/search/" + encodeURIComponent(q) + "' target='_blank'>📍 지도에서 '" + esc(it.q) + "' 찾기</a>";
+  if (it.hours) info += "<div class='tr-ln'>🕘 " + esc(it.hours) + "</div>";
+  if (it.tel) info += "<a class='tr-ln' href='tel:" + it.tel.replace(/[^0-9]/g, "") + "'>📞 " + esc(it.tel) + "</a>";
+  if (it.ig) info += "<a class='tr-ln' href='https://www.instagram.com/" + encodeURIComponent(it.ig) + "/' target='_blank'>💬 @" + esc(it.ig) + "</a>";
+  if (it.src) info += "<a class='tr-ln' href='" + trUrl(it.src) + "' target='_blank'>🔗 출처</a>";
+  return info ? "<div class='tr-info'>" + info + "</div>" : "";
+}
+function trDaysFor(start, end, old) {   // 날짜 범위로 날 목록을 만들고, 이미 있던 날은 그대로 둠
+  var out = [], keep = {}, d = trDate(start), e = trDate(end);
+  (old || []).forEach(function (x) { keep[x.d] = x; });
+  for (var i = 0; d <= e && i < 60; i++) { var k = ymd(d); out.push(keep[k] || { d: k, label: (d.getMonth() + 1) + "/" + d.getDate(), title: "", stay: "", items: [] }); d.setDate(d.getDate() + 1); }
+  return out;
+}
+function trPackFrom(prev) {
+  var out = [];
+  if (prev && prev.prep && prev.prep.pack && prev.prep.pack.length) prev.prep.pack.forEach(function (x) { out.push({ id: trId(), cat: x.cat, text: x.text }); });
+  else for (var c in TR_PACK) TR_PACK[c].forEach(function (x) { out.push({ id: trId(), cat: c, text: x }); });
+  return out;
+}
+function trNew(title, emoji, start, end, prev) {
+  return { id: trId(), title: title, emoji: emoji || "✈️", start: start, end: end, days: trDaysFor(start, end), prep: { book: [], todo: [], pack: trPackFrom(prev), links: [] } };
+}
+function trMigrate(L) {   // 예전 한 건짜리 여행을 묶음 첫 여행으로
+  var t = trNew(L.title || "여행", "🌿", L.start, L.end, null), done = {};
+  try { done = JSON.parse(localStorage.getItem("trip_todo") || "{}"); } catch (e) {}
+  t.days = L.days;
+  L.days.forEach(function (d) { if (d.stay) t.prep.book.push({ id: trId(), text: "숙소 " + d.label + " · " + d.stay.replace(/\s*\(확정\)/, "").replace(/미예약\s*/, ""), done: /확정/.test(d.stay) }); });
+  (L.todo || []).forEach(function (x) { t.prep.todo.push({ id: x.id || trId(), text: x.text, done: !!done[x.id] }); });
+  return t;
+}
+function trSave(msg, now) {   // 체크처럼 자주 누르는 건 잠깐 모았다가 한 번에 저장
+  if (TR_SAVE_T) clearTimeout(TR_SAVE_T);
+  TR_SAVE_T = setTimeout(function () {
+    TR_SAVE_T = null;
+    var m = $("tr-msg"); if (m) { m.className = "msg"; m.textContent = "저장하는 중…"; }
+    post({ type: "tripsave", trip: TRIPS }, function (d) {
+      var m2 = $("tr-msg"); if (!m2) return;
+      if (!d || d.error) { m2.className = "msg err"; m2.textContent = "저장하지 못했어요. " + (d && d.error ? d.error : ""); return; }
+      m2.className = "msg ok"; m2.textContent = (msg || "저장했어요") + " · 가족 모두 같은 내용이 보여요";
+    });
+  }, now ? 0 : 700);
+}
+function trRender() {
+  if (!TRIPS) return;
+  sumRender();
+  if (TR_VIEW === "trip" && TRIP) { if (TR_TAB === "prep") trRenderPrep(); else if (TR_TAB === "cand") trRenderCand(); else trRenderPlan(); }
+  else trRenderList();
+  if (TRIP_JUMP && TR_VIEW === "trip" && TR_TAB === "plan") {
+    TRIP_JUMP = false; var nx = $("tr").querySelector(".tr-it.next");
+    if (nx) setTimeout(function () { window.scrollTo(0, Math.max(0, nx.getBoundingClientRect().top + window.pageYOffset - 150)); }, 50);
+  }
+}
+/* ----- 여행 목록 ----- */
+function trCard(t) {
+  var st = trStatus(t), pn = trPrepN(t), pc = pn.n ? Math.round(pn.d / pn.n * 100) : 0, ln = st.k !== "after" ? trLimN(t) : 0;
+  return "<div class='tr-card " + st.k + "' data-e='open' data-id='" + t.id + "'><div class='tr-emo'>" + esc(t.emoji || "✈️") + "</div><div class='tr-cb'>" +
+    "<div class='tr-ct'>" + esc(t.title) + "</div><div class='tr-cd'>" + trMD(t.start) + " ~ " + trMD(t.end) + "</div>" +
+    (st.k !== "after" ? "<div class='tr-bar'><i style='width:" + pc + "%'></i></div><div class='tr-cd'>사전 준비 " + pn.d + "/" + pn.n + "</div>" : "") +
+    (ln ? "<span class='tr-lim'>⏰ 놓치면 안 될 일정 " + ln + "개</span>" : "") +
+    "</div><span class='tr-badge " + st.k + "'>" + st.s + "</span></div>";
+}
+function trRenderList() {
+  var now = [], past = [], h = "", today = ymd(new Date());
+  TRIPS.slice().sort(function (a, b) { return a.start < b.start ? -1 : 1; }).forEach(function (t) { (t.end < today ? past : now).push(t); });
+  h += "<div class='card'>";
+  if (!now.length) h += "<div class='none'>다가오는 여행이 없어요</div>";
+  now.forEach(function (t) { h += trCard(t); });
+  if (TR_NEW) {
+    var last = TRIPS.length ? TRIPS[TRIPS.length - 1] : null;
+    h += "<div class='tr-form'><div class='now-h'>＋ 새 여행</div><label>여행 이름<input id='nt-title' placeholder='예: 여름 제주 가족여행'></label>" +
+      "<label>아이콘<input id='nt-emoji' value='✈️' maxlength='4'></label><div class='tr-2'><label>가는 날<input type='date' id='nt-start'></label><label>오는 날<input type='date' id='nt-end'></label></div>" +
+      (last ? "<label class='pushchk'><input type='checkbox' id='nt-pack' checked><span>지난 여행 짐 목록 이어 쓰기 <small>(" + esc(last.title) + ")</small></span></label>" : "") +
+      "<div class='aw-b'><button data-e='newcancel'>취소</button><button data-e='newsave' class='on'>만들기</button></div></div>";
+  } else h += "<button class='tr-add' data-e='new'>＋ 새 여행 만들기</button>";
+  h += "<div class='msg' id='tr-msg'></div></div>";
+  if (past.length) {
+    h += "<div class='card'><div class='now-h' data-e='past' style='cursor:pointer'>지난 여행 " + past.length + "개 " + (TR_PAST ? "▲" : "▼") + "</div>";
+    if (TR_PAST) past.reverse().forEach(function (t) { h += trCard(t); });
+    h += "</div>";
+  }
+  $("tr").innerHTML = h;
+  if (!document.querySelector("[data-tab=trip].off")) $("ttl").textContent = "여행";   // 다른 탭을 보고 있을 때 제목을 바꾸지 않게
+}
+/* ----- 여행 위쪽: 돌아가기 · 이름 · [준비][일정][후보] ----- */
+function trHead() {
+  var t = TRIP, st = trStatus(t), pn = trPrepN(t), cn = (t.cands || []).filter(function (c) { return (c.status || "cand") === "cand"; }).length;
+  if (!document.querySelector("[data-tab=trip].off")) $("ttl").textContent = t.title;
+  var tb = function (v, lab) { return "<button data-e='tab' data-v='" + v + "' class='" + (TR_TAB === v ? "on" : "") + "'>" + lab + "</button>"; };
+  return "<button class='tr-back' data-e='back'>‹ 여행 목록</button>" +
+    "<div class='tr-hero'><span class='tr-emo'>" + esc(t.emoji || "✈️") + "</span><div><div class='tr-cd'>" + trMD(t.start) + " ~ " + trMD(t.end) + "</div></div><span class='tr-badge " + st.k + "'>" + st.s + "</span></div>" +
+    "<div class='seg tr-seg'>" + tb("prep", "준비 <small>" + pn.d + "/" + pn.n + "</small>") + tb("plan", "일정") + tb("cand", "후보" + (cn ? " <small>" + cn + "</small>" : "")) + "</div>";
+}
+/* ----- 준비 ----- */
+function trWon(n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "원"; }
+function trRenderPrep() {
+  var t = TRIP, p = t.prep = t.prep || {}, h = trHead();
+  TR_SEC.forEach(function (sec) {
+    var k = sec[0], list = p[k] = p[k] || [], ed = TR_PE === k, dn = 0, n = list.length, rows = "";
+    list.forEach(function (x) { if (x.done) dn++; });
+    if (k === "book") t.days.forEach(function (x) {   // 숙소 카드가 있으면 예약 확인에 자동으로 (체크 = 예약 확정)
+      var L = x.lodge; if (!L || !L.name) return; n++; if (L.booked) dn++;
+      rows += "<div class='tr-ck" + (L.booked ? " done" : "") + "' data-e='lchk' data-d='" + x.d + "'><b class='ck'>" + (L.booked ? "✓" : "") + "</b><span>🏨 " + esc(x.label) + " 숙소 · " + esc(L.name) + "</span></div>";
+    });
+    h += "<div class='card'><div class='tr-sh'><b>" + sec[1] + "</b>" + (k !== "links" ? "<span>" + dn + "/" + n + "</span>" : "") +
+         "<button data-e='pedit' data-s='" + k + "'>" + (ed ? "완료" : "편집") + "</button></div>";
+    if (k === "money" && list.length) {
+      var sum = 0, paid = 0; list.forEach(function (x) { sum += +x.amount || 0; if (x.done) paid += +x.amount || 0; });
+      h += "<div class='tr-sum'>합계 <b>" + trWon(sum) + "</b> · 결제 " + trWon(paid) + " · 남음 <b>" + trWon(sum - paid) + "</b></div>";
+    }
+    h += rows;
+    if (!n) h += "<div class='none'>아직 없어요</div>";
+    var cats = [];
+    if (k === "pack") list.forEach(function (x) { if (cats.indexOf(x.cat || "기타") < 0) cats.push(x.cat || "기타"); });
+    (k === "pack" ? cats : [null]).forEach(function (c) {
+      if (c) h += "<div class='tr-cat'>" + esc(c) + "</div>";
+      list.forEach(function (x) {
+        if (c && (x.cat || "기타") !== c) return;
+        var del = ed ? "<button class='x' data-e='pdel' data-s='" + k + "' data-id='" + x.id + "'>빼기</button>" : "";
+        if (k === "links") { h += "<div class='tr-ck lk'><a href='" + trUrl(x.url) + "' target='_blank'>🔗 " + esc(x.text || x.url) + "</a>" + (x.memo ? "<small>" + esc(x.memo) + "</small>" : "") + del + "</div>"; return; }
+        var ck = "<div class='tr-ck" + (k === "contact" ? " ct" : "") + (x.done ? " done" : "") + "' data-e='pchk' data-s='" + k + "' data-id='" + x.id + "'><b class='ck'>" + (x.done ? "✓" : "") + "</b><span>" + esc(x.text) + "</span>";
+        if (k === "money") ck += "<span class='tr-amt'>" + trWon(x.amount) + "</span>";
+        if (k === "contact") {
+          var num = String(x.to || "").replace(/[^0-9+]/g, "");
+          ck += del + (x.msg ? "<small>" + esc(x.msg) + "</small>" : "") + (num ? "<div class='tr-act'><a href='sms:" + num + "&body=" + encodeURIComponent(x.msg || "") + "'>💬 문자 보내기</a><a class='tel' href='tel:" + num + "'>📞 " + esc(x.to) + "</a></div>" : "");
+          h += ck + "</div>"; return;
+        }
+        h += ck + del + "</div>";
+      });
+    });
+    h += "<div class='shop-add tr-pa'>" + (k === "pack" ? "<select id='pc-pack'>" + (cats.length ? cats : ["필수"]).concat(cats.indexOf("기타") < 0 ? ["기타"] : []).map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("") + "</select>" : "") +
+         "<input id='pa-" + k + "' maxlength='80' placeholder='" + trQ(sec[2]) + "'>" + (k === "pack" || k === "todo" || k === "book" ? "<button data-e='padd' data-s='" + k + "'>넣기</button>" : "") + "</div>";
+    if (k === "links") h += "<div class='shop-add tr-pa'><input id='pu-links' maxlength='300' placeholder='주소 (https://…)' inputmode='url'><button data-e='padd' data-s='links'>넣기</button></div>";
+    if (k === "money") h += "<div class='shop-add tr-pa'><input id='pv-money' maxlength='12' placeholder='금액 (숫자만)' inputmode='numeric'><button data-e='padd' data-s='money'>넣기</button></div>";
+    if (k === "contact") h += "<div class='tr-pa'><textarea id='pm-contact' rows='3' maxlength='500' placeholder='보낼 문자 (예: 안녕하세요, 1/2 오후에 방문해도 될까요?)' style='width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:12px 14px;font:16px/1.4 inherit;background:var(--ink)'></textarea></div>" +
+      "<div class='shop-add tr-pa'><input id='pt-contact' maxlength='20' placeholder='전화번호' inputmode='tel'><button data-e='padd' data-s='contact'>넣기</button></div>";
+    h += "</div>";
+  });
+  // 여행 정보(이름·날짜) 고치기 · 삭제
+  if (TR_INFO) h += "<div class='card tr-form'><div class='now-h'>여행 정보</div><label>여행 이름<input id='ti-title' value='" + trQ(t.title) + "'></label><label>아이콘<input id='ti-emoji' value='" + trQ(t.emoji) + "' maxlength='4'></label>" +
+    "<div class='tr-2'><label>가는 날<input type='date' id='ti-start' value='" + t.start + "'></label><label>오는 날<input type='date' id='ti-end' value='" + t.end + "'></label></div>" +
+    "<div class='aw-b'><button data-e='infocancel'>취소</button><button data-e='infosave' class='on'>저장</button></div>" +
+    "<div class='aw-b'><button data-e='tripdel' class='" + (TR_DEL === "trip" ? "really" : "") + "'>" + (TR_DEL === "trip" ? "한 번 더 누르면 여행 전체 삭제" : "🗑 이 여행 지우기") + "</button></div></div>";
+  else h += "<button class='tr-add' data-e='info'>여행 이름 · 날짜 고치기</button>";
+  h += "<div class='msg' id='tr-msg'></div>";
+  $("tr").innerHTML = h;
+}
+/* ----- 날씨: 그날 도시(day.city 또는 첫 주소의 시·군) → open-meteo 일별 예보 (16일 안만 나옴) ----- */
+var TR_METRO = /^(서울|부산|대구|인천|광주|대전|울산|세종|제주)/;
+function trWxCity(day) {
+  if (day.city) return day.city;
+  var adds = (day.items || []).map(function (x) { return x.addr; }).concat([day.lodge && day.lodge.addr]).filter(Boolean);
+  for (var i = 0; i < adds.length; i++) {
+    var w = adds[i].split(/\s+/), m = TR_METRO.exec(w[0]);
+    for (var j = 0; j < w.length; j++) if (/..(시|군)$/.test(w[j]) && !/(특별|광역)시$/.test(w[j])) return w[j].replace(/(특별자치시|시|군)$/, "");
+    if (m) return m[1];
+  }
+  return "";
+}
+var TR_WXI = { 0: "☀️", 1: "🌤️", 2: "⛅", 3: "☁️", 45: "🌫️", 48: "🌫️", 71: "🌨️", 73: "🌨️", 75: "❄️", 77: "🌨️", 85: "🌨️", 86: "❄️", 95: "⛈️", 96: "⛈️", 99: "⛈️" };
+function trWxH(day) {
+  var city = trWxCity(day), w = city && TR_WX[city], x = w && w[day.d];
+  if (city && !w) trWxLoad(city);
+  if (!x) return "";
+  return (TR_WXI[x[0]] || (x[0] >= 80 ? "🌦️" : "🌧️")) + " " + esc(city) + " " + Math.round(x[2]) + "°/" + Math.round(x[1]) + "° · 비 " + (x[3] == null ? "-" : x[3]) + "%";
+}
+function trWxLoad(city) {
+  TR_WX[city] = {};   // 한 번만 부름 (실패해도 다시 안 부름 → 날씨 줄만 비어요)
+  var geo = {}; try { geo = JSON.parse(localStorage.getItem("tr_geo") || "{}"); } catch (e) {}
+  var j = function (u) { return fetch(u).then(function (r) { return r.json(); }); };
+  (geo[city] ? Promise.resolve(geo[city]) : j("https://geocoding-api.open-meteo.com/v1/search?count=10&language=ko&name=" + encodeURIComponent(city)).then(function (g) {
+    var r = (g.results || []).filter(function (x) { return x.country_code === "KR"; })[0] || (g.results || [])[0];
+    if (!r) throw new Error("no place");
+    geo[city] = [r.latitude, r.longitude]; try { localStorage.setItem("tr_geo", JSON.stringify(geo)); } catch (e) {}
+    return geo[city];
+  })).then(function (ll) {
+    return j("https://api.open-meteo.com/v1/forecast?latitude=" + ll[0] + "&longitude=" + ll[1] + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=16");
+  }).then(function (f) {
+    var D = f.daily || {}, o = {};
+    (D.time || []).forEach(function (d, i) { o[d] = [D.weather_code[i], D.temperature_2m_max[i], D.temperature_2m_min[i], D.precipitation_probability_max[i]]; });
+    TR_WX[city] = o;
+    var el = $("tr-wx"); if (el && TRIP && TR_TAB === "plan") el.innerHTML = trWxH(trDay());
+  }).catch(function () {});
+}
+/* ----- 일정 (날짜별 세로 목록) ----- */
+function trDay() { for (var i = 0; i < TRIP.days.length; i++) if (TRIP.days[i].d === TRIP_D) return TRIP.days[i]; return TRIP.days[0]; }
+function trMins(it) { var m = /^(\d{1,2}):(\d{2})/.exec(it.t || ""); return m ? +m[1] * 60 + +m[2] : -1; }
+function trInsert(day, it) {   // 시간순 자리에 넣기 (시간이 없으면 맨 끝)
+  var mn = trMins(it), at = day.items.length;
+  if (mn >= 0) for (var q = 0; q < day.items.length; q++) if (trMins(day.items[q]) > mn) { at = q; break; }
+  day.items.splice(at, 0, it);
+}
+function trItem(it, cls, idx, tAuto) {
+  var tm = String(it.t || "").split("~");
+  var tmH = it.t ? esc(tm[0]) + (tm[1] ? "<small>~" + esc(tm[1]) + "</small>" : "") : tAuto ? tAuto + "<small>출발 추천</small>" : "";
+  var dk = TRIP_D + ":" + idx;
+  var ed = TR_EDIT ? "<div class='tr-ed'><button data-e='edit' data-i='" + idx + "'>✏️ 고치기</button><button data-e='up' data-i='" + idx + "'>▲</button><button data-e='down' data-i='" + idx + "'>▼</button>" +
+    "<button data-e='tocand' data-i='" + idx + "'>↩ 후보로</button>" +
+    "<button data-e='del' data-i='" + idx + "' class='" + (TR_DEL === dk ? "really" : "") + "'>" + (TR_DEL === dk ? "한 번 더 누르면 삭제" : "🗑 빼기") + "</button></div>" : "";
+  return "<div class='tr-it" + cls + "'><div class='tr-tm' data-st='" + (cls.indexOf(" cur") >= 0 ? "지금" : "다음") + "'>" + tmH + "</div><div class='tr-bd'>" +
+    "<div class='tr-nm'>" + (it.alt ? "<span class='tr-tag'>" + esc(it.alt) + "</span>" : "") + esc((it.icon ? it.icon + " " : "") + (it.name || "")) + "</div>" +
+    (it.limit ? "<span class='tr-lim'>⏰ " + esc(it.limit) + "</span>" : "") + trInfo(it) + trTags(it.tags) + (it.memo ? "<div class='tr-memo'>" + esc(it.memo) + "</div>" : "") +
+    (it.todo ? "<span class='tr-todo'>❗ " + esc(it.todo) + "</span>" : "") + ed + "</div></div>";
+}
+function trMoveH(items, n) {   // ↓ 🚗 25분 · 09:35 출발하면 도착 · 길찾기(카카오맵: 앞 장소 → 이 장소)
+  var it = items[n], pv = items[n - 1], mv = trMoveM(it.move), st = trMins(it), to = it.addr || it.q, fr = pv && (pv.addr || pv.q);
+  return "<div class='tr-mv'>↓ 🚗 " + esc(it.move) + (mv && st >= 0 ? " · " + trHM(st - mv) + " 출발하면 도착" : "") +
+    (to ? " · <a href='https://map.kakao.com/?" + (fr ? "sName=" + encodeURIComponent(fr) + "&" : "") + "eName=" + encodeURIComponent(to) + "' target='_blank'>길찾기</a>" : "") + "</div>";
+}
+function trFormH(it, idx) {
+  var h = "<div class='tr-form'><div class='now-h'>" + (idx < 0 ? "＋ 일정 더하기" : "✏️ 일정 고치기") + "</div>";
+  for (var i = 0; i < TR_F.length; i++) { var f = TR_F[i][0], v = f === "tags" ? (it.tags || []).join(", ") : it[f];
+    h += "<label>" + TR_F[i][1] + "<input data-f='" + f + "' value='" + trQ(v) + "' placeholder='" + trQ(TR_F[i][2]) + "'></label>"; }
+  return h + "<div class='aw-b'><button data-e='cancel'>취소</button><button data-e='save' class='on'>저장</button></div></div>";
+}
+function trLodgeH(L) {
+  var i = "";
+  if (L.addr) i += "<a class='tr-ln' href='https://map.naver.com/p/search/" + encodeURIComponent(L.addr) + "' target='_blank'>📍 " + esc(L.addr) + "</a>";
+  if (L.checkin || L.checkout) i += "<div class='tr-ln'>🕒 " + (L.checkin ? "체크인 " + esc(L.checkin) : "") + (L.checkin && L.checkout ? " · " : "") + (L.checkout ? "체크아웃 " + esc(L.checkout) : "") + "</div>";
+  if (L.parking) i += "<div class='tr-ln'>🅿️ " + esc(L.parking) + "</div>";
+  if (L.tel) i += "<a class='tr-ln' href='tel:" + L.tel.replace(/[^0-9]/g, "") + "'>📞 " + esc(L.tel) + "</a>";
+  if (L.price) i += "<div class='tr-ln'>💳 " + esc(L.price) + "</div>";
+  if (L.note) i += "<div class='tr-ln'>📝 " + esc(L.note) + "</div>";
+  return "<div class='tr-lodge'><b>🏨 " + esc(L.name) + "</b><span class='tr-ok" + (L.booked ? "" : " no") + "'>" + (L.booked ? "확정" : "미예약") + "</span>" + (i ? "<div class='tr-info'>" + i + "</div>" : "") + "</div>";
+}
+function trRenderPlan() {
+  var T = TRIP, today = ymd(new Date()), day = trDay(), h = trHead();
+  TRIP_D = day.d;
+  h += "<div class='tr-days'>";
+  T.days.forEach(function (dd) {
+    h += "<button data-e='day' data-d='" + dd.d + "' class='" + (dd === day ? "on" : "") + (dd.d === today ? " today" : "") + "'>" + esc(dd.label) + "<small>" + "일월화수목금토".charAt(trDate(dd.d).getDay()) + "</small></button>";
+  });
+  h += "</div><div class='tr-wx' id='tr-wx'>" + trWxH(day) + "</div><div class='card'>";
+  if (TR_EDIT) {
+    var L = day.lodge || { name: (day.stay || "").replace(/\s*\((확정|미예약)\)/, "").replace(/미예약\s*/, ""), booked: /확정/.test(day.stay || "") };
+    h += "<label class='tr-lb'>그날 제목<input id='tr-title' value='" + trQ(day.title) + "'></label><label class='tr-lb'>날씨 지역 <small>(비우면 첫 주소의 시·군)</small><input id='tr-city' value='" + trQ(day.city) + "' placeholder='예: 경주'></label>" +
+      "<div class='now-h' style='margin-top:12px'>🏨 그날 숙소</div>" + TR_LG.map(function (f) { return "<label class='tr-lb'>" + f[1] + "<input id='lg-" + f[0] + "' value='" + trQ(L[f[0]]) + "' placeholder='" + trQ(f[2] || "") + "'></label>"; }).join("") +
+      "<label class='pushchk'><input type='checkbox' id='lg-booked'" + (L.booked ? " checked" : "") + "><span>예약 확정</span></label>";
+  } else h += "<div class='tr-hd'>" + esc(day.title || T.title) + "</div>" + (day.lodge && day.lodge.name ? trLodgeH(day.lodge) : day.stay ? "<div class='tr-stay" + (/미예약/.test(day.stay) ? " no" : "") + "'>🏨 " + esc(day.stay) + "</div>" : "");
+  h += "<div class='aw-b'><button data-e='mode' class='" + (TR_EDIT ? "on" : "") + "'>" + (TR_EDIT ? "✓ 고치기 끝" : "✏️ 일정 더하기 · 빼기 · 고치기") + "</button></div><div class='msg' id='tr-msg'></div></div>";
+  var endM = function (it) { var m = /~(\d{1,2}):(\d{2})/.exec(it.t || ""); return m ? +m[1] * 60 + +m[2] : trMins(it) + 30; };
+  var nowM = new Date().getHours() * 60 + new Date().getMinutes(), nextI = -1, nowI = false, isToday = day.d === today && !TR_EDIT;
+  if (isToday) for (var k = 0; k < day.items.length; k++) { var it0 = day.items[k], mm = trMins(it0); if (!it0.alt && mm >= 0 && endM(it0) >= nowM) { nextI = k; nowI = mm <= nowM; break; } }
+  var I = day.items, home = I[1] && I[1].move && /출발/.test(I[0].name || "") && trMins(I[1]) >= 0 && trMoveM(I[1].move) ? trHM(trMins(I[1]) - trMoveM(I[1].move)) : "";   // 집 출발 시각 거꾸로 계산
+  h += "<div class='card'>";
+  I.forEach(function (it, n) {
+    if (TR_FORM && TR_FORM.i === n) { h += trFormH(it, n); return; }
+    if (it.move && n > 0) h += trMoveH(I, n);
+    h += trItem(it, (it.alt ? " alt" : "") + (n === nextI ? " next" + (nowI ? " cur" : "") : "") + (isToday && nextI >= 0 && n < nextI && trMins(it) >= 0 && !it.alt ? " past" : ""), n, n === 0 ? home : "");
+  });
+  if (!I.length && !TR_EDIT) h += "<div class='none'>일정이 없어요 · 위 ✏️ 버튼이나 [후보]에서 넣어 보세요</div>";
+  if (TR_EDIT) h += TR_FORM && TR_FORM.i < 0 ? trFormH({}, -1) : "<button class='tr-add' data-e='add'>＋ 이 날 일정 더하기</button>";
+  h += "</div>";
+  $("tr").innerHTML = h;
+}
+function trKeepHead() {   // 고치기 모드의 그날 제목 · 날씨 지역 · 숙소 칸 → 데이터
+  var d = trDay(); if (!$("tr-title")) return;
+  d.title = $("tr-title").value.trim();
+  var c = $("tr-city").value.trim(); if (c) d.city = c; else delete d.city;
+  var L = {}; TR_LG.forEach(function (f) { var v = $("lg-" + f[0]).value.trim(); if (v) L[f[0]] = v; });
+  if (L.name) { L.booked = $("lg-booked").checked; d.lodge = L; } else delete d.lodge;
+  d.stay = "";   // 예전 숙소 글자는 숙소 칸으로 옮겨졌어요
+}
+/* ----- 후보: 추천받고 → 일정에 넣거나 → 빼기 (제외 사유 남김) ----- */
+var TR_CICO = { "식당": "🍽️", "카페·간식": "☕", "아이": "🧒", "식물·가게": "🪴", "숙소": "🏨", "구경": "👀", "기타": "📌" };
+function trCand(id) { return (TRIP.cands || []).filter(function (c) { return c.id === id; })[0]; }
+function trCandForm(c) {
+  var h = "<div class='tr-form'><div class='now-h'>" + (c.id ? "✏️ 후보 고치기" : "＋ 후보 더하기") + "</div><label>분류<select id='cf-cat'>" +
+    TR_CATS.map(function (x) { return "<option" + (x === (c.cat || TR_CAT || "식당") ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></label>";
+  TR_CF_F.forEach(function (f) { h += "<label>" + f[1] + "<input data-c='" + f[0] + "' value='" + trQ(f[0] === "tags" ? (c.tags || []).join(", ") : c[f[0]]) + "' placeholder='" + trQ(f[2]) + "'></label>"; });
+  h += "<div class='aw-b'><button data-e='ccancel'>취소</button><button data-e='csave' class='on'>저장</button></div>";
+  if (c.id) h += "<div class='aw-b'><button data-e='cdel' data-id='" + c.id + "' class='" + (TR_DEL === "c:" + c.id ? "really" : "") + "'>" + (TR_DEL === "c:" + c.id ? "한 번 더 누르면 후보 삭제" : "🗑 후보 지우기") + "</button></div>";
+  return h + "</div>";
+}
+function trCandH(c) {
+  var f = TR_CF && TR_CF.id === c.id ? TR_CF.m : "", st = c.status || "cand", dl = "";
+  if (f === "edit") return trCandForm(c);
+  TRIP.days.forEach(function (x) { if (x.d === c.day) dl = x.label; });
+  var h = "<div class='tr-cc'><div class='tr-nm'><span class='tr-tag'>" + esc(c.cat || "기타") + "</span>" + esc(c.name) + "</div>" +
+    (c.why ? "<div class='tr-why'>💡 " + esc(c.why) + "</div>" : "") + (c.limit ? "<span class='tr-lim'>⏰ " + esc(c.limit) + "</span>" : "") + trInfo(c) + trTags(c.tags);
+  if (st === "in") h += "<div class='tr-st'>✅ " + esc(dl || c.day || "") + (c.t ? " " + esc(c.t) : "") + " 일정에 있어요</div>";
+  if (st === "out") h += "<div class='tr-st out'>❌ 제외" + (c.outWhy ? " · " + esc(c.outWhy) : "") + "</div>";
+  if (f === "put") h += "<div class='tr-form'><label>어느 날<select id='cf-day'>" + TRIP.days.map(function (x) { return "<option value='" + x.d + "'" + (x.d === TRIP_D ? " selected" : "") + ">" + esc(x.label + " " + (x.title || "")) + "</option>"; }).join("") + "</select></label>" +
+    "<label>시간<input id='cf-t' placeholder='예: 12:00~13:00 (비우면 맨 끝)'></label><div class='aw-b'><button data-e='ccancel'>취소</button><button data-e='cputsave' class='on'>일정에 넣기</button></div></div>";
+  else if (f === "out") h += "<div class='tr-form'><label>제외 사유<input id='cf-why' placeholder='예: 노키즈존 · 너무 멀어요'></label><div class='aw-b'><button data-e='ccancel'>취소</button><button data-e='coutsave' class='on'>빼기</button></div></div>";
+  else h += "<div class='tr-ed'>" + (st === "cand" ? "<button data-e='cput' data-id='" + c.id + "'>📅 일정에 넣기</button><button data-e='cout' data-id='" + c.id + "'>❌ 빼기</button>" : "") +
+    (st === "out" ? "<button data-e='cback' data-id='" + c.id + "'>↩ 후보로</button>" : "") + "<button data-e='cedit' data-id='" + c.id + "'>✏️ 고치기</button></div>";
+  return h + "</div>";
+}
+function trRenderCand() {
+  var C = TRIP.cands = TRIP.cands || [], h = trHead(), cnt = {};
+  C.forEach(function (c) { cnt[c.cat || "기타"] = (cnt[c.cat || "기타"] || 0) + 1; });
+  h += "<div class='tr-chips'><button data-e='ccat' data-v='' class='" + (TR_CAT ? "" : "on") + "'>전체 " + C.length + "</button>" +
+    TR_CATS.filter(function (x) { return cnt[x] || x === TR_CAT; }).map(function (x) { return "<button data-e='ccat' data-v='" + x + "' class='" + (TR_CAT === x ? "on" : "") + "'>" + TR_CICO[x] + " " + x + " " + (cnt[x] || 0) + "</button>"; }).join("") + "</div>";
+  var L = C.filter(function (c) { return !TR_CAT || (c.cat || "기타") === TR_CAT; });
+  [["cand", "⭐ 후보"], ["in", "✅ 일정에 넣음"], ["out", "❌ 제외"]].forEach(function (g) {
+    var G = L.filter(function (c) { return (c.status || "cand") === g[0]; }), fold = g[0] === "out" && !TR_OUT;
+    if (!G.length && g[0] !== "cand") return;
+    h += "<div class='card'><div class='tr-sh'><b>" + g[1] + "</b><span>" + G.length + "</span>" + (g[0] === "out" ? "<button data-e='cfold'>" + (TR_OUT ? "접기" : "펼치기") + "</button>" : "") + "</div>";
+    if (!fold) G.forEach(function (c) { h += trCandH(c); });
+    if (g[0] === "cand") {
+      if (!G.length) h += "<div class='none'>후보가 없어요 · 추천받은 곳을 모아 두세요</div>";
+      h += TR_CF && !TR_CF.id ? trCandForm({}) : "<button class='tr-add' data-e='cnew'>＋ 후보 더하기</button>";
+      h += "<div class='msg' id='tr-msg'></div>";
+    }
+    h += "</div>";
+  });
+  $("tr").innerHTML = h;
+}
+/* ----- 누르기: #tr 안의 [data-e] 하나로 처리 ----- */
+$("tr").onclick = function (ev) {
+  var el = ev.target;
+  while (el && el !== this && !el.getAttribute("data-e")) { if (el.tagName === "A") return; el = el.parentNode; }   // 링크(지도·전화·문자)는 그대로 열림
+  if (!el || el === this) return;
+  if (el.tagName === "A") return;
+  var a = el.getAttribute("data-e"), i = +el.getAttribute("data-i"), s = el.getAttribute("data-s"), id = el.getAttribute("data-id");
+  if (a !== "del" && a !== "tripdel" && a !== "cdel") TR_DEL = "";
+  // 목록
+  if (a === "open") { TRIP = TRIPS.filter(function (x) { return x.id === id; })[0]; TR_VIEW = "trip"; TR_EDIT = false; TR_FORM = null; TR_CF = null; TR_INFO = false; TR_PE = "";
+    var st = trStatus(TRIP), today = ymd(new Date()); TR_TAB = st.k === "before" ? "prep" : "plan";
+    TRIP_D = today >= TRIP.start && today <= TRIP.end ? today : TRIP.days[0].d; TRIP_JUMP = true; trRender(); window.scrollTo(0, 0); return; }
+  if (a === "back") { TR_VIEW = "list"; TRIP = null; TR_EDIT = false; TR_CF = null; trRender(); window.scrollTo(0, 0); return; }
+  if (a === "past") { TR_PAST = !TR_PAST; trRender(); return; }
+  if (a === "new") { TR_NEW = true; trRender(); return; }
+  if (a === "newcancel") { TR_NEW = false; trRender(); return; }
+  if (a === "newsave") {
+    var ti = $("nt-title").value.trim(), sd = $("nt-start").value, ed = $("nt-end").value, m = $("tr-msg");
+    if (!ti || !sd || !ed) { m.className = "msg err"; m.textContent = "이름과 날짜를 모두 적어 주세요"; return; }
+    if (ed < sd) { m.className = "msg err"; m.textContent = "오는 날이 가는 날보다 빨라요"; return; }
+    var prev = $("nt-pack") && $("nt-pack").checked ? TRIPS[TRIPS.length - 1] : null, nt = trNew(ti, $("nt-emoji").value.trim(), sd, ed, prev);
+    TRIPS.push(nt); TR_NEW = false; TRIP = nt; TR_VIEW = "trip"; TR_TAB = "prep"; TRIP_D = nt.days[0].d; trRender(); trSave("새 여행을 만들었어요", true); window.scrollTo(0, 0); return;
+  }
+  if (a === "tab") { if (TR_EDIT) trKeepHead(); TR_TAB = el.getAttribute("data-v"); TR_EDIT = false; TR_FORM = null; TR_CF = null; TRIP_JUMP = true; trRender(); return; }
+  // 준비
+  var P = TRIP && TRIP.prep;
+  if (a === "pedit") { TR_PE = TR_PE === s ? "" : s; trRender(); return; }
+  if (a === "pchk") { P[s].forEach(function (x) { if (x.id === id) x.done = !x.done; }); trRender(); trSave(); return; }
+  if (a === "lchk") { TRIP.days.forEach(function (x) { if (x.d === el.getAttribute("data-d") && x.lodge) x.lodge.booked = !x.lodge.booked; }); trRender(); trSave(); return; }
+  if (a === "pdel") { P[s] = P[s].filter(function (x) { return x.id !== id; }); trRender(); trSave("뺐어요"); return; }
+  if (a === "padd") {
+    var tx = $("pa-" + s).value.trim(), it = { id: trId(), text: tx };
+    if (s === "links") { var u = $("pu-links").value.trim(); if (!u) { $("pu-links").focus(); return; } it.url = u; if (!tx) it.text = u; }
+    else if (!tx) { $("pa-" + s).focus(); return; }
+    if (s === "pack") it.cat = $("pc-pack").value;
+    if (s === "money") it.amount = +$("pv-money").value.replace(/[^0-9]/g, "") || 0;
+    if (s === "contact") { it.to = $("pt-contact").value.trim(); it.msg = $("pm-contact").value.trim(); }
+    P[s] = P[s] || []; P[s].push(it); trRender(); var nx = $("pa-" + s); if (nx) nx.focus(); trSave("넣었어요"); return;
+  }
+  if (a === "info") { TR_INFO = true; trRender(); return; }
+  if (a === "infocancel") { TR_INFO = false; trRender(); return; }
+  if (a === "infosave") {
+    var t2 = $("ti-title").value.trim(), s2 = $("ti-start").value, e2 = $("ti-end").value;
+    if (!t2 || !s2 || !e2 || e2 < s2) { $("tr-msg").className = "msg err"; $("tr-msg").textContent = "이름과 날짜를 확인해 주세요"; return; }
+    TRIP.title = t2; TRIP.emoji = $("ti-emoji").value.trim() || "✈️"; TRIP.start = s2; TRIP.end = e2; TRIP.days = trDaysFor(s2, e2, TRIP.days);
+    TR_INFO = false; trRender(); trSave("여행 정보를 고쳤어요", true); return;
+  }
+  if (a === "tripdel") {
+    if (TR_DEL !== "trip") { TR_DEL = "trip"; trRender(); return; }
+    var gone = TRIP.id; TRIPS = TRIPS.filter(function (x) { return x.id !== gone; }); TR_DEL = ""; TR_INFO = false; TR_VIEW = "list"; TRIP = null; trRender(); trSave("여행을 지웠어요", true); return;
+  }
+  // 후보
+  var c = id && TRIP && trCand(id), C = TRIP && (TRIP.cands = TRIP.cands || []);
+  if (a === "ccat") { TR_CAT = el.getAttribute("data-v"); TR_CF = null; trRender(); return; }
+  if (a === "cfold") { TR_OUT = !TR_OUT; trRender(); return; }
+  if (a === "cnew") { TR_CF = { id: "", m: "edit" }; trRender(); var c0 = $("tr").querySelector(".tr-form input"); if (c0) c0.focus(); return; }
+  if (a === "cedit" || a === "cput" || a === "cout") { TR_CF = { id: id, m: a === "cedit" ? "edit" : a.slice(1) }; trRender(); return; }
+  if (a === "ccancel") { TR_CF = null; trRender(); return; }
+  if (a === "csave") {
+    var cc = TR_CF.id ? trCand(TR_CF.id) : { id: trId(), status: "cand" }, cin = $("tr").querySelectorAll(".tr-form input[data-c]");
+    for (var z = 0; z < cin.length; z++) { var cv = cin[z].value.trim(), ck = cin[z].getAttribute("data-c");
+      if (ck === "ig") cv = cv.replace(/^@/, ""); if (ck === "tags") cv = cv ? cv.split(/[,，]/).map(function (x) { return x.trim(); }).filter(String) : "";
+      if (cv && cv.length) cc[ck] = cv; else delete cc[ck]; }
+    if (!cc.name) { $("tr-msg").className = "msg err"; $("tr-msg").textContent = "이름을 적어 주세요"; return; }
+    cc.cat = $("cf-cat").value; if (!TR_CF.id) C.push(cc);
+    TR_CF = null; trRender(); trSave("후보를 저장했어요", true); return;
+  }
+  if (a === "cdel") { if (TR_DEL !== "c:" + id) { TR_DEL = "c:" + id; trRender(); return; } TRIP.cands = C.filter(function (x) { return x.id !== id; }); TR_DEL = ""; TR_CF = null; trRender(); trSave("후보를 지웠어요", true); return; }
+  if (a === "cputsave") {
+    var pc = trCand(TR_CF.id), pd = $("cf-day").value, pt = $("cf-t").value.trim(), dy = TRIP.days.filter(function (x) { return x.d === pd; })[0], ni = { cid: pc.id, icon: TR_CICO[pc.cat] || "📌" };
+    ["name", "addr", "hours", "tel", "ig", "src", "tags", "limit"].forEach(function (k) { if (pc[k] && pc[k].length) ni[k] = pc[k]; });
+    if (pt) ni.t = pt; if (pc.why) ni.memo = pc.why;
+    trInsert(dy, ni); pc.status = "in"; pc.day = pd; if (pt) pc.t = pt; else delete pc.t;
+    TR_CF = null; trRender(); trSave("일정 " + dy.label + "에 넣었어요", true); return;
+  }
+  if (a === "coutsave") { var oc = trCand(TR_CF.id), ow = $("cf-why").value.trim(); oc.status = "out"; if (ow) oc.outWhy = ow; else delete oc.outWhy; TR_CF = null; trRender(); trSave("뺐어요", true); return; }
+  if (a === "cback") { c.status = "cand"; delete c.outWhy; delete c.day; delete c.t; trRender(); trSave("후보로 되돌렸어요", true); return; }
+  // 일정
+  var d = TRIP && trDay();
+  if (a === "day") { if (TR_EDIT) trKeepHead(); TRIP_D = el.getAttribute("data-d"); TRIP_JUMP = true; TR_FORM = null; trRender(); if (TRIP_D !== ymd(new Date())) window.scrollTo(0, 0); return; }
+  if (a === "mode") { if (TR_EDIT) { trKeepHead(); TR_EDIT = false; TR_FORM = null; trRender(); trSave("고쳤어요", true); return; } TR_EDIT = true; trRender(); return; }
+  trKeepHead();
+  if (a === "edit") { TR_FORM = { i: i }; trRender(); return; }
+  if (a === "add") { TR_FORM = { i: -1 }; trRender(); var f0 = $("tr").querySelector(".tr-form input"); if (f0) f0.focus(); return; }
+  if (a === "cancel") { TR_FORM = null; trRender(); return; }
+  if (a === "save") {
+    var it2 = TR_FORM.i < 0 ? {} : d.items[TR_FORM.i], ins = $("tr").querySelectorAll(".tr-form input");
+    for (var k = 0; k < ins.length; k++) { var v = ins[k].value.trim(), key = ins[k].getAttribute("data-f"); if (key === "ig") v = v.replace(/^@/, "");
+      if (key === "tags") v = v ? v.split(/[,，]/).map(function (x) { return x.trim(); }).filter(String) : "";
+      if (v && v.length) it2[key] = v; else delete it2[key]; }
+    if (!it2.name) { $("tr-msg").className = "msg err"; $("tr-msg").textContent = "이름을 적어 주세요"; return; }
+    if (TR_FORM.i < 0) trInsert(d, it2);
+    TR_FORM = null; trRender(); trSave("저장했어요", true); return;
+  }
+  var back = function (x) {   // 일정에서 뺀 것 → 후보로 (후보에서 온 거면 그 후보를 되살림)
+    var oc2 = x.cid && trCand(x.cid);
+    if (oc2) { oc2.status = "cand"; delete oc2.day; delete oc2.t; return; }
+    var nc = { id: trId(), cat: "기타", status: "cand" };
+    ["name", "addr", "hours", "tel", "ig", "src", "tags", "limit"].forEach(function (k) { if (x[k]) nc[k] = x[k]; }); if (x.memo) nc.why = x.memo;
+    (TRIP.cands = TRIP.cands || []).push(nc);
+  };
+  if (a === "tocand") { back(d.items.splice(i, 1)[0]); TR_FORM = null; trRender(); trSave("후보로 옮겼어요 · [후보] 탭에 있어요", true); return; }
+  if (a === "del") { var dk = TRIP_D + ":" + i; if (TR_DEL !== dk) { TR_DEL = dk; trRender(); return; } var gx = d.items.splice(i, 1)[0]; if (gx.cid && trCand(gx.cid)) back(gx); TR_DEL = ""; TR_FORM = null; trRender(); trSave("뺐어요", true); return; }
+  if (a === "up" || a === "down") { var j = a === "up" ? i - 1 : i + 1; if (j < 0 || j >= d.items.length) return; var tmp = d.items[i]; d.items[i] = d.items[j]; d.items[j] = tmp; trRender(); trSave("순서를 바꿨어요"); return; }
+};
+$("tr").onkeydown = function (ev) {   // 준비 칸에서 엔터 = 넣기
+  if (ev.keyCode !== 13 || !ev.target.id || !/^p[auvt]-/.test(ev.target.id)) return;
+  var s = ev.target.id.replace(/^p[auvt]-/, ""), b = $("tr").querySelector("[data-e=padd][data-s=" + s + "]"); if (b) { ev.preventDefault(); b.click(); }
+};
+function trLoad() {
+  call("type=trip", function (d) {
+    if (!d || d.error) { $("tr").innerHTML = "<div class='card'><div class='none'>여행을 불러오지 못했어요</div></div>"; return; }
+    var migrated = false;
+    if (d.trips) TRIPS = d.trips;
+    else if (d.legacy && d.legacy.days) { TRIPS = [trMigrate(d.legacy)]; migrated = true; }
+    else if (d.days) { TRIPS = [trMigrate(d)]; migrated = true; }   // 예전 서버
+    else TRIPS = [];
+    if (TR_VIEW === "trip" && TRIP) TRIP = TRIPS.filter(function (x) { return x.id === TRIP.id; })[0] || null;
+    if (!TRIP) {   // 지금 여행 중인 여행이 있으면 바로 그 일정으로
+      var on = TRIPS.filter(function (t) { return trStatus(t).k === "during"; })[0];
+      if (on) { TRIP = on; TR_VIEW = "trip"; TR_TAB = "plan"; TRIP_D = ymd(new Date()); } else TR_VIEW = "list";
+    }
+    trRender();
+    if (migrated) trSave("여행 묶음으로 옮겼어요", true);
+  });
+}
+if (API && TOKEN) {
+  $("tb-trip").style.display = "";
+  trLoad();
+  setInterval(function () {   // 1분마다: 가족이 고친 내용 받아 오기 (고치는 중·입력 중이면 건너뜀)
+    if (!TRIPS || TR_EDIT || TR_FORM || TR_CF || TR_NEW || TR_INFO || TR_SAVE_T || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
+    if (document.querySelector("[data-tab=trip].off")) return;
+    trLoad();
+  }, 60000);
+}

@@ -19,7 +19,8 @@
 
 | 파일 | 내용 |
 |------|------|
-| `notice.html` | 여행 코드가 `/* ---------- ✈️ 여행 플래너` 주석부터 `trLoad()`·1분 새로고침 `setInterval`까지 한 덩어리. CSS는 `.tr-*` 클래스. 화면 칸은 `<div data-tab="trip" id="tr">`, 탭 버튼은 `#tb-trip` |
+| `trip.js` | 여행 화면 코드 전부(CSS `.tr-*`도 이 파일이 `<style>`로 넣음). `notice.html`의 `$`·`esc`·`call`·`post`·`sumRender`를 씀. 서버 연결이 있을 때만 `trLoad()`·1분 새로고침 |
+| `notice.html` | 여행은 칸 `<div data-tab="trip" id="tr">`, 탭 버튼 `#tb-trip`, 맨 아래 `<script src="trip.js?v=…">` 한 줄, `showTab`의 `trRender()`, 홈 요약의 `trStatus`/`trPrepN`만. `trip.js`를 고치면 `?v=` 날짜를 올려 휴대폰 캐시를 넘김 |
 | `Trip.gs` | 서버. `tripRoute()`(읽기), `tripSave(x)`(저장), `tripPropSave/Load`(나눠 저장), `tripReset()` |
 | `Code.gs` | doGet에 `if (p.type === 'trip') return out(cb, tripRoute());`, doPost에 `if (p.type === 'tripsave') return jsonOut(tripSave(p.trip));` 한 줄씩 |
 | `TripData.gs` | 예전 한 건짜리 일정(`var TRIP_DATA`). GitHub에는 없고 이 맥의 저장소 폴더(.gitignore)와 서버에만 있음. 지금은 이전이 끝나서 안 쓰지만 지우지 말 것 |
@@ -39,8 +40,10 @@
 trips = [{
   id, title, emoji, start: 'YYYY-MM-DD', end: 'YYYY-MM-DD',
   days: [{ d: 'YYYY-MM-DD', label: '1/2', title, stay,
-           items: [{ t: '16:10~17:00', icon, name, addr, q, hours, tel, ig, memo, todo, alt }] }],
-  prep: { book: [{id,text,done}], todo: [{id,text,done}], pack: [{id,cat,text,done}], links: [{id,text,url}] }
+           city, lodge: { name, addr, tel, checkin, checkout, parking, price, note, booked },
+           items: [{ t: '16:10~17:00', icon, name, addr, q, hours, tel, ig, memo, todo, alt, move, src, tags: [], limit, cid }] }],
+  prep: { book, todo, pack: [{id,cat,text,done}], links: [{id,text,url}], contact: [{id,text,to,msg,done}], money: [{id,text,amount,done}] },
+  cands: [{ id, cat, name, addr, hours, tel, ig, why, src, tags, limit, status: 'cand'|'in'|'out', outWhy, day, t }]
 }]
 ```
 
@@ -48,6 +51,8 @@ trips = [{
 - `addr`: 지도에서 찾을 주소예요. 없으면 `q`(검색어)를 써요.
 - `todo`: 빨간 '미리 할 일'이에요.
 - `alt`: 회색 표시 이름이에요(예: 간식, 저녁 대안).
+- `cid`: 후보에서 넣은 일정이면 그 후보 id예요. 일정에서 빼면(🗑·↩ 후보로) 그 후보가 ⭐ 후보로 돌아가요.
+- `day.stay`(예전 숙소 글자)는 고치기 모드를 한 번 끝내면 `lodge`로 옮겨지고 비워져요.
 
 ### 화면 (지금)
 
@@ -104,7 +109,7 @@ http.server.ThreadingHTTPServer(('127.0.0.1', 8767), H).serve_forever()
 - 삭제는 두 번 눌러야 돼요. `confirm()` 창은 쓰지 않아요.
 - 여행 탭은 늘 보여요. 여행이 없으면 목록에 '＋ 새 여행 만들기'만 보여요.
 
-## 4. 남은 작업 (사용자가 "모두 추가"로 승인함)
+## 4. 추가 기능 (사용자가 "모두 추가"로 승인함, 4-1~4-10은 2026-12-14 `trip.js`에 구현)
 
 구현 제안: 여행 코드를 `trip.js`로 빼고, `notice.html`은 불러오는 줄과 칸·탭 버튼만 남겨요. 그러면 다른 세션과 `notice.html`에서 덜 부딪혀요. `$`, `esc`, `call`, `post`는 `notice.html`에서 전역으로 쓸 수 있어요. 이때 `showTab`의 `trRender()` 호출도 확인해요.
 
@@ -191,6 +196,8 @@ prep.money = [{ id, text, amount, done }]   // done: 결제함
 4-3의 '앞 장소 → 이 장소' 카카오맵 길찾기로 대신해요. 여러 곳을 들르는 경로 링크는 지도 앱 형식이 자주 바뀌어서 만들지 않아요.
 
 ### 4-11. 1월 여행 데이터 옮기기 (사용자 데이터라 저장소에 쓰지 않음)
+
+> 2026-12-14 사용자 확인: 이미 서버에 다 올라가 있어요. 서버 `trips` 데이터는 손대지 않아요.
 
 - 사용자 노션의 '2027 신년 가족여행' 페이지에 있는 내용을 서버 `trips`로 옮겨요.
   - 식당 추천, 카페·간식, 인스타 아이 일정, 숙소 후보, 제외한 곳 → `cands`(출처 링크·이유·제외 사유 포함)
