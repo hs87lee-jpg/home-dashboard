@@ -475,6 +475,7 @@ if (!API || !TOKEN) {
     call("type=shop&act=" + act + q + (who ? "&by=" + encodeURIComponent(who) : ""), function (r) {
       if (!r || !r.shop) { $("sh-m").innerHTML = "저장하지 못했어요. 다시 해 주세요."; return; }
       SH = r.shop; shRender(); $("sh-m").innerHTML = "저장했어요 · 아이패드에 1분 안에 보여요";
+      if (r.have && r.have.length) { var hv = []; for (var i = 0; i < r.have.length; i++) hv.push(esc(r.have[i].msg)); $("sh-m").innerHTML += "<br>🧊 냉장고에 있어요: " + hv.join(", "); }   // 냉장고 재고 (Fridge.gs frHave)
     });
   }
   function shAdd() { var v = $("sh-in").value.replace(/^\s+|\s+$/g, ""); if (!v) return; $("sh-in").value = ""; shDo("add", "&item=" + encodeURIComponent(v)); }

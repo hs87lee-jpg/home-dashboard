@@ -22,7 +22,7 @@
   .back { display: inline-flex; align-items: center; min-height: 40px; margin: -6px 0 4px -4px; padding: 0 4px; color: #2F6FE0; font-size: 16px; font-weight: 600; text-decoration: none; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
-  .pill { min-height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--card); font-size: 14px; }
+  .pill { min-height: 36px; padding: 0 14px; white-space: nowrap; border: 0; border-radius: 18px; background: var(--card); font-size: 14px; }
   .pend { font-size: 12px; color: var(--soon); }
   .sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
   .sum div { background: var(--card); border-radius: 14px; padding: 10px 12px; }
@@ -65,7 +65,7 @@
   .sug { display: flex; justify-content: space-between; width: 100%; min-height: 46px; border: 0; border-top: 1px solid #EEF0F2; background: none; padding: 0 14px; align-items: center; }
   .sug span { font-size: 12px; color: var(--sub); }
   .freq .chip { min-height: 44px; padding: 0 16px; font-size: 15px; }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: rgba(255,255,255,.97);
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: rgba(255,255,255,.97);
         padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px); }
   nav button { border: 0; background: none; min-height: 52px; font-size: 12px; color: var(--none); display: flex; flex-direction: column; align-items: center; gap: 2px; }
   nav button.on { color: var(--blue); font-weight: 700; }
@@ -88,6 +88,42 @@
   .toast { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 84px); z-index: 40; max-width: 520px; margin: 0 auto; background: #1B1D21; color: #fff;
            border-radius: 12px; padding: 12px 14px; font-size: 14px; text-align: center; }
   .setup { margin-top: 30vh; text-align: center; color: var(--sub); line-height: 1.7; }
+  .ai button:not(:disabled) { background: var(--card); color: var(--ink); }
+  .ai button:not(:disabled) span { color: var(--sub); }
+  .rvback { width: 44px; height: 44px; margin-left: -12px; border: 0; background: none; font-size: 24px; }
+  .note { margin: 8px 4px 0; font-size: 12px; color: var(--sub); }
+  .info { margin-top: 12px; background: var(--blue2); color: var(--navy); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+  .err { margin-top: 12px; background: var(--overb); color: var(--over); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+  .rv { margin-top: 10px; background: var(--card); border-radius: 14px; padding: 12px 14px; }
+  .rv.off { opacity: .55; }
+  .rv .l1 { display: flex; align-items: center; gap: 10px; }
+  .rv .l1 input[type=checkbox] { width: 24px; height: 24px; flex: none; }
+  .rv .l1 input[type=text] { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 10px; background: var(--bg); padding: 0 10px; font-size: 16px; }
+  .rv .raw { margin: 4px 0 0 34px; font-size: 12px; color: var(--sub); }
+  .rv .l2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0 34px; }
+  .rv .l2 .seg { flex: none; grid-template-columns: repeat(3, 52px); background: var(--bg); }
+  .rv .l2 .seg button { min-height: 36px; }
+  .rv .qty { gap: 6px; } .rv .qty button { width: 36px; height: 36px; font-size: 18px; } .rv .qty b { min-width: 0; font-size: 15px; font-weight: 500; }
+  .rv input[type=date] { height: 38px; border: 0; border-radius: 10px; background: var(--bg); padding: 0 8px; font-size: 15px; }
+  .src { font-size: 12px; } .src.pk { color: var(--ok); } .src.es { color: var(--soon); }
+  .tag { font-size: 12px; color: var(--navy); background: var(--blue2); border-radius: 8px; padding: 2px 8px; }
+  .foot { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 76px); display: flex; gap: 8px; margin-top: 14px; }
+  .foot button { min-height: 52px; border: 0; border-radius: 14px; font-size: 16px; font-weight: 700; }
+  .foot .p { flex: 1; background: var(--blue); color: #fff; } .foot .p:disabled { opacity: .5; } .foot .s { padding: 0 18px; background: #E4E6EA; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .opts button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: var(--card); font-size: 14px; }
+  .opts button[aria-pressed=true] { background: var(--ink); color: #fff; }
+  .mc { margin-top: 10px; background: var(--card); border-radius: 16px; padding: 16px; }
+  .mc h2 { margin: 0; font-size: 19px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .mc h2 span { font-size: 13px; font-weight: 400; color: var(--sub); white-space: nowrap; }
+  .mc .chips { margin-top: 10px; } .mc .chips span { font-size: 13px; padding: 3px 10px; border-radius: 10px; }
+  .mc ol { margin: 10px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: #33373D; }
+  .mc .miss { margin-top: 10px; background: #F5F6F8; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+  .mc .btns { margin-top: 12px; }
+  button.mc { display: block; width: 100%; text-align: left; border: 0; padding: 14px 16px; }
+  button.mc b { font-size: 17px; } button.mc small { display: block; margin-top: 2px; font-size: 13px; color: var(--sub); }
+  .mv { margin-top: 8px; font-size: 13px; color: var(--navy); }
+  .mv button { margin-left: 6px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--blue2); color: var(--navy); font-size: 13px; font-weight: 700; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -97,10 +133,11 @@
   <button onclick="location.href='notice.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>가족앱</button>
   <button data-a="view" data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 9h14M8 5v2M8 12v3"/></svg>재고</button>
   <button data-a="view" data-v="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>추가</button>
-  <button disabled aria-label="메뉴 추천 (준비 중)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 11h16a8 8 0 0 1-16 0zM9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg>메뉴</button>
+  <button data-a="view" data-v="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 11h16a8 8 0 0 1-16 0zM9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg>메뉴</button>
   <button data-a="toshop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 4h2l2 11h11l2-8H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>장보기</button>
 </nav>
 <div id="modal"></div>
+<input type="file" id="pick" accept="image/*" hidden>
 <div id="toast" class="toast" hidden></div>
 <script>
 /* 우리집 냉장고 — 재고는 구글 시트(Fridge.gs), 장보기는 대시보드 shop 목록을 같이 씀.
@@ -139,6 +176,8 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; 
 const dleft = (exp) => exp && D ? Math.round((Date.parse(exp) - Date.parse(D.today)) / 864e5) : null;
 const stage = (n) => n == null ? 'none' : n < 0 ? 'over' : n <= D.soon ? 'soon' : 'ok';
 const dtext = (n) => n == null ? '기한 없음' : n < 0 ? (-n) + '일 지남' : n === 0 ? '오늘까지' : 'D-' + n;
+const EST = ['사전', 'AI', '추정'];   // 기한 출처: 포장(포장 표시) · 사전·AI·추정(어림) · 직접
+const SRC = { '포장': '포장 표시', '사전': '추정 · 품목사전', 'AI': 'AI 추정', '추정': '추정', '직접': '직접 입력' };
 const plusDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 function match(t) {   // 서버 frMatch와 같은 규칙: 정확히 같으면 그것, 아니면 들어 있는 가장 긴 이름·별칭
   t = String(t).replace(/\s+/g, ''); let best = null, bl = 0;
@@ -198,7 +237,7 @@ function handle(j, r) {
     const i = D.items.findIndex((x) => x.id === r.row.id);
     if (r.gone) D.items = D.items.filter((x) => x.id !== r.row.id); else if (i > -1) D.items[i] = r.row;
   }
-  if (r.shop) toast('장보기에 넣었어요 · 거실 아이패드에 1분 안에 보여요');
+  if (r.shop) toast(r.have && r.have.length ? '장보기에 넣었어요 · 재고에 있어요: ' + r.have.map((h) => h.msg).join(', ') : '장보기에 넣었어요 · 거실 아이패드에 1분 안에 보여요');
 }
 async function load() {
   if (Q.length || flushing) return;
@@ -227,7 +266,7 @@ function rowHtml(x) {
   const n = dleft(x.exp), s = stage(n);
   return `<div class="row" data-id="${esc(x.id)}">
     <div class="acts" aria-hidden="true"><button tabindex="-1" data-a="eat" style="background:var(--blue)">다 먹음</button><button tabindex="-1" data-a="toss" style="background:#5C626B">버림</button></div>
-    <div class="fg"><button class="nm" data-a="edit" aria-label="${esc(x.name)} · ${dtext(n)} · 고치기"><b>${esc(x.name)}</b><span>${esc(x.loc)} · ${esc(x.qty)}${esc(x.unit || '개')}${x.src === '사전' ? ' · 기한 추정' : ''}</span></button>
+    <div class="fg"><button class="nm" data-a="edit" aria-label="${esc(x.name)} · ${dtext(n)} · 고치기"><b>${esc(x.name)}</b><span>${esc(x.loc)} · ${esc(x.qty)}${esc(x.unit || '개')}${EST.includes(x.src) ? ' · 기한 추정' : ''}</span></button>
     <span class="dl s-${s}">${dtext(n)}</span></div></div>`;
 }
 const CATS = ['채소', '과일', '정육', '유제품', '반찬', '냉동식품', '소스', '음료', '간식', '생활'];
@@ -264,6 +303,8 @@ function addBtnHtml() {
   return `<button class="main-b" data-a="addgo" ${names.length ? '' : 'disabled'}>${names.length ? names.length + '개 넣기 · ' + esc(names.join(', ')) : '이름을 적어 주세요'}</button>`;
 }
 const SKEL = {
+  review: () => SKEL_RV(),
+  menu: () => SKEL_MENU(),
   stock: () => `<div id="top"></div>
   <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5C626B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input id="q" type="search" aria-label="재고 검색" placeholder="계란, 달걀, 두부…" value="${esc(UI.q)}"></label>
@@ -271,46 +312,167 @@ const SKEL = {
   <div class="hint">왼쪽으로 밀면 다 먹음·버림 · 누르면 고치기</div>
   <div id="list"></div>`,
   add: () => `<h2 class="sec">AI로 한 번에</h2>
-  <div class="ai"><button disabled><b>주문내역 캡처</b><span>다음 단계에서 열려요</span></button><button disabled><b>사진 찍기</b><span>다음 단계에서 열려요</span></button>
-    <button disabled><b>영수증</b><span>다음 단계에서 열려요</span></button><button disabled><b>바코드</b><span>다음 단계에서 열려요</span></button></div>
+  <div class="ai" id="aib"></div>
   <h2 class="sec">직접 입력 · 쉼표로 여러 개</h2>
   <div class="box"><input id="addin" type="text" aria-label="넣을 품목" placeholder="우유, 계란, 두부" value="${esc(UI.addv || '')}" autocomplete="off" enterkeyhint="done"><div id="sugs"></div></div>
   <div id="addbtn"></div>
   <h2 class="sec">자주 쓰는 것 · 한 번 누르면 넣어요</h2>
   <div class="chips freq" id="freq"></div>`
 };
+const TITLE = { stock: '우리집 냉장고', add: '재고에 넣기', review: '<span id="rvt">읽는 중</span>', menu: '오늘 뭐 먹지' };
 let built = '';
 function render() {
   if (!API || !TOKEN) { $('#app').innerHTML = `<div class="setup">먼저 휴대폰 ‘공지 보내기’를 연결해 주세요.<br>같은 휴대폰이면 따로 할 일 없이 바로 열려요.</div>`; return; }
   $('#nav').hidden = false;
-  document.querySelectorAll('nav [data-a=view]').forEach((b) => b.classList.toggle('on', b.dataset.v === UI.view));
+  document.querySelectorAll('nav [data-a=view]').forEach((b) => b.classList.toggle('on', b.dataset.v === (UI.view === 'review' ? 'add' : UI.view)));
   const want = UI.view + (D ? '1' : '0');
   if (built !== want) {   // 화면을 바꿀 때만 통째로 그림 (입력칸은 다시 그리지 않아야 한글 입력이 안 끊김)
     built = want;
-    $('#app').innerHTML = `<a class="back" href="notice.html">‹ 가족앱으로</a><header><h1>${UI.view === 'add' ? '재고에 넣기' : '우리집 냉장고'}</h1><div style="display:flex;gap:8px;align-items:center">
+    $('#app').innerHTML = `${UI.view === 'review' ? '' : '<a class="back" href="notice.html">‹ 가족앱으로</a>'}<header><h1>${UI.view === 'review' ? `<button class="rvback" data-a="view" data-v="add" aria-label="뒤로">‹</button>` : ''}${TITLE[UI.view]}</h1><div style="display:flex;gap:8px;align-items:center">
       <span class="pend" id="pend"></span><button class="pill" data-a="who" id="whob"></button></div></header>` + (D ? SKEL[UI.view]() : '<div class="empty">불러오는 중…</div>');
   }
   $('#pend').textContent = Q.length ? '저장 대기 ' + Q.length : '';
   $('#whob').textContent = WHO || '이름 고르기';
   if (!D) return;
   if (UI.view === 'stock') { $('#top').innerHTML = topHtml(); $('#tabs').innerHTML = tabsHtml(); $('#list').innerHTML = listHtml(); }
-  else { $('#sugs').innerHTML = addDynHtml(); $('#addbtn').innerHTML = addBtnHtml(); $('#freq').innerHTML = D.dict.filter((d) => d.f).map((d) => `<button class="chip" data-a="quick" data-v="${esc(d.n)}">${esc(d.n)}</button>`).join(''); }
+  else if (UI.view === 'review') reviewFill();
+  else if (UI.view === 'menu') menuFill();
+  else { $('#aib').innerHTML = aiBtnsHtml(); $('#sugs').innerHTML = addDynHtml(); $('#addbtn').innerHTML = addBtnHtml(); $('#freq').innerHTML = D.dict.filter((d) => d.f).map((d) => `<button class="chip" data-a="quick" data-v="${esc(d.n)}">${esc(d.n)}</button>`).join(''); }
+}
+
+/* ---------- AI로 넣기: 사진 → 서버(Gemini)가 읽음 → 확인 화면 → 저장 (사진은 저장하지 않음) ---------- */
+const KIND = { order: { b: '주문내역 캡처', s: '쿠팡·컬리 화면 여러 장', t: '주문내역' }, photo: { b: '사진 찍기', s: '장바구니·냉장고 칸', t: '사진' }, receipt: { b: '영수증', s: '마트 영수증 한 장', t: '영수증' } };
+function aiBtnsHtml() {
+  const on = D.ai;
+  return Object.entries(KIND).map(([k, v]) => `<button data-a="aipick" data-v="${k}" ${on ? '' : 'disabled'}><b>${v.b}</b><span>${on ? v.s : 'AI가 꺼져 있어요'}</span></button>`).join('') +
+    `<button disabled><b>바코드</b><span>다음 단계에서 열려요</span></button>`;
+}
+function aiPick(kind) { const f = $('#pick'); f.multiple = kind === 'order'; f.dataset.k = kind; f.value = ''; f.click(); }
+function shrink(file) {   // 긴 변 1600px JPEG (공지 보내기의 가정통신문 읽기와 같은 크기)
+  return new Promise((ok) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.82).split(',')[1]); };
+    img.onerror = () => { URL.revokeObjectURL(url); ok(null); };
+    img.src = url;
+  });
+}
+async function post(body) {
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ...body, token: TOKEN }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
+  return r.json();
+}
+$('#pick').addEventListener('change', async (e) => {
+  const kind = e.target.dataset.k, files = [...e.target.files].slice(0, 4);
+  if (!files.length) return;
+  UI.rv = { kind, n: files.length, busy: '사진을 읽는 중… (10~20초)', items: [] }; UI.view = 'review'; window.scrollTo(0, 0); render();
+  const imgs = (await Promise.all(files.map(shrink))).filter(Boolean);
+  if (!imgs.length) { UI.rv.busy = ''; UI.rv.err = '사진을 열지 못했어요'; return render(); }
+  try {
+    const r = await post({ type: 'fridgeread', kind, images: imgs });
+    if (!r || r.error) throw new Error(r && r.error || '');
+    UI.rv.items = r.items.map((x) => ({ ...x, on: !x.no }));
+  } catch (err) { UI.rv.err = '읽지 못했어요 · ' + (err.message || '연결을 확인해 주세요'); }
+  UI.rv.busy = ''; render();
+});
+const SKEL_RV = () => `<p class="note"><span id="rvn"></span>이름·주소·전화번호는 읽지 않아요 · 사진은 저장하지 않아요</p><div id="rvb"></div>`;
+function reviewFill() {
+  const R = UI.rv; if (!R) return;
+  const on = R.items.filter((x) => x.on), sh = on.filter((x) => x.shop);
+  $('#rvt').textContent = R.busy ? '읽는 중' : R.items.length ? `${R.items.length}개를 찾았어요` : '찾은 게 없어요';
+  $('#rvn').textContent = `${KIND[R.kind].t} ${R.n}장 · `;
+  if (R.busy) { $('#rvb').innerHTML = `<div class="empty">${esc(R.busy)}</div>`; return; }
+  $('#rvb').innerHTML = (R.err ? `<div class="err">${esc(R.err)}</div>` : '') +
+    (sh.length ? `<div class="info">장보기에 있던 <b>${sh.map((x) => esc(x.name)).join('·')}</b>은 넣으면 자동으로 체크돼요. ‘장 본 것’에는 다시 들어가지 않아요.</div>` : '') +
+    R.items.map((x, i) => `<div class="rv${x.on ? '' : ' off'}" data-i="${i}">
+      <div class="l1"><input type="checkbox" data-a="rvon" ${x.on ? 'checked' : ''} aria-label="${esc(x.name)} 넣기"><input type="text" data-f="name" value="${esc(x.name)}" maxlength="30" aria-label="이름"></div>
+      ${x.raw && x.raw !== x.name ? `<div class="raw">읽은 이름: ${esc(x.raw)}</div>` : ''}
+      ${x.no && !x.on ? `<div class="raw">재고 아님 (생활용품) · 체크하면 넣어요</div>` : ''}
+      <div class="l2"><div class="qty"><button data-a="rvq" data-v="-1" aria-label="하나 빼기">−</button><b>${x.qty}${esc(x.unit || '개')}</b><button data-a="rvq" data-v="1" aria-label="하나 더하기">+</button></div>
+        <div class="seg">${['냉장', '냉동', '실온'].map((l) => `<button data-a="rvloc" data-v="${l}" class="${x.loc === l ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <input type="date" data-f="exp" value="${esc(x.exp)}" aria-label="소비기한">${x.exp ? `<span class="src ${x.src === '포장' ? 'pk' : 'es'}">${SRC[x.src] || ''}</span>` : ''}
+        ${x.shop ? '<span class="tag">장보기 체크</span>' : ''}</div></div>`).join('') +
+    `<div class="foot"><button class="s" data-a="aipick" data-v="${R.kind}">다시 읽기</button>${R.items.length ? `<button class="p" data-a="rvsave" ${on.length && !R.saving ? '' : 'disabled'}>${R.saving ? '넣는 중…' : on.length + '개 재고에 넣기'}</button>` : ''}</div>` +
+    (EST.some((k) => R.items.some((x) => x.src === k)) ? `<p class="note">‘추정’은 포장 표시를 못 읽어 품목사전·AI로 정한 기한이에요. 날짜를 눌러 고칠 수 있어요.</p>` : '');
+}
+async function reviewSave() {
+  const R = UI.rv, rows = R.items.filter((x) => x.on && x.name.trim());
+  if (!rows.length) return;
+  R.saving = true; R.err = ''; render();
+  try {
+    const r = await post({ type: 'fridgesave', rows, by: WHO });
+    if (!r || r.error) throw new Error(r && r.error || '');
+    D.items.push(...r.added); saveLocal();
+    UI.rv = null; UI.view = 'stock'; window.scrollTo(0, 0); render();
+    toast(r.added.length + '개 넣었어요' + (r.checked ? ' · 장보기 ' + r.checked + '개 체크' : ''));
+  } catch (err) { R.saving = false; R.err = '넣지 못했어요 · ' + (err.message || '연결을 확인하고 다시 눌러 주세요'); render(); }
+}
+
+/* ---------- 오늘 뭐 먹지 (AI 메뉴) ---------- */
+const SKEL_MENU = () => `<p class="note" id="mnote"></p><div class="opts" id="mopt"></div><div id="mlist"></div>`;
+function soonItems() { return D.items.filter((x) => { const n = dleft(x.exp); return n != null && n >= 0; }).sort((a, b) => dleft(a.exp) - dleft(b.exp)); }
+async function menuLoad() {
+  const M = UI.menu = { busy: 1, open: 0, list: [], only: ls.get('f_only', false), kid: ls.get('f_kid', true) };
+  render();
+  try {
+    const r = await call('type=fridge&act=menu&' + qs({ only: M.only ? 1 : '', kid: M.kid ? 1 : '' }));
+    if (!r || r.error) throw new Error(r && r.error || '');
+    M.list = r.menus;
+  } catch (e) { M.err = '추천하지 못했어요 · ' + (e.message === 'timeout' || e.message === 'network' ? '연결을 확인해 주세요' : e.message); }
+  M.busy = 0; if (UI.menu === M) render();
+}
+function chipFor(name) {
+  const x = D.items.find((y) => y.name === name), n = x ? dleft(x.exp) : null, s = n == null ? 'none' : stage(n);
+  return `<span class="s-${s === 'ok' ? 'none' : s}">${esc(name)}${s === 'soon' || s === 'over' ? ' ' + dtext(n) : ''}</span>`;
+}
+function menuFill() {
+  const soon = soonItems().filter((x) => dleft(x.exp) <= D.soon).slice(0, 3).map((x) => x.name);
+  if (!D.ai) {   // AI를 끄면 단순 추천: 먼저 먹을 재료
+    $('#mnote').textContent = 'AI가 꺼져 있어요 · 기한이 가까운 재료부터 드세요'; $('#mopt').innerHTML = '';
+    const L = soonItems().slice(0, 6);
+    $('#mlist').innerHTML = L.length ? L.map(rowHtml).join('') : '<div class="empty">기한이 가까운 재료가 없어요</div>'; return;
+  }
+  const M = UI.menu; if (!M) return menuLoad();
+  $('#mnote').textContent = soon.length ? `곧 먹어야 할 ${soon.join('·')}을 먼저 썼어요. 기한 지난 재료는 빼요` : '있는 재료로 골랐어요. 기한 지난 재료는 빼요';
+  $('#mopt').innerHTML = `<button data-a="mopt" data-v="only" aria-pressed="${M.only}">있는 재료로만</button><button data-a="mopt" data-v="kid" aria-pressed="${M.kid}">아이도 먹게</button>` +
+    `<button data-a="mre" ${M.busy ? 'disabled' : ''}>다시 추천</button>`;
+  if (M.busy) { $('#mlist').innerHTML = '<div class="empty">메뉴를 고르는 중… (10초쯤)</div>'; return; }
+  if (M.err) { $('#mlist').innerHTML = `<div class="err">${esc(M.err)}</div>`; return; }
+  $('#mlist').innerHTML = M.list.map((m, i) => {
+    if (i !== M.open) return `<button class="mc" data-a="mopen" data-v="${i}"><b>${esc(m.name)}</b>${m.min ? ` · <span style="color:var(--sub);font-size:13px">${m.min}분</span>` : ''}<small>${m.use.map(esc).join(' · ')}${m.missing.length ? ' · 없는 재료 ' + m.missing.length : ' · 있는 재료로 가능'}</small></button>`;
+    const need = m.missing.filter((x) => !x.opt).map((x) => x.n), buy = need.length ? need : m.missing.map((x) => x.n);
+    return `<article class="mc"><h2>${esc(m.name)}<span>${m.min ? m.min + '분' : ''}</span></h2>
+      <div class="chips">${m.use.map(chipFor).join('')}</div>
+      <ol>${m.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      ${m.missing.length ? `<div class="miss">없는 재료 · <b>${m.missing.map((x) => esc(x.n) + (x.opt ? '(빼도 됨)' : '')).join(', ')}</b></div>` : ''}
+      <div class="btns"><button class="p" data-a="mpick" data-v="${i}">이걸로 할게요</button>${buy.length ? `<button class="g" data-a="mshop" data-v="${i}">${esc(buy.join('·'))} 장보기에</button>` : ''}</div></article>`;
+  }).join('') || '<div class="empty">추천할 메뉴가 없어요</div>';
 }
 
 /* ---------- 아래에서 올라오는 창 ---------- */
 function sheet(html) { $('#modal').innerHTML = `<div class="dim" data-a="close"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`; }
 function close() { $('#modal').innerHTML = ''; UI.open = null; }
 function whoSheet() { sheet(`<h3>누구세요?</h3><p style="margin:0 0 14px;color:var(--sub);font-size:14px">기록과 장보기에 이름이 남아요</p>
-  <div class="who"><button data-a="setwho" data-v="상석">상석</button><button data-a="setwho" data-v="현주">현주</button></div>`); }
+  <div class="who"><button data-a="setwho" data-v="상석">상석</button><button data-a="setwho" data-v="현주">현주</button></div>
+  ${D ? `<label>AI 사용 (사진 읽기·메뉴 추천) — 집 전체 설정</label><div class="seg" style="grid-template-columns:1fr 1fr"><button data-a="setai" data-v="1" class="${D.ai ? 'on' : ''}">켜기</button><button data-a="setai" data-v="0" class="${D.ai ? '' : 'on'}">끄기</button></div>
+  <p class="note" style="margin:6px 0 0">끄면 직접 입력과 ‘먼저 먹을 재료’만 보여요</p>` : ''}`); }
 function editSheet(x) {
   UI.open = { ...x };
   sheet(`<h3>${esc(x.name)}</h3>
   <label for="e-n">이름</label><input id="e-n" type="text" value="${esc(x.name)}" maxlength="30">
   <label>위치</label><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['냉장', '냉동', '실온'].map((l) => `<button data-a="eloc" data-v="${l}" class="${x.loc === l ? 'on' : ''}">${l}</button>`).join('')}</div>
   <label>수량 (바로 저장돼요)</label><div class="qty"><button data-a="eqty" data-v="-1" aria-label="하나 빼기">−</button><b id="e-q">${esc(x.qty)}</b><button data-a="eqty" data-v="1" aria-label="하나 더하기">+</button></div>
-  <label for="e-d">소비기한${x.src === '사전' ? ' (추정 — 포장 표시로 고쳐 주세요)' : ''}</label><input id="e-d" type="date" value="${esc(x.exp)}">
+  <label for="e-d">소비기한${x.src ? ' · ' + SRC[x.src] : ''}${EST.includes(x.src) ? ' — 포장 표시로 고쳐 주세요' : ''}</label><input id="e-d" type="date" value="${esc(x.exp)}"><div id="e-mv"></div>
   <label for="e-m">메모</label><input id="e-m" type="text" value="${esc(x.memo)}" maxlength="60" placeholder="예: 부침용, 반 남음">
   <div class="btns"><button data-a="eat">다 먹음</button><button data-a="toss">버림</button><button class="p" data-a="esave">저장</button></div>`);
+}
+// 위치를 옮기면 기한을 다시 셀지 물어봄 (1-11). shortcut: 냉동 +30일·해동 2일 어림, 품목별 냉동 보관일이 필요해지면 품목사전에 열 추가
+function moveHint() {
+  const o = UI.open, it = D.items.find((x) => x.id === o.id); if (!it) return;
+  let exp = '', why = '';
+  if (o.loc === '냉동' && it.loc !== '냉동') { exp = plusDays(D.today, Math.max(30, dleft(it.exp) || 0)); why = '냉동하면 보통 한 달은 괜찮아요'; }
+  else if (o.loc !== '냉동' && it.loc === '냉동') { exp = plusDays(D.today, 2); why = '해동하면 2일 안에 드세요'; }
+  $('#e-mv').innerHTML = exp && exp !== it.exp ? `<p class="mv">${why} → ${exp.slice(5).replace('-', '/')}<button data-a="mvexp" data-v="${exp}">기한 바꾸기</button></p>` : '';
 }
 function eatSheet(x) { sheet(`<h3>${esc(x.name)} 다 먹었어요</h3><p style="margin:0;color:var(--sub);font-size:14px">장보기에 넣으면 거실 아이패드 장보기 줄에도 바로 떠요</p>
   <div class="btns"><button data-a="eatonly" data-id="${esc(x.id)}">다 먹음만</button><button class="p" data-a="eatshop" data-id="${esc(x.id)}">장보기에도 넣기</button></div>`); }
@@ -352,7 +514,7 @@ document.addEventListener('click', (e) => {
   if (a === 'eat' && it) { close(); return eatSheet(it); }
   if (a === 'toss' && it) { close(); return gone(it.id, 'toss'); }
   if (a === 'eatonly' || a === 'eatshop') { close(); return gone(b.dataset.id, 'eat', a === 'eatshop'); }
-  if (a === 'eloc') { UI.open.loc = b.dataset.v; b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); return; }
+  if (a === 'eloc') { UI.open.loc = b.dataset.v; b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); return moveHint(); }
   if (a === 'eqty' && it) {
     const d = +b.dataset.v; if (it.qty + d < 0) return;
     it.qty += d; $('#e-q').textContent = it.qty;
@@ -362,7 +524,8 @@ document.addEventListener('click', (e) => {
   }
   if (a === 'esave' && it) {
     const f = { name: $('#e-n').value.trim() || it.name, loc: UI.open.loc, exp: $('#e-d').value, memo: $('#e-m').value.trim() };
-    Object.assign(it, { name: f.name, loc: f.loc, exp: f.exp, memo: f.memo, src: f.exp !== it.exp ? '직접' : it.src });
+    if (f.exp !== it.exp) f.src = UI.open.src === '추정' ? '추정' : '직접';
+    Object.assign(it, { name: f.name, loc: f.loc, exp: f.exp, memo: f.memo, src: f.src || it.src });
     close(); return enqueue({ k: 'fridge', act: 'update', p: { id: it.id, f: JSON.stringify(f) } });
   }
   if (a === 'shopadd') { close(); return enqueue({ k: 'shop', act: 'add', p: { item: b.dataset.v, src: '다먹음' } }); }
@@ -373,10 +536,33 @@ document.addEventListener('click', (e) => {
   if (a === 'quick') return addItems([b.dataset.v]);
   if (a === 'sug') { const parts = (UI.addv || '').split(','); parts[parts.length - 1] = ' ' + b.dataset.v; UI.addv = parts.join(',').replace(/^\s+/, '') + ', '; $('#addin').value = UI.addv; render(); $('#addin').focus(); return; }
   if (a === 'addgo') return addGo();
+  if (a === 'aipick') return aiPick(b.dataset.v);
+  if (a === 'rvsave') return reviewSave();
+  const rv = b.closest('.rv'), rx = rv && UI.rv && UI.rv.items[+rv.dataset.i];
+  if (a === 'rvon' && rx) { rx.on = b.checked; return render(); }
+  if (a === 'rvq' && rx) { rx.qty = Math.max(1, rx.qty + +b.dataset.v); return render(); }
+  if (a === 'rvloc' && rx) { rx.loc = b.dataset.v; return render(); }
+  if (a === 'mopt') { const M = UI.menu, k = b.dataset.v; M[k] = !M[k]; ls.set(k === 'only' ? 'f_only' : 'f_kid', M[k]); return menuLoad(); }
+  if (a === 'mre') return menuLoad();
+  if (a === 'mopen') { UI.menu.open = +b.dataset.v; return render(); }
+  if (a === 'mpick') { const m = UI.menu.list[+b.dataset.v]; call('type=fridge&act=menupick&' + qs({ name: m.name, use: m.use.join(','), by: WHO })).catch(() => {}); return toast(m.name + ' 맛있게 드세요'); }
+  if (a === 'mshop') { const m = UI.menu.list[+b.dataset.v], need = m.missing.filter((x) => !x.opt).map((x) => x.n), buy = need.length ? need : m.missing.map((x) => x.n);
+    return enqueue({ k: 'shop', act: 'add', p: { item: buy.join(','), src: '메뉴' } }); }
+  if (a === 'mvexp') { $('#e-d').value = b.dataset.v; UI.open.src = '추정'; $('#e-mv').innerHTML = '<p class="mv">기한을 바꿨어요 · 저장을 눌러 주세요</p>'; return; }
+  if (a === 'setai') {
+    const v = b.dataset.v === '1'; close();
+    return call('type=fridge&act=set&k=' + encodeURIComponent('AI사용') + '&v=' + (v ? 1 : 0)).then((r) => {
+      if (!r || r.error) return toast('바꾸지 못했어요 · ' + (r && r.error || ''));
+      load(); toast(v ? 'AI를 켰어요' : 'AI를 껐어요');
+    }).catch(() => toast('연결을 확인해 주세요'));
+  }
 });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'q') { UI.q = e.target.value; render(); }
   if (e.target.id === 'addin') { UI.addv = e.target.value; render(); }
+  const rv = e.target.closest('.rv'); if (rv && UI.rv) { const x = UI.rv.items[+rv.dataset.i];
+    if (e.target.dataset.f === 'name') x.name = e.target.value;
+    if (e.target.dataset.f === 'exp') { x.exp = e.target.value; x.src = '직접'; } }
 });
 function addGo() { const v = UI.addv || ''; UI.addv = ''; $('#addin').value = ''; addItems(v.split(',')); }
 document.addEventListener('keydown', (e) => { if (e.target.id === 'addin' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addGo(); } });

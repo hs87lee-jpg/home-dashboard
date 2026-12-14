@@ -46,7 +46,11 @@ function doGet(e) {
       var ch = chimeInfo(); return out(cb, { notices: noticeList(), away: getAway(), prep: prepList(), chime: ch ? ch.id : '', tennis: tennisState(), shop: shopList() });
     }
     if (p.type === 'ipadstat') return out(cb, ipadStat());
-    if (p.type === 'shop') return out(cb, { shop: p.act ? shopDo(p.act, p) : shopList() });
+    if (p.type === 'shop') {
+      var sr = { shop: p.act ? shopDo(p.act, p) : shopList() };
+      if (p.act === 'add') try { sr.have = frHave(p.item); } catch (he) {}   // 재고에 이미 있으면 알려 줌 (Fridge.gs)
+      return out(cb, sr);
+    }
     if (p.type === 'tennis') return out(cb, p.act ? tennisDo(p.act, p.d) : tennisState());
     if (p.type === 'chimeaudio') return out(cb, getChimeAudio());
     if (p.type === 'chimeok') { PropertiesService.getScriptProperties().setProperty('chime_ipad', JSON.stringify({ id: String(p.id || ''), at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm') })); return out(cb, { ok: 1 }); }   // 아이패드가 새 목소리를 받았다고 알림
@@ -792,6 +796,8 @@ function doPost(e) {
   if (p.token !== TOKEN) return jsonOut({ error: 'unauthorized' });
   try {
     if (p.type === 'readletter') return jsonOut(readLetter(p.image, p.mime));
+    if (p.type === 'fridgeread') return jsonOut(frReadAi(p));     // 냉장고 앱 사진·주문내역·영수증 읽기 (Fridge.gs)
+    if (p.type === 'fridgesave') return jsonOut(frSaveAi(p));
     if (p.type === 'subscribe') return jsonOut(addPushSub(p.endpoint, p.who));
     if (p.type === 'setchime') return jsonOut(setChimeMine(p.data, p.mime));
     if (p.type === 'unsubscribe') return jsonOut(delPushSub(p.endpoint));

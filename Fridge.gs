@@ -130,7 +130,7 @@ function frList() {
     items: frRead('재고').filter(function (r) { return r.id && r['이름'] && r['상태'] === '있음'; }).map(frItem),   // 깨진 행은 건너뜀
     inbox: frRead('장본것').filter(function (r) { return r.id && r['처리'] === '대기'; }).map(function (r) { return { id: String(r.id), name: String(r['이름']), by: r['사람'] || '' }; }),
     dict: frDict().map(function (d) { return { n: d.n, a: d.a, l: d.l, days: d.days, f: d.f, no: d.no }; }),
-    soon: soon, today: frToday()
+    soon: soon, today: frToday(), ai: frAiOn() && !!GEMINI_KEY
   };
 }
 function frNew(name, by, dict) {
@@ -144,6 +144,9 @@ function frFind(id) { var r = frRead('재고').filter(function (x) { return Stri
 
 function fridgeRoute(p) {
   if (!p.act) return frList();
+  if (p.act === 'menu') return frMenu(p);
+  if (p.act === 'menupick') { frWrite('메뉴', { '일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '추천메뉴': String(p.name || '').slice(0, 30), '쓴재료': String(p.use || '').slice(0, 100), '선택': String(p.by || '').slice(0, 10) }); return { ok: 1 }; }
+  if (p.act === 'set') return frSet(p.k, p.v);
   var lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (e) { return { error: '잠시 뒤 다시 해 주세요' }; }
   try { return frDo(p); } finally { try { lock.releaseLock(); } catch (e) {} }
 }
@@ -170,7 +173,7 @@ function frDo(p) {
     if (f.name) r['이름'] = String(f.name).slice(0, 30);
     if (/^(냉장|냉동|실온)$/.test(f.loc)) r['위치'] = f.loc;
     if (f.qty != null && +f.qty >= 0) r['수량'] = +f.qty;
-    if (f.exp != null) { r['소비기한'] = frYmd(f.exp); r['기한출처'] = r['소비기한'] ? '직접' : ''; }
+    if (f.exp != null) { r['소비기한'] = frYmd(f.exp); r['기한출처'] = r['소비기한'] ? (FR_SRC.indexOf(f.src) > -1 ? f.src : '직접') : ''; }
     if (f.memo != null) r['메모'] = String(f.memo).slice(0, 60);
     frLog(r['이름'], '수정', by, r.id);
   } else if (p.act === 'qty') {
@@ -184,5 +187,147 @@ function frDo(p) {
   r.updatedAt = now; r.updatedBy = by;
   frWrite('재고', r);
   out.row = frItem(r); out.gone = r['상태'] !== '있음' ? 1 : 0;
+  return out;
+}
+
+/* ---------------- P1: AI 입력 · 메뉴 추천 ----------------
+ * POST {type:'fridgeread', kind:order|photo|receipt, images:[base64 jpeg…]} → {items:[{raw,name,ai,qty,unit,loc,exp,src,no,shop}]}  저장 안 함
+ * POST {type:'fridgesave', rows:[…위 항목, 사람이 고친 값], by} → 재고에 넣고, 맞는 장보기는 체크(받은편지함 안 감), 고친 이름은 별칭으로 배움
+ * GET  type=fridge&act=menu&only=1&kid=1 → {menus:[{name,min,use,steps,missing:[{n,opt}]}]} / act=menupick name,use / act=set k,v
+ * 사진은 읽기만 하고 저장하지 않음. GEMINI_KEY·LETTER_MODELS는 Code.gs 것을 같이 씀 */
+var FR_KIND = { order: '온라인 장보기(쿠팡·컬리 등) 주문내역 화면 캡처', photo: '장바구니나 냉장고 칸을 찍은 사진', receipt: '마트 영수증 사진' };
+var FR_SRC = ['포장', '사전', 'AI', '직접', '추정'];
+function frSetting(k, d) { var v = d; try { frRead('설정').forEach(function (r) { if (r['키'] === k) v = r['값']; }); } catch (e) {} return v; }
+function frAiOn() { var v = frSetting('AI사용', true); return !(v === false || v === 'FALSE' || v === 0 || v === '0'); }
+function frAiCheck() {
+  if (!GEMINI_KEY) throw new Error('서버에 GEMINI_KEY가 없어요');
+  if (!frAiOn()) throw new Error('AI 사용이 꺼져 있어요');
+}
+function frGemini(parts, schema) {
+  var lastErr = '';
+  for (var m = 0; m < LETTER_MODELS.length; m++) {
+    var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + LETTER_MODELS[m] + ':generateContent', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': GEMINI_KEY },
+      payload: JSON.stringify({ contents: [{ parts: parts }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2, thinkingConfig: { thinkingLevel: 'minimal' } } })
+    });
+    var code = res.getResponseCode(), body = res.getContentText();
+    if (code !== 200) { lastErr += LETTER_MODELS[m] + ' ' + code + ' ' + body.slice(0, 160) + ' | '; continue; }
+    return JSON.parse(JSON.parse(body).candidates[0].content.parts[0].text);
+  }
+  throw new Error('AI 읽기 실패: ' + lastErr);
+}
+function frSquash(s) { return String(s || '').replace(/\s+/g, ''); }
+function frExact(raw, dict) {   // 전에 사람이 고쳐 준 이름(별칭)과 똑같은 것
+  var t = frSquash(raw); if (!t) return null;
+  return dict.filter(function (d) { return d.a && d.a.split(',').some(function (w) { return frSquash(w) === t; }); })[0] || null;
+}
+function frShopFor(name, shop, dict) {   // 아직 안 산 장보기 중 같은 품목
+  var m = frMatch(name, dict), t = frSquash(name);
+  var x = shop.filter(function (s) { if (s.done) return false; var sm = frMatch(s.t, dict), st = frSquash(s.t);
+    return (m && sm && sm.n === m.n) || st === t || (st.length > 1 && t.indexOf(st) > -1); })[0];
+  return x ? x.id : '';
+}
+function frReadAi(p) {
+  frAiCheck();
+  var imgs = (p.images || []).slice(0, 4); if (!imgs.length) throw new Error('사진이 없어요');
+  var dict = frDict(), today = frToday();
+  var prompt = (FR_KIND[p.kind] || FR_KIND.photo) + '이에요(' + imgs.length + '장). 오늘은 ' + today + '. 집에 들어온 물건을 뽑아 주세요.\n' +
+    '- raw: 화면·포장에 적힌 상품명 그대로 짧게 (예: "서울우유 1L")\n' +
+    '- name: 집에서 부르는 짧은 이름 (예: "우유", "두부", "만두"). 우리 집 품목 이름 중 같은 것이 있으면 그 이름: ' + dict.map(function (d) { return d.n; }).join(', ') + '\n' +
+    '- qty: 개수(숫자), unit: 단위(개·모·단·봉·팩·통·구 등)\n- loc: 냉장·냉동·실온 중 보관할 곳\n' +
+    '- exp: 포장에 소비기한·유통기한 날짜가 보이면 YYYY-MM-DD, 안 보이면 ""\n- days: exp가 없을 때 오늘부터 먹을 수 있는 날 수 어림 (모르면 0)\n' +
+    '- food: 먹거리면 true, 휴지·세제 같은 생활용품이면 false\n' +
+    '이름·주소·전화번호·결제 정보는 읽지도 넣지도 마세요. 배송비·할인·쿠폰·합계 줄은 빼요. 여러 장에 같은 상품이 겹치면 한 번만. 영수증 줄임말은 흔한 상품명으로 풀어요. 보이지 않는 것은 지어내지 마세요.';
+  var schema = { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+    raw: { type: 'STRING' }, name: { type: 'STRING' }, qty: { type: 'NUMBER' }, unit: { type: 'STRING' }, loc: { type: 'STRING', enum: ['냉장', '냉동', '실온'] },
+    exp: { type: 'STRING' }, days: { type: 'NUMBER' }, food: { type: 'BOOLEAN' } }, required: ['raw', 'name', 'qty', 'loc', 'food'] } } }, required: ['items'] };
+  var parts = imgs.map(function (b) { return { inlineData: { mimeType: 'image/jpeg', data: b } }; }).concat([{ text: prompt }]);
+  var shop = shopList();
+  var items = (frGemini(parts, schema).items || []).slice(0, 40).map(function (it) {
+    var raw = String(it.raw || '').trim().slice(0, 40), ai = String(it.name || raw).trim().slice(0, 30);
+    var m = frExact(raw, dict) || frMatch(ai, dict) || frMatch(raw, dict), today2 = today;
+    var name = m ? m.n : ai, exp = frYmd(it.exp), src = '';
+    if (exp && exp >= frPlus(today2, -1)) src = '포장';
+    else if (m && m.days) { exp = frPlus(today2, m.days); src = '사전'; }
+    else if (+it.days > 0) { exp = frPlus(today2, Math.min(730, Math.round(+it.days))); src = 'AI'; }
+    else exp = '';
+    var no = m ? m.no : it.food === false;
+    return { raw: raw, name: name, ai: name, qty: Math.max(1, Math.round(+it.qty || 1)), unit: String(it.unit || '').slice(0, 4),
+      loc: m && m.l ? m.l : (/^(냉장|냉동|실온)$/.test(it.loc) ? it.loc : '냉장'), exp: exp, src: src, no: !!no, shop: no ? '' : frShopFor(name, shop, dict) };
+  });
+  return { items: items };
+}
+function frLearn(raw, name, loc) {   // AI가 읽은 이름을 사람이 고치면 그 상품명을 별칭으로
+  raw = String(raw || '').trim(); if (!raw || frSquash(raw) === frSquash(name)) return;
+  if (frDict().some(function (d) { return frSquash(d.n) === frSquash(raw); })) return;   // 읽은 이름이 이미 사전 이름이면 이번만 다르게 부른 것
+  var rows = frRead('품목사전'), r = rows.filter(function (x) { return String(x['이름']) === name; })[0];
+  if (r) {
+    var a = String(r['별칭'] || '').split(',').filter(String);
+    if (a.some(function (w) { return frSquash(w) === frSquash(raw); })) return;
+    r['별칭'] = a.concat([raw]).join(','); frWrite('품목사전', r);
+  } else frWrite('품목사전', { '이름': name, '별칭': raw, '기본위치': loc || '냉장', '재고아님': false, '자주씀': false });
+  CacheService.getScriptCache().remove('fr_dict');
+}
+function frSaveAi(p) {
+  var lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (e) { return { error: '잠시 뒤 다시 해 주세요' }; }
+  try {
+    var by = String(p.by || '').slice(0, 10), today = frToday(), now = Date.now(), added = [], chk = {};
+    (p.rows || []).slice(0, 40).forEach(function (x, i) {
+      var name = String(x.name || '').replace(/\s+/g, ' ').trim().slice(0, 30); if (!name) return;
+      var loc = /^(냉장|냉동|실온)$/.test(x.loc) ? x.loc : '냉장', exp = frYmd(x.exp);
+      var m = frMatch(name);
+      var o = { id: Utilities.getUuid().slice(0, 8), '이름': name, '카테고리': m ? m.c : '', '위치': loc, '수량': Math.max(1, Math.round(+x.qty || 1)), '단위': String(x.unit || '').slice(0, 4),
+        '구매일': today, '소비기한': exp, '기한출처': exp ? (FR_SRC.indexOf(x.src) > -1 ? x.src : '직접') : '', '상태': '있음', updatedAt: now + i, updatedBy: by };
+      frWrite('재고', o); frLog(name, '넣음(AI)', by, o.id); added.push(frItem(o));
+      if (x.ai && x.ai !== name) frLearn(x.raw, name, loc);
+      if (x.shop) chk[x.shop] = 1;
+    });
+    var n = 0;
+    if (Object.keys(chk).length) {   // 냉장고 앱이 체크: 이미 재고에 넣었으니 '장 본 것'에는 넣지 않음
+      var L = shopList(); L.forEach(function (s) { if (chk[s.id] && !s.done) { s.done = Date.now(); s.src = s.src || '냉장고앱'; n++; } }); shopSave(L);
+    }
+    return { added: added, checked: n };
+  } finally { try { lock.releaseLock(); } catch (e) {} }
+}
+function frMenu(p) {
+  frAiCheck();
+  var L = frList(), have = L.items.filter(function (x) { return !x.exp || x.exp >= L.today; });
+  if (!have.length) throw new Error('재고가 없어요');
+  var day = function (x) { if (!x.exp) return '기한 없음'; var n = Math.round((Date.parse(x.exp) - Date.parse(L.today)) / 864e5); return n === 0 ? '오늘까지' : 'D-' + n; };
+  have.sort(function (a, b) { return (a.exp || '9') < (b.exp || '9') ? -1 : 1; });
+  var prompt = '우리 집 냉장고 재고예요 (곧 먹어야 할 순): ' + have.map(function (x) { return x.name + '(' + day(x) + ', ' + x.qty + (x.unit || '개') + ')'; }).join(', ') + '\n' +
+    '간장·소금·설탕·식용유·참기름·후추·다진마늘은 늘 있다고 봐요. 오늘 저녁 집밥 메뉴 3개를 추천해 주세요. 기한이 가까운 재료를 먼저 쓰는 메뉴를 앞에.\n' +
+    (p.only ? '재고에 있는 재료만으로 만들 수 있는 메뉴만 (missing은 빈 배열).\n' : '없는 재료는 메뉴마다 2개까지, 빼도 되는 것은 opt=true.\n') +
+    (p.kid ? '5살 아이도 같이 먹어요: 맵지 않게(고춧가루·고추장·청양고추 없이), 아이가 먹기 쉽게.\n' : '') +
+    '- name: 메뉴 이름\n- min: 걸리는 시간(분)\n- use: 쓰는 재고 이름 (위 이름 그대로)\n- steps: 만드는 순서 3~4줄, 한 줄은 짧게\n- missing: 재고에 없는 재료 {n, opt}';
+  var schema = { type: 'OBJECT', properties: { menus: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+    name: { type: 'STRING' }, min: { type: 'NUMBER' }, use: { type: 'ARRAY', items: { type: 'STRING' } }, steps: { type: 'ARRAY', items: { type: 'STRING' } },
+    missing: { type: 'ARRAY', items: { type: 'OBJECT', properties: { n: { type: 'STRING' }, opt: { type: 'BOOLEAN' } }, required: ['n'] } } }, required: ['name', 'use', 'steps'] } } }, required: ['menus'] };
+  var names = have.map(function (x) { return x.name; });
+  return { menus: (frGemini([{ text: prompt }], schema).menus || []).slice(0, 3).map(function (m) {
+    return { name: String(m.name || '').slice(0, 30), min: Math.round(+m.min || 0), use: (m.use || []).map(String).filter(function (u) { return names.indexOf(u) > -1; }),
+      steps: (m.steps || []).map(function (s) { return String(s).slice(0, 60); }).slice(0, 5),
+      missing: p.only ? [] : (m.missing || []).slice(0, 3).map(function (x) { return { n: String(x.n || '').slice(0, 20), opt: !!x.opt }; }).filter(function (x) { return x.n; }) };
+  }) };
+}
+function frSet(k, v) {
+  if (['AI사용', '임박기준일'].indexOf(k) < 0) throw new Error('바꿀 수 없는 설정이에요');
+  var r = frRead('설정').filter(function (x) { return x['키'] === k; })[0] || { '키': k };
+  r['값'] = k === 'AI사용' ? String(v) === '1' : Math.max(0, Math.min(14, +v || 0)); frWrite('설정', r);
+  return { ok: 1 };
+}
+// 장보기에 넣을 때 재고에 이미 있으면 알려 줌 (3-6): "두부 · 냉장에 1모 있어요 (D-4)"
+function frHave(items) {
+  var L = frList(), dict = frDict(), out = [];
+  String(items || '').split(/[,\n]/).forEach(function (t) {
+    t = t.trim(); if (!t) return;
+    var m = frMatch(t, dict), st = frSquash(t);
+    var hit = L.items.filter(function (x) { var xm = frMatch(x.name, dict); return (m && xm && xm.n === m.n) || frSquash(x.name) === st; });
+    if (!hit.length) return;
+    hit.sort(function (a, b) { return (a.exp || '9') < (b.exp || '9') ? -1 : 1; });
+    var x = hit[0], n = x.exp ? Math.round((Date.parse(x.exp) - Date.parse(L.today)) / 864e5) : null;
+    out.push({ t: t, msg: t + ' · ' + x.loc + '에 ' + x.qty + (x.unit || '개') + ' 있어요' + (n == null ? '' : n < 0 ? ' (기한 지남)' : n === 0 ? ' (오늘까지)' : ' (D-' + n + ')') + (hit.length > 1 ? ' 외 ' + (hit.length - 1) : '') });
+  });
   return out;
 }
