@@ -112,6 +112,39 @@
   .tabbar button:active i { transform: scale(.9); }
   .tabbar .bd { position: absolute; top: 0; left: 50%; margin-left: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--amber); color: #fff; font-size: 11px; line-height: 18px; display: none; }
   .tabbar .bd.on { display: block; }
+  /* ✈️ 여행: 날짜 고르고 세로로 한 줄씩. 주소는 지도, 번호는 전화로 바로 */
+  .tr-days { display: flex; gap: 6px; margin: 0 0 14px; }
+  .tr-days button { flex: 1; border: 0; border-radius: 14px; padding: 9px 0 8px; background: var(--tide); color: var(--mist); font: 800 16px/1.2 inherit; }
+  .tr-days button small { display: block; font-size: 12px; font-weight: 600; }
+  .tr-days button.on { background: var(--foam); color: #fff; }
+  .tr-days button.today::after { content: "오늘"; display: block; font-size: 10px; color: var(--amber); font-weight: 800; }
+  .tr-hd { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; }
+  .tr-stay { margin-top: 8px; font-size: 14px; font-weight: 600; color: #1C6B4A; background: #E3F4EC; border-radius: 10px; padding: 7px 10px; }
+  .tr-stay.no { color: #B42318; background: #FDECEA; }
+  .tr-it { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--ink); }
+  .tr-it:first-child { border-top: 0; padding-top: 2px; }
+  .tr-tm { flex: 0 0 50px; font-size: 15px; font-weight: 800; color: var(--city); line-height: 1.25; }
+  .tr-tm small { display: block; font-size: 12px; font-weight: 600; color: var(--mist); }
+  .tr-bd { flex: 1; min-width: 0; }
+  .tr-nm { font-size: 17px; font-weight: 700; line-height: 1.35; }
+  .tr-sub { font-size: 13px; color: var(--mist); margin-top: 3px; }
+  .tr-memo { font-size: 14px; margin-top: 3px; color: #334155; }
+  .tr-todo { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 700; color: #B42318; background: #FDECEA; border-radius: 8px; padding: 3px 8px; }
+  .tr-act { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .tr-act a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 10px; border-radius: 17px; background: var(--ink); color: var(--foam); font: 600 13px/1 inherit; text-decoration: none; }
+  .tr-act a.tel { background: #E3F4EC; color: #1C6B4A; }
+  .tr-it.alt { background: #F6F8FB; border-radius: 12px; padding: 12px 10px; margin: 6px -6px; border-top: 0; }
+  .tr-it.alt .tr-tm { color: var(--mist); }
+  .tr-tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--mist); background: #E4E9F0; border-radius: 6px; padding: 1px 6px; margin-right: 6px; vertical-align: 2px; }
+  .tr-it.next { background: #FFF4E5; border-radius: 12px; padding: 12px 10px; margin: 6px -6px; border-top: 0; }
+  .tr-it.next .tr-tm { color: var(--amber); }
+  .tr-it.next .tr-tm::after { content: attr(data-st); display: block; margin-top: 4px; font-size: 11px; color: #fff; background: var(--amber); border-radius: 6px; text-align: center; padding: 1px 0; }
+  .tr-it.past { opacity: .45; }
+  .tr-ck { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--ink); font-size: 15px; }
+  .tr-ck:first-of-type { border-top: 0; }
+  .tr-ck .ck { flex: none; width: 24px; height: 24px; border: 2px solid #9AA7B8; border-radius: 6px; text-align: center; line-height: 21px; color: #fff; font-size: 15px; }
+  .tr-ck.done .ck { background: #1C9467; border-color: #1C9467; } .tr-ck.done span { color: #9AA7B8; text-decoration: line-through; }
+  .tr-more { border: 0; background: none; color: var(--city); font: 600 14px/1 inherit; padding: 8px 0 0; }
 </style>
 </head>
 <body>
@@ -144,6 +177,7 @@
     <div class="now-h">지금 떠 있는 공지</div>
     <div id="l"><div class="none">불러오는 중…</div></div>
   </div>
+  <div data-tab="trip" id="tr"><div class="card"><div class="none">불러오는 중…</div></div></div>
   <div class="card" data-tab="shop">
     <div class="now-h">🛒 장보기 <span style="font-size:12px">(아이패드 메인 화면에 보여요)</span></div>
     <div class="shop-add"><input id="sh-in" maxlength="60" placeholder="살 것 (쉼표로 여러 개)"><button id="sh-b">넣기</button></div>
@@ -189,6 +223,7 @@
 
 <nav class="tabbar" id="tabbar">
   <button data-t="notice"><i>📢</i>공지</button>
+  <button data-t="trip" id="tb-trip" style="display:none"><i>✈️</i>여행</button>
   <button data-t="shop"><i>🛒</i>장보기<b class="bd" id="bd-shop"></b></button>
   <button data-t="jian"><i>🧒</i>지안</button>
   <button data-t="insta"><i>🌿</i>인스타<b class="bd" id="bd-insta"></b></button>
@@ -256,7 +291,7 @@ function show(list) {
   };
 }
 /* 탭: 고른 탭만 보여 주고, 다음에 열 때도 그 탭으로 */
-var TABS = { notice: "공지 보내기", shop: "장보기", jian: "지안", insta: "인스타 반응할 글", set: "설정" };
+var TABS = { notice: "공지 보내기", trip: "여행", shop: "장보기", jian: "지안", insta: "인스타 반응할 글", set: "설정" };
 function showTab(t) {
   if (!TABS[t]) t = "notice";
   var els = document.querySelectorAll("[data-tab]");
@@ -266,6 +301,7 @@ function showTab(t) {
   document.getElementById("ttl").textContent = TABS[t];
   try { localStorage.setItem("n_tab", t); } catch (e) {}
   window.scrollTo(0, 0);
+  if (t === "trip" && window.TRIP) { TRIP_JUMP = true; trRender(); }
 }
 function setBadge(t, n) { var b = document.getElementById("bd-" + t); if (!b) return; b.textContent = n > 9 ? "9+" : n; b.className = "bd" + (n > 0 ? " on" : ""); }
 (function () {
@@ -708,6 +744,89 @@ if (!API || !TOKEN) {
       });
     });
   };
+  /* ---------- ✈️ 여행: 서버(Trip.gs · TripData.gs)에서 받아 날짜별로 세로 목록 ---------- */
+  var TRIP = null, TRIP_D = "", TRIP_JUMP = true;
+  function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function trTodo() { try { return JSON.parse(localStorage.getItem("trip_todo") || "{}"); } catch (e) { return {}; } }
+  function trMap(it) {
+    var q = it.addr || it.q; if (!q) return "";
+    q = encodeURIComponent(q);
+    return "<a href='https://map.naver.com/p/search/" + q + "' target='_blank'>🧭 지도</a><a href='https://map.kakao.com/link/search/" + q + "' target='_blank'>카카오</a>";
+  }
+  function trItem(it, cls) {
+    var tm = String(it.t || "").split("~");
+    var tmH = esc(tm[0]) + (tm[1] ? "<small>~" + esc(tm[1]) + "</small>" : "");
+    var act = trMap(it) + (it.tel ? "<a class='tel' href='tel:" + it.tel.replace(/[^0-9]/g, "") + "'>📞 전화</a>" : "") +
+              (it.ig ? "<a href='https://www.instagram.com/" + encodeURIComponent(it.ig) + "/' target='_blank'>💬 DM</a>" : "");
+    return "<div class='tr-it" + cls + "'><div class='tr-tm' data-st='" + (cls.indexOf(" cur") >= 0 ? "지금" : "다음") + "'>" + tmH + "</div><div class='tr-bd'>" +
+      "<div class='tr-nm'>" + (it.alt ? "<span class='tr-tag'>" + esc(it.alt) + "</span>" : "") + esc((it.icon ? it.icon + " " : "") + it.name) + "</div>" +
+      (it.hours ? "<div class='tr-sub'>🕘 " + esc(it.hours) + "</div>" : "") +
+      (it.memo ? "<div class='tr-memo'>" + esc(it.memo) + "</div>" : "") +
+      (it.todo ? "<span class='tr-todo'>❗ " + esc(it.todo) + "</span>" : "") +
+      (act ? "<div class='tr-act'>" + act + "</div>" : "") + "</div></div>";
+  }
+  function trRender() {
+    var T = TRIP, today = ymd(new Date()), day = null, h = "";
+    for (var i = 0; i < T.days.length; i++) if (T.days[i].d === TRIP_D) day = T.days[i];
+    if (!day) day = T.days[0];
+    h += "<div class='tr-days'>";
+    for (var j = 0; j < T.days.length; j++) {
+      var dd = T.days[j], wd = "일월화수목금토".charAt(new Date(dd.d + "T12:00:00").getDay());
+      h += "<button data-d='" + dd.d + "' class='" + (dd === day ? "on" : "") + (dd.d === today ? " today" : "") + "'>" + esc(dd.label) + "<small>" + wd + "</small></button>";
+    }
+    h += "</div><div class='card'><div class='tr-hd'>" + esc(day.title) + "</div>" +
+         (day.stay ? "<div class='tr-stay" + (/미예약/.test(day.stay) ? " no" : "") + "'>🏨 " + esc(day.stay) + "</div>" : "") + "</div>";
+    // 오늘이면 지난 일정은 흐리게, 다음 일정은 주황으로
+    var nowM = new Date().getHours() * 60 + new Date().getMinutes(), nextI = -1, isToday = day.d === today;
+    function mins(it) { var m = /^(\d{1,2}):(\d{2})/.exec(it.t || ""); return m ? +m[1] * 60 + +m[2] : -1; }
+    function endM(it) { var m = /~(\d{1,2}):(\d{2})/.exec(it.t || ""); return m ? +m[1] * 60 + +m[2] : mins(it) + 30; }
+    var nowI = false;
+    if (isToday) for (var k = 0; k < day.items.length; k++) { var it0 = day.items[k], mm = mins(it0); if (!it0.alt && mm >= 0 && endM(it0) >= nowM) { nextI = k; nowI = mm <= nowM; break; } }
+    h += "<div class='card'>";
+    for (var n = 0; n < day.items.length; n++) {
+      var it = day.items[n], m2 = mins(it);
+      h += trItem(it, (it.alt ? " alt" : "") + (n === nextI ? " next" + (nowI ? " cur" : "") : "") + (isToday && nextI >= 0 && n < nextI && m2 >= 0 && !it.alt ? " past" : ""));
+    }
+    h += "</div>";
+    var tdH = "";
+    if (T.todo && T.todo.length) {
+      var done = trTodo(), left = 0, hh = h; h = "";
+      for (var a = 0; a < T.todo.length; a++) if (!done[T.todo[a].id]) left++;
+      h += "<div class='card'><div class='now-h'>✅ 출발 전 할 일 · 남은 " + left + "개 <span style='font-size:12px'>(체크는 이 휴대폰에만 기억)</span></div>";
+      for (var b = 0; b < T.todo.length; b++) {
+        var td = T.todo[b];
+        h += "<div class='tr-ck" + (done[td.id] ? " done" : "") + "' data-id='" + esc(td.id) + "'><b class='ck'>" + (done[td.id] ? "✓" : "") + "</b><span>" + esc(td.text) + "</span></div>";
+      }
+      h += "</div>";
+      tdH = h; h = hh;
+    }
+    // 출발 전에는 할 일을 맨 위(날짜 아래)에, 여행 중에는 맨 아래에
+    if (tdH && today < T.start) { var cut = h.indexOf("<div class='card'>"); h = h.slice(0, cut) + tdH + h.slice(cut); } else h += tdH;
+    $("tr").innerHTML = h;
+    if (TRIP_JUMP && isToday) { TRIP_JUMP = false; var nx = $("tr").querySelector(".tr-it.next"); if (nx) setTimeout(function () { window.scrollTo(0, Math.max(0, nx.getBoundingClientRect().top + window.pageYOffset - 150)); }, 50); }
+    var db = $("tr").querySelectorAll(".tr-days button");
+    for (var c = 0; c < db.length; c++) db[c].onclick = function () { TRIP_D = this.getAttribute("data-d"); TRIP_JUMP = true; trRender(); if (TRIP_D !== ymd(new Date())) window.scrollTo(0, 0); };
+    var cks = $("tr").querySelectorAll(".tr-ck");
+    for (var e = 0; e < cks.length; e++) cks[e].onclick = function () {
+      var all = trTodo(), id = this.getAttribute("data-id");
+      if (all[id]) delete all[id]; else all[id] = 1;
+      try { localStorage.setItem("trip_todo", JSON.stringify(all)); } catch (er) {}
+      trRender();
+    };
+  }
+  function trLoad() {
+    call("type=trip", function (d) {
+      if (!d || !d.days || !d.days.length) return;   // 서버에 여행이 없으면 탭을 숨긴 채로
+      var end = new Date(d.end + "T23:59:59"); end.setDate(end.getDate() + 1);
+      if (Date.now() > end.getTime()) return;         // 여행 다음 날까지만 보여 줌
+      TRIP = d; $("tb-trip").style.display = "";
+      var today = ymd(new Date());
+      TRIP_D = today < d.days[0].d ? d.days[0].d : today > d.days[d.days.length - 1].d ? d.days[d.days.length - 1].d : today;
+      trRender();
+    });
+  }
+  trLoad();
+  setInterval(function () { if (TRIP) trRender(); }, 60000);   // '다음' 표시를 1분마다 갱신
   function refresh() { call("type=notice", function (d) { if (d && !d.error) { show(d.notices); showAway(d.away); if (d.prep) showPrep(d.prep); } }); }
   refresh();
   setInterval(refresh, 30000);   // 아이패드에서 '확인'을 누르면 여기서도 보이게

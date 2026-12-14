@@ -64,6 +64,7 @@ function doGet(e) {
     if (p.type === 'delnotice') return out(cb, { notices: removeNotice(p.token, p.id) });
     if (p.type === 'acknotice') return out(cb, { notices: ackNotice(p.id) });
     if (p.type === 'insta') return out(cb, instaRoute(p));   // Insta.gs
+    if (p.type === 'trip') return out(cb, tripRoute());   // Trip.gs (일정 내용은 편집기의 TripData.gs에만)
     if (p.type === 'fridge') { try { return out(cb, fridgeRoute(p)); } catch (fe) { return out(cb, { error: String(fe && fe.message || fe) }); } }   // Fridge.gs (냉장고 오류는 여기서 끝)
     return out(cb, getCalendar());
   } catch (err) {
