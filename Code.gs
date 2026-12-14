@@ -46,12 +46,16 @@ function doGet(e) {
     if (p.type === 'learned') return out(cb, getLearned());
     if (p.type === 'notice') {
       if (p.ipad === '1') try { ipadSeen(p); } catch (e) {}
-      var ch = chimeInfo(); return out(cb, { notices: noticeList(), away: getAway(), prep: prepList(), chime: ch ? ch.id : '', tennis: tennisState(), shop: shopList() });
+      var ch = chimeInfo(), nr = { notices: noticeList(), away: getAway(), prep: prepList(), chime: ch ? ch.id : '', tennis: tennisState(), shop: shopList() };
+      if (p.ipad === '1') try { nr.fr = frIpad(); } catch (fe) {}   // 아이패드 메인의 냉장고 칸 (Fridge.gs, 실패하면 칸을 숨김)
+      return out(cb, nr);
     }
     if (p.type === 'ipadstat') return out(cb, ipadStat());
     if (p.type === 'shop') {
       var sr = { shop: p.act ? shopDo(p.act, p) : shopList() };
       if (p.act === 'add') try { sr.have = frHave(p.item); } catch (he) {}   // 재고에 이미 있으면 알려 줌 (Fridge.gs)
+      if (p.act === 'add' && p.by) try { shopPush_(p.by, p.item); } catch (pe) {}   // 다른 사람 휴대폰에 알림 (6-4)
+      try { sr.prices = frPrices(sr.shop); } catch (pe) {}   // 지난 가격 (3-12)
       try { sr.zones = frZones(); } catch (ze) {}   // 매장 구역 순서 (휴대폰 장보기 탭이 구역순으로 묶음)
       return out(cb, sr);
     }
@@ -1096,6 +1100,7 @@ function pushMsg() {
     if (+Utilities.formatDate(now, tz, 'u') % 7 === ts.dow) L.push(ts.left > 0 ? '🎾 ' + ts.time + ' 테니스 · ' + (ts.used + 1) + '/' + ts.size + '회차' : '🎾 ' + ts.time + ' 테니스 · 4회 다 써서 결제가 필요해요');
   } catch (e) {}
   try { var ig = instaLine(); if (ig) L.push(ig); } catch (e) {}   // Insta.gs
+  try { var fl = frMorningLine(); if (fl) L.push(fl); } catch (e) {}   // Fridge.gs (6-3)
   if (pr.length) L.push('🎒 지안: ' + pr.map(function (x) { return x.title + (x.prep.length ? '(' + x.prep.join(', ') + ')' : ''); }).join(' / '));
   var wd = ['일', '월', '화', '수', '목', '금', '토'][+Utilities.formatDate(now, tz, 'u') % 7];
   return { title: Utilities.formatDate(now, tz, 'M월 d일') + ' ' + wd + '요일 아침 알림', body: L.join('\n') };
@@ -1141,6 +1146,19 @@ function ringNotice(token, id, at) {
   for (var i = 0; i < list.length; i++) if (list[i].id === id) list[i].ring = +at > 0 ? +at : Date.now();
   saveNotices(list);
   return noticeList();
+}
+
+// 장보기에 누가 넣으면 다른 사람 휴대폰에 알림 (6-4). 냉장고 앱 설정 '장보기알림'으로 끄기. 같은 사람은 3분에 한 번만
+// shortcut: 알림 켠 휴대폰의 이름(공지 '보내는 사람')과 넣은 사람 이름이 같아야 본인을 뺌, 이름이 다르면 본인도 받음
+function shopPush_(by, item) {
+  if (!frShopPushOn()) return;
+  var props = PropertiesService.getScriptProperties(), k = 'shoppush_' + by, last = +props.getProperty(k) || 0;
+  if (Date.now() - last < 3 * 60000) return;
+  var l = pushSubs().filter(function (s) { return s.who !== by; });
+  if (!l.length) return;
+  props.setProperty(k, String(Date.now()));
+  props.setProperty('pushnow', JSON.stringify({ title: '🛒 장보기 · ' + by, body: String(item).split(/[,\n]/).map(function (t) { return t.trim(); }).filter(String).join(', ').slice(0, 80) + ' 넣었어요', at: Date.now() }));
+  l.forEach(function (s) { sendPush(s.endpoint); });
 }
 
 // 공지를 가족 휴대폰(알림 켠 공지 앱)에도 알림으로: 휴대폰은 type=pushmsg로 이 내용을 받아 띄움 (15분 동안 유효)

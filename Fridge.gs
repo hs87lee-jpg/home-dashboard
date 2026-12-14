@@ -80,7 +80,8 @@ function frWrite(name, o) {   // o._r가 있으면 그 행을, 없으면 맨 아
   var sh = frBook().getSheetByName(name), h = FR_HEAD[name], row = h.map(function (k) { return o[k] == null ? '' : o[k]; });
   if (o._r) sh.getRange(o._r, 1, 1, h.length).setValues([row]); else sh.appendRow(row);
 }
-function frLog(item, act, by, id) { frWrite('기록', { '일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '품목': item, '동작': act, '사람': by || '', '재고id': id || '' }); }
+function frLog(item, act, by, id, price) { frWrite('기록', { '일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '품목': item, '동작': act, '사람': by || '', '가격': price > 0 ? price : '', '재고id': id || '' });
+  if (/^넣음/.test(act)) CacheService.getScriptCache().remove('fr_buys'); }
 
 function frDict() {
   var c = CacheService.getScriptCache(), hit = c.get('fr_dict');
@@ -131,7 +132,8 @@ function frList() {
     items: frRead('재고').filter(function (r) { return r.id && r['이름'] && r['상태'] === '있음'; }).map(frItem),   // 깨진 행은 건너뜀
     inbox: frRead('장본것').filter(function (r) { return r.id && r['처리'] === '대기'; }).map(function (r) { return { id: String(r.id), name: String(r['이름']), by: r['사람'] || '' }; }),
     dict: frDict().map(function (d) { return { n: d.n, a: d.a, c: d.c, l: d.l, days: d.days, z: d.z, f: d.f, no: d.no }; }),
-    soon: soon, today: frToday(), ai: frAiOn() && !!GEMINI_KEY, cats: frOrder('카테고리순서', FR_CATS), zones: frZones()
+    soon: soon, today: frToday(), ai: frAiOn() && !!GEMINI_KEY, cats: frOrder('카테고리순서', FR_CATS), zones: frZones(),
+    due: frDue(), shopPush: frShopPushOn()
   };
 }
 function frNew(name, by, dict) {
@@ -246,11 +248,11 @@ function frReadAi(p) {
     '- name: 집에서 부르는 짧은 이름 (예: "우유", "두부", "만두"). 우리 집 품목 이름 중 같은 것이 있으면 그 이름: ' + dict.map(function (d) { return d.n; }).join(', ') + '\n' +
     '- qty: 개수(숫자), unit: 단위(개·모·단·봉·팩·통·구 등)\n- loc: 냉장·냉동·실온 중 보관할 곳\n' +
     '- exp: 포장에 소비기한·유통기한 날짜가 보이면 YYYY-MM-DD, 안 보이면 ""\n- days: exp가 없을 때 오늘부터 먹을 수 있는 날 수 어림 (모르면 0)\n' +
-    '- food: 먹거리면 true, 휴지·세제 같은 생활용품이면 false\n' +
+    '- food: 먹거리면 true, 휴지·세제 같은 생활용품이면 false\n- price: 그 줄의 결제 금액(원, 숫자). 할인 뒤 금액이 보이면 그것, 안 보이면 0\n' +
     '이름·주소·전화번호·결제 정보는 읽지도 넣지도 마세요. 배송비·할인·쿠폰·합계 줄은 빼요. 여러 장에 같은 상품이 겹치면 한 번만. 영수증 줄임말은 흔한 상품명으로 풀어요. 보이지 않는 것은 지어내지 마세요.';
   var schema = { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
     raw: { type: 'STRING' }, name: { type: 'STRING' }, qty: { type: 'NUMBER' }, unit: { type: 'STRING' }, loc: { type: 'STRING', enum: ['냉장', '냉동', '실온'] },
-    exp: { type: 'STRING' }, days: { type: 'NUMBER' }, food: { type: 'BOOLEAN' } }, required: ['raw', 'name', 'qty', 'loc', 'food'] } } }, required: ['items'] };
+    exp: { type: 'STRING' }, days: { type: 'NUMBER' }, food: { type: 'BOOLEAN' }, price: { type: 'NUMBER' } }, required: ['raw', 'name', 'qty', 'loc', 'food'] } } }, required: ['items'] };
   var parts = imgs.map(function (b) { return { inlineData: { mimeType: 'image/jpeg', data: b } }; }).concat([{ text: prompt }]);
   var shop = shopList();
   var items = (frGemini(parts, schema).items || []).slice(0, 40).map(function (it) {
@@ -263,7 +265,7 @@ function frReadAi(p) {
     else exp = '';
     var no = m ? m.no : it.food === false;
     return { raw: raw, name: name, ai: name, qty: Math.max(1, Math.round(+it.qty || 1)), unit: String(it.unit || '').slice(0, 4),
-      loc: m && m.l ? m.l : (/^(냉장|냉동|실온)$/.test(it.loc) ? it.loc : '냉장'), exp: exp, src: src, no: !!no, shop: no ? '' : frShopFor(name, shop, dict) };
+      loc: m && m.l ? m.l : (/^(냉장|냉동|실온)$/.test(it.loc) ? it.loc : '냉장'), exp: exp, src: src, no: !!no, price: Math.max(0, Math.round(+it.price || 0)), shop: no ? '' : frShopFor(name, shop, dict) };
   });
   return { items: items };
 }
@@ -288,7 +290,7 @@ function frSaveAi(p) {
       var m = frMatch(name);
       var o = { id: Utilities.getUuid().slice(0, 8), '이름': name, '카테고리': m ? m.c : '', '위치': loc, '수량': Math.max(1, Math.round(+x.qty || 1)), '단위': String(x.unit || '').slice(0, 4),
         '구매일': today, '소비기한': exp, '기한출처': exp ? (FR_SRC.indexOf(x.src) > -1 ? x.src : '직접') : '', '상태': '있음', updatedAt: now + i, updatedBy: by };
-      frWrite('재고', o); frLog(name, '넣음(AI)', by, o.id); added.push(frItem(o));
+      frWrite('재고', o); frLog(name, '넣음(AI)', by, o.id, Math.round(+x.price || 0)); added.push(frItem(o));
       if (x.ai && x.ai !== name) frLearn(x.raw, name, loc);
       if (x.shop) chk[x.shop] = 1;
     });
@@ -322,9 +324,9 @@ function frMenu(p) {
   }) };
 }
 function frSet(k, v) {
-  if (['AI사용', '임박기준일', '카테고리순서', '구역순서'].indexOf(k) < 0) throw new Error('바꿀 수 없는 설정이에요');
+  if (['AI사용', '임박기준일', '카테고리순서', '구역순서', '장보기알림'].indexOf(k) < 0) throw new Error('바꿀 수 없는 설정이에요');
   var r = frRead('설정').filter(function (x) { return x['키'] === k; })[0] || { '키': k };
-  r['값'] = k === 'AI사용' ? String(v) === '1' : k === '임박기준일' ? Math.max(0, Math.min(14, +v || 0))
+  r['값'] = k === 'AI사용' || k === '장보기알림' ? String(v) === '1' : k === '임박기준일' ? Math.max(0, Math.min(14, +v || 0))
     : String(v || '').split(',').map(function (s) { return s.trim().slice(0, 10); }).filter(String).slice(0, 20).join(',');
   frWrite('설정', r);
   return { ok: 1 };
@@ -403,4 +405,62 @@ function frDictSet(p) {
   frWrite('품목사전', r);
   CacheService.getScriptCache().remove('fr_dict');
   return { dict: frList().dict };
+}
+
+/* ---------- P2: 기록으로 계산 (지난 가격 3-12 · 살 때가 됐어요 4-5 · 아침 알림 6-3 · 장보기 알림 6-4) ---------- */
+function frBuys() {   // 품목사전 이름별 넣은 날짜·가격 (오래된 순). 6시간 캐시
+  var c = CacheService.getScriptCache(), hit = c.get('fr_buys');
+  if (hit) return JSON.parse(hit);
+  var dict = frDict(), by = {};
+  frRead('기록').forEach(function (r) {
+    if (!/^넣음/.test(r['동작'] || '')) return;
+    var m = frMatch(String(r['품목']), dict), n = m ? m.n : String(r['품목']), d = String(r['일시'] instanceof Date ? Utilities.formatDate(r['일시'], 'Asia/Seoul', 'yyyy-MM-dd') : r['일시']).slice(0, 10);
+    var b = by[n] = by[n] || { d: [], p: 0, pd: '' };
+    if (b.d[b.d.length - 1] !== d) b.d.push(d);   // 같은 날 여러 번 넣은 건 한 번
+    if (+r['가격'] > 0) { b.p = +r['가격']; b.pd = d; }
+  });
+  var j = JSON.stringify(by); if (j.length < 90000) c.put('fr_buys', j, 21600);   // 캐시 한 칸 100KB 제한
+  return by;
+}
+// 4-5: 4주 넘게 3번 이상 산 품목이 평균 주기만큼 지났고, 재고·장보기에 없으면 제안 (최대 5개)
+function frDue() {
+  try {
+    var by = frBuys(), today = frToday(), dict = frDict(), out = [];
+    var have = frRead('재고').filter(function (r) { return r['상태'] === '있음'; }).map(function (r) { var m = frMatch(String(r['이름']), dict); return m ? m.n : String(r['이름']); });
+    var shop = shopList().filter(function (s) { return !s.done; }).map(function (s) { var m = frMatch(s.t, dict); return m ? m.n : s.t; });
+    Object.keys(by).forEach(function (n) {
+      var d = by[n].d; if (d.length < 3) return;
+      var span = (Date.parse(d[d.length - 1]) - Date.parse(d[0])) / 864e5; if (span < 28) return;
+      var every = Math.round(span / (d.length - 1)), since = Math.round((Date.parse(today) - Date.parse(d[d.length - 1])) / 864e5);
+      if (since >= every && have.indexOf(n) < 0 && shop.indexOf(n) < 0) out.push({ n: n, every: every, since: since });
+    });
+    return out.sort(function (a, b) { return b.since / b.every - a.since / a.every; }).slice(0, 5);
+  } catch (e) { return []; }
+}
+// 3-12: 장보기 품목별 최근 산 가격 {장보기 글자: '3,980원 · 12/10'}
+function frPrices(L) {
+  try {
+    var by = frBuys(), dict = frDict(), out = {};
+    L.forEach(function (s) { var m = frMatch(s.t, dict), b = by[m ? m.n : s.t]; if (b && b.p) out[s.t] = String(b.p).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원 · ' + +b.pd.slice(5, 7) + '/' + +b.pd.slice(8, 10); });
+    return out;
+  } catch (e) { return {}; }
+}
+// 6-3: 아침 8시 알림 한 줄 (지났거나 오늘까지인 것이 있을 때만)
+function frMorningLine() {
+  var today = frToday(), L = frRead('재고').filter(function (r) { var e = frYmd(r['소비기한']); return r['상태'] === '있음' && e && e <= today; });
+  return L.length ? '🧊 오늘까지 먹을 것 ' + L.length + '개 (' + L.slice(0, 3).map(function (r) { return r['이름']; }).join(', ') + (L.length > 3 ? ' 외' : '') + ')' : '';
+}
+function frShopPushOn() { var v = frSetting('장보기알림', true); return !(v === false || v === 'FALSE' || v === 0 || v === '0'); }
+// 7-1·7-3·7-5: 아이패드 메인용 작은 요약 (5분 캐시, 오래된 아이패드가 시트를 기다리지 않게)
+function frIpad() {
+  var c = CacheService.getScriptCache(), hit = c.get('fr_ipad');
+  if (hit) return JSON.parse(hit);
+  var L = frList(), t = Date.parse(L.today), soon = [];
+  L.items.forEach(function (x) { if (!x.exp) return; var d = Math.round((Date.parse(x.exp) - t) / 864e5); if (d <= L.soon) soon.push({ n: x.name, d: d }); });
+  soon.sort(function (a, b) { return a.d - b.d; });
+  var dow = (new Date(t).getUTCDay() + 6) % 7, mon = frPlus(L.today, -dow), toss = 0;   // 이번 주 월요일부터
+  frRead('기록').forEach(function (r) { var d = r['일시'] instanceof Date ? Utilities.formatDate(r['일시'], 'Asia/Seoul', 'yyyy-MM-dd') : String(r['일시']).slice(0, 10); if (r['동작'] === '버림' && d >= mon) toss++; });
+  var out = { soon: soon.slice(0, 5), more: Math.max(0, soon.length - 5), toss: toss, at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm') };
+  c.put('fr_ipad', JSON.stringify(out), 300);
+  return out;
 }

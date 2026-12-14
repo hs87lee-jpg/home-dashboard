@@ -164,6 +164,9 @@
   .qa svg { width: 26px; height: 26px; color: var(--city); margin-bottom: auto; }
   .qa b { font-size: 14px; font-weight: 700; line-height: 1.25; margin-top: 8px; }
   .qa small { font-size: 12px; color: var(--mist); line-height: 1.2; }
+  .qa-pk { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .qa-pk button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: #F2F4F6; color: #4E5968; font-size: 14px; }
+  .qa-pk button.on { background: #2B6FE6; color: #fff; font-weight: 700; } .qa-pk .rs { background: none; color: #8B95A1; text-decoration: underline; }
   .qa button:active, .qa label:active { background: #E7EFFD; }
   /* 부엌 냉장고 카드 */
   .fr-h { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; }
@@ -185,12 +188,16 @@
 
 <div id="app">
   <div class="qa" data-tab="notice">
-    <button data-go="compose"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><b>공지 쓰기</b></button>
-    <label for="ph" id="qa-ph"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><b>가정통신문</b><small>사진 → 준비물</small></label>
-    <button data-go="f:add"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg><b>냉장고에 넣기</b><small>영수증·사진</small></button>
-    <button data-go="f:stock"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M6 10h12M9 6v2M9 13v3"/></svg><b>냉장고</b><small id="qa-fr">재고 보기</small></button>
-    <button data-go="f:menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg><b>오늘 뭐 먹지</b></button>
-    <button data-go="shop"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><b>장보기</b><small id="qa-sh"></small></button>
+    <button data-k="compose" data-go="compose"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><b>공지 쓰기</b></button>
+    <label for="ph" id="qa-ph" data-k="ph"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><b>가정통신문</b><small>사진 → 준비물</small></label>
+    <button data-k="fadd" data-go="f:add"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg><b>냉장고에 넣기</b><small>영수증·사진</small></button>
+    <button data-k="fstock" data-go="f:stock"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M6 10h12M9 6v2M9 13v3"/></svg><b>냉장고</b><small id="qa-fr">재고 보기</small></button>
+    <button data-k="fmenu" data-go="f:menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg><b>오늘 뭐 먹지</b></button>
+    <button data-k="shop" data-go="shop"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><b>장보기</b><small id="qa-sh"></small></button>
+    <button data-k="trip" data-go="trip" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19h19M3 12l4.5 1.5L17 8.5a1.8 1.8 0 0 1 2.5 2.4L8 17l-4-1.5z"/></svg><b>여행</b><small>일정·준비</small></button>
+    <button data-k="jian" data-go="jian" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><b>지안</b><small>준비물·테니스</small></button>
+    <button data-k="insta" data-go="more" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/></svg><b>인스타</b><small>반응할 글</small></button>
+    <button data-k="addshop" data-go="shopin" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><b>장보기에 넣기</b></button>
   </div>
   <div class="card" data-tab="notice">
     <div class="now-h">아이패드에 떠 있는 공지</div>
@@ -269,7 +276,11 @@
     <a class="shoot" style="text-decoration:none" href="shortcuts://run-shortcut?name=%EC%8A%A4%ED%8A%9C%EB%94%94%EC%98%A4%EB%A1%9C%20%EB%B3%B4%EB%82%B4%EA%B8%B0">🖼️ 사진·영상 고르기</a>
   </div>
   <div class="card" data-tab="set">
-    <div class="now-h">아침 8시 알림 <span style="font-size:12px">(공지 · 오늘 가족 일정 · 지안이 준비물 · 인스타 반응할 글(전날 저녁 7시 반에 고른 것))</span></div>
+    <div class="now-h">홈 바로가기 고르기 <span style="font-size:12px">(누른 순서대로 홈 맨 위에 보여요 · 이 휴대폰에만 저장)</span></div>
+    <div class="qa-pk" id="qa-pk"></div>
+  </div>
+  <div class="card" data-tab="set">
+    <div class="now-h">아침 8시 알림 <span style="font-size:12px">(공지 · 오늘 가족 일정 · 지안이 준비물 · 냉장고 오늘까지 먹을 것 · 인스타 반응할 글(전날 저녁 7시 반에 고른 것))</span></div>
     <div class="aw-st" id="pu"><span class="none">확인하는 중…</span></div>
     <div class="aw-b" id="pu-b"></div>
   </div>
@@ -357,9 +368,30 @@ function showTab(t) {
   window.scrollTo(0, 0);
   if (t === "trip" && window.TRIPS) { TRIP_JUMP = true; trRender(); }
 }
+/* 홈 바로가기 고르기: localStorage n_qa = 고른 순서의 키 목록 (없으면 처음 6칸) */
+var QA_DEF = ["compose", "ph", "fadd", "fstock", "fmenu", "shop"], QA_ALL = null;   // QA_ALL: 고르기 목록은 처음 순서 그대로
+function qaGet() { try { var v = JSON.parse(localStorage.getItem("n_qa") || "null"); if (v && v.length) return v; } catch (e) {} return QA_DEF.slice(); }
+function qaApply() {
+  var box = document.querySelector(".qa"), pk = document.getElementById("qa-pk"); if (!box) return;
+  var on = qaGet(), all = box.querySelectorAll("[data-k]"), i, h = "";
+  if (!QA_ALL) { QA_ALL = []; for (i = 0; i < all.length; i++) QA_ALL.push(all[i]); }
+  for (i = 0; i < all.length; i++) all[i].style.display = "none";
+  for (i = 0; i < on.length; i++) { var t = box.querySelector("[data-k='" + on[i] + "']"); if (t) { t.style.display = ""; box.appendChild(t); } }
+  if (!pk) return;
+  for (i = 0; i < QA_ALL.length; i++) { var k = QA_ALL[i].getAttribute("data-k"), n = on.indexOf(k); h += "<button data-q='" + k + "' class='" + (n > -1 ? "on" : "") + "'>" + (n > -1 ? (n + 1) + " · " : "") + QA_ALL[i].getElementsByTagName("b")[0].textContent + "</button>"; }
+  pk.innerHTML = h + "<button class='rs' data-q=''>처음대로</button>";
+  var bs = pk.getElementsByTagName("button");
+  for (i = 0; i < bs.length; i++) bs[i].onclick = function () {
+    var k = this.getAttribute("data-q"), l = qaGet(), n = l.indexOf(k);
+    if (!k) l = QA_DEF.slice(); else if (n > -1) { if (l.length > 1) l.splice(n, 1); } else l.push(k);
+    try { localStorage.setItem("n_qa", JSON.stringify(l)); } catch (e) {}
+    qaApply();
+  };
+}
 /* 바로가기: 탭 이름, compose(새 공지 칸), f:보기(냉장고 앱 화면) */
 function goTo(g) {
   if (g.indexOf("f:") === 0) { location.href = "fridge.html" + (g === "f:stock" ? "" : "?v=" + g.slice(2)); return; }
+  if (g === "shopin") { showTab("shop"); setTimeout(function () { document.getElementById("sh-in").focus(); }, 300); return; }
   if (g === "compose") { showTab("notice"); var c = document.getElementById("compose"); c.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { document.getElementById("t").focus(); }, 350); return; }
   showTab(g);
 }
@@ -370,7 +402,7 @@ function frSum(d) {
   var t = Date.parse(d.today || ""), over = 0, soon = 0, names = [], lim = d.soon || 3;
   d.items.forEach(function (x) { if (!x.exp || isNaN(t)) return; var n = Math.round((Date.parse(x.exp) - t) / 864e5);
     if (n < 0) over++; else if (n <= lim) { soon++; if (names.length < 2) names.push(x.name); } });
-  return { n: d.items.length, over: over, soon: soon, names: names };
+  return { n: d.items.length, over: over, soon: soon, names: names, ib: (d.inbox || []).length };
 }
 function frShow() {
   if (!FR) return;
@@ -395,6 +427,7 @@ function sumRender() {
     if (tr) { var pn = trPrepN(tr); row("#12A06A", "여행", e(tr.title) + " " + trStatus(tr).s + (pn.n ? " · 준비 " + pn.d + "/" + pn.n : ""), "trip"); } }
   if (window.TN) row(TN.left > 0 ? "#8B95A1" : "#E8590C", "테니스", TN.used + "/" + TN.size + "회" + (TN.left > 0 ? " · " + TN.left + "회 남음" : " · 결제 필요"), "jian", TN.left <= 0);
   row(FR && (FR.over || FR.soon) ? "#E8590C" : "#8B5CF6", "냉장고", !FR ? "재고·기한 보기" : FR.over || FR.soon ? (FR.names.length ? e(FR.names.join("·")) + " 먼저 · " : "") + "급한 것 " + (FR.over + FR.soon) + "개" : "급한 것 없어요 · 재고 " + FR.n + "개", "f:stock", FR && FR.over > 0);
+  if (FR && FR.ib) row("#2B6FE6", "장 본 것", FR.ib + "개 재고로 넣을 것", "f:stock");
   if (window.IGN) row("#12A06A", "인스타", IGN + "개 반응할 글", "more");
   el.innerHTML = rows.join("");
   var bs = el.getElementsByTagName("button");
@@ -410,6 +443,7 @@ function setBadge(t, n) {
   var gs = document.querySelectorAll("[data-go]");
   for (var g = 0; g < gs.length; g++) gs[g].onclick = function () { goTo(this.getAttribute("data-go")); };
   document.getElementById("ph").addEventListener("change", function () { if (this.files && this.files.length) showTab("jian"); });
+  qaApply();
   var t = "notice"; try { t = localStorage.getItem("n_tab") || "notice"; } catch (e) {}
   showTab(t);
 })();
@@ -525,8 +559,8 @@ if (!API || !TOKEN) {
     var a = [], b = [], h = "", i, j, g = {}, zs;
     for (i = 0; i < SH.length; i++) (SH[i].done ? b : a).push(SH[i]);
     setBadge("shop", a.length); sumRender();
-    var SRC = { "다먹음": "다 먹음에서", "메뉴": "메뉴 추천에서", "냉장고앱": "냉장고 앱에서" };
-    var row = function (x) { var sub = [x.q, x.by, SRC[x.src]].filter(Boolean).join(" · ");   // 수량·메모, 넣은 사람·경로 (없으면 예전 그대로)
+    var SRC = { "다먹음": "다 먹음에서", "메뉴": "메뉴 추천에서", "냉장고앱": "냉장고 앱에서", "주기": "살 때가 돼서" };
+    var row = function (x) { var sub = [x.q, x.by, SRC[x.src], !x.done && window.SHP && SHP[x.t] ? "지난번 " + SHP[x.t] : ""].filter(Boolean).join(" · ");   // 지난 가격: 영수증·주문내역에서 (3-12)   // 수량·메모, 넣은 사람·경로 (없으면 예전 그대로)
       return "<div class='si" + (x.done ? " done" : "") + "' data-id='" + esc(x.id) + "'><span class='ck' data-k='chk'>" + (x.done ? "✓" : "") + "</span><span class='tx' data-k='chk'>" + esc(x.t) +
         (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span><span class='ed' data-k='memo' role='button' aria-label='수량·메모'>✎</span><span class='x' data-k='del' role='button' aria-label='지우기'>✕</span></div>"; };
     for (i = 0; i < a.length; i++) { var z = SHZ.indexOf(a[i].z) > -1 ? a[i].z : "기타"; (g[z] = g[z] || []).push(a[i]); }   // 구역순으로 묶기, 구역 없는 것은 맨 아래
@@ -555,14 +589,14 @@ if (!API || !TOKEN) {
     var who = ""; try { who = JSON.parse(localStorage.getItem("f_who") || '""'); } catch (e) {}   // 냉장고 앱에서 고른 이름 (넣은 사람·장 본 사람 표시용)
     call("type=shop&act=" + act + q + (who ? "&by=" + encodeURIComponent(who) : ""), function (r) {
       if (!r || !r.shop) { $("sh-m").innerHTML = "저장하지 못했어요. 다시 해 주세요."; return; }
-      SH = r.shop; if (r.zones) SHZ = r.zones; shRender(); $("sh-m").innerHTML = "저장했어요 · 아이패드에 1분 안에 보여요";
+      SH = r.shop; if (r.zones) SHZ = r.zones; if (r.prices) window.SHP = r.prices; shRender(); $("sh-m").innerHTML = "저장했어요 · 아이패드에 1분 안에 보여요";
       if (r.have && r.have.length) { var hv = []; for (var i = 0; i < r.have.length; i++) hv.push(esc(r.have[i].msg)); $("sh-m").innerHTML += "<br>🧊 냉장고에 있어요: " + hv.join(", "); }   // 냉장고 재고 (Fridge.gs frHave)
     });
   }
   function shAdd() { var v = $("sh-in").value.replace(/^\s+|\s+$/g, ""); if (!v) return; $("sh-in").value = ""; shDo("add", "&item=" + encodeURIComponent(v)); }
   $("sh-b").onclick = shAdd;
   $("sh-in").onkeydown = function (e) { if (e.keyCode === 13) { e.preventDefault(); shAdd(); } };
-  call("type=shop", function (r) { if (r && r.shop) { SH = r.shop; if (r.zones) SHZ = r.zones; shRender(); } else $("sh-l").innerHTML = "<div class='none'>불러오지 못했어요</div>"; });
+  call("type=shop", function (r) { if (r && r.shop) { SH = r.shop; if (r.zones) SHZ = r.zones; if (r.prices) window.SHP = r.prices; shRender(); } else $("sh-l").innerHTML = "<div class='none'>불러오지 못했어요</div>"; });
   /* ---------- 인스타 '오늘 반응할 글' (Insta.gs): 누르면 인스타에서 열림, '했어요'로 목록에서 빼기 ---------- */
   // 가장 최근의 오후 7시 반(맥 스튜디오 lib/engage.ts lastSlot과 같은 셈). 그 뒤에 받은 목록이 없으면 맥이 꺼져 있었던 것
   function igSlot() { var d = new Date(); d.setHours(19, 30, 0, 0); if (d > new Date()) d.setDate(d.getDate() - 1); return d; }

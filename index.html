@@ -367,6 +367,8 @@
   #h-shop .it { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   #h-shop.none { color: var(--mist); font-size: 1.37vw; }
   #h-shop .go { float: right; color: var(--mist); }
+  #h-shop .fr { margin-top: 0.3vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--foam); }
+  #h-shop .fr b { color: var(--city); margin-right: 0.6vw; } #h-shop .fr .od { color: #E8590C; } #h-shop .fr small { color: var(--mist); font-size: 1.37vw; margin-left: 0.6vw; }
   .shop-add { display: -webkit-flex; display: flex; margin: 0.4vw 0 1.2vw; }
   .shop-add input { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; font-size: 2.05vw; padding: 1vw 1.4vw; border: 0.15vw solid #C9D3E0; border-radius: 0.9vw; margin-right: 1vw; }
   .shop-l .si { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 2.05vw; padding: 1vw 0.4vw; border-bottom: 1px solid #E3E8EF; }
@@ -2213,6 +2215,7 @@ window.onAway = function (d) {
   if (d && d.chime !== undefined) loadChime(d.chime);
   if (d && d.tennis) setTennis(d.tennis);
   if (d && d.shop) setShop(d.shop);
+  if (d) setFr(d.fr);
   if (d && d.prep) { var k = JSON.stringify(d.prep); if (k !== PREP_KEY) { PREP_KEY = k; PREP = d.prep; if (AWAY) renderAway(true); else renderEvents(); } }
   if (d && d.away) setAwayCfg(d.away); if (d && d.notices) window.onNotice(d);
 };
@@ -2655,6 +2658,20 @@ function renderMainDday() {
 
 /* ---------------- 장보기 (메인 일정 칸 맨 아래 + 휴대폰) ---------------- */
 var SHOP = null, SHOP_KEY = "", SHOP_OPEN = false;
+/* 냉장고 요약 (7-1·7-3·7-4): 장보기 칸 아래 한 줄. 못 받으면 30분까지는 이전 내용, 그 뒤엔 숨김 */
+var FR = null, FR_AT = 0, FR_KEY = "";
+function setFr(f) {
+  if (f) { FR = f; FR_AT = Date.now(); } else if (Date.now() - FR_AT > 30 * 60000) FR = null;
+  var k = FR ? JSON.stringify([FR.soon, FR.more, FR.toss]) : "";
+  if (k === FR_KEY) return;
+  FR_KEY = k; if (!AWAY) renderEvents();   // 장보기 칸 높이가 바뀌니 일정 칸을 다시 맞춤
+}
+function frLine() {
+  if (!FR || (!FR.soon.length && !FR.toss)) return "";
+  var a = [];
+  for (var i = 0; i < FR.soon.length; i++) { var x = FR.soon[i]; a.push("<span" + (x.d < 0 ? " class='od'" : "") + ">" + esc(x.n) + " " + (x.d < 0 ? "지남" : x.d === 0 ? "오늘" : "D-" + x.d) + "</span>"); }
+  return "<div class='fr'><b>🧊 곧 먹을 것</b>" + (a.length ? a.join(" · ") + (FR.more ? " 외 " + FR.more : "") : "없어요") + (FR.toss ? "<small>이번 주 버림 " + FR.toss + "</small>" : "") + "</div>";
+}
 function setShop(L) {
   var k = JSON.stringify(L); if (k === SHOP_KEY) return;
   SHOP_KEY = k; SHOP = L;
@@ -2668,7 +2685,7 @@ function renderShopMain() {
   for (var i = 0; i < SHOP.length; i++) if (!SHOP[i].done) left.push(esc(SHOP[i].t));
   el.style.display = "";
   el.className = "hit no-nav" + (left.length ? "" : " none");
-  setHtml(el, left.length ? "<div class='it'><span class='sh'>🛒 장보기 " + left.length + "</span>" + left.join(" · ") + "</div>" : "🛒 장보기 · 살 것이 없어요<span class='go'>＋ 넣기</span>");
+  setHtml(el, (left.length ? "<div class='it'><span class='sh'>🛒 장보기 " + left.length + "</span>" + left.join(" · ") + "</div>" : "🛒 장보기 · 살 것이 없어요<span class='go'>＋ 넣기</span>") + frLine());
 }
 function openShop() { SHOP_OPEN = true; $("shop-msg").innerHTML = ""; $("shop-in").value = ""; renderShopModal(); $("shopm").style.display = ""; }
 function closeShop() { SHOP_OPEN = false; $("shopm").style.display = "none"; try { $("shop-in").blur(); } catch (e) {} }
@@ -2687,7 +2704,9 @@ function shopDo(act, q) {
 }
 window.onShop = function (d) {
   if (!d || !d.shop) { $("shop-msg").innerHTML = "저장하지 못했어요. 다시 해 주세요."; return; }
-  $("shop-msg").innerHTML = "저장했어요"; SHOP_KEY = ""; setShop(d.shop);
+  var hv = [];
+  if (d.have) for (var i = 0; i < d.have.length; i++) hv.push(esc(d.have[i].msg));
+  $("shop-msg").innerHTML = hv.length ? "🧊 " + hv.join(" / ") : "저장했어요"; SHOP_KEY = ""; setShop(d.shop);
 };
 function shopAddFromInput() {
   var v = $("shop-in").value.replace(/^\s+|\s+$/g, ""); if (!v) return;
@@ -2864,7 +2883,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261214175112";
+var PAGE_VERSION = "20261214220946";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

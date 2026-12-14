@@ -31,6 +31,7 @@
   .inbox { margin-top: 12px; background: var(--blue2); border-radius: 16px; padding: 14px 16px; }
   .inbox h2 { margin: 0 0 10px; font-size: 15px; color: var(--navy); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .due { background: #FFF4E6; } .due h2 { color: #8A4B08; } .due .chip small { color: #8A6D4B; font-size: 12px; }
   .chip { min-height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: var(--card); font-size: 14px; }
   .main-b { width: 100%; min-height: 48px; margin-top: 10px; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font-size: 16px; font-weight: 700; }
   .main-b:disabled { opacity: .5; }
@@ -294,7 +295,9 @@ function topHtml() {
   return `<div class="sum"><div><span>지남</span><b style="color:var(--over)">${over}</b></div><div><span>오늘까지</span><b style="color:var(--soon)">${today}</b></div><div><span>${D.soon}일 안</span><b style="color:var(--soon)">${soon}</b></div></div>
   ${ib.length ? `<section class="inbox"><h2>장 본 것 ${ib.length}개${ib[0].by ? ' · ' + esc(ib[0].by) : ''}</h2>
     <div class="chips">${ib.map((x) => `<button class="chip" data-a="inone" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>
-    <button class="main-b" data-a="inall">재고로 넣기</button></section>` : ''}`;
+    <button class="main-b" data-a="inall">재고로 넣기</button></section>` : ''}
+  ${(D.due || []).length ? `<section class="inbox due"><h2>살 때가 됐어요 · 보통 이만큼마다 사요</h2>
+    <div class="chips">${D.due.map((x) => `<button class="chip" data-a="dueadd" data-v="${esc(x.n)}">＋ ${esc(x.n)} <small>${x.every}일마다</small></button>`).join('')}</div></section>` : ''}`;
 }
 function tabsHtml() {
   return `<div class="seg" role="tablist">${['전체', '냉장', '냉동', '실온'].map((t) => `<button role="tab" data-a="tab" data-v="${t}" class="${UI.tab === t ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -410,7 +413,7 @@ function reviewFill() {
       <div class="l2"><div class="qty"><button data-a="rvq" data-v="-1" aria-label="하나 빼기">−</button><b>${x.qty}${esc(x.unit || '개')}</b><button data-a="rvq" data-v="1" aria-label="하나 더하기">+</button></div>
         <div class="seg">${['냉장', '냉동', '실온'].map((l) => `<button data-a="rvloc" data-v="${l}" class="${x.loc === l ? 'on' : ''}">${l}</button>`).join('')}</div>
         <input type="date" data-f="exp" value="${esc(x.exp)}" aria-label="소비기한">${x.exp ? `<span class="src ${x.src === '포장' ? 'pk' : 'es'}">${SRC[x.src] || ''}</span>` : ''}
-        ${x.shop ? '<span class="tag">장보기 체크</span>' : ''}</div></div>`).join('') +
+        ${x.shop ? '<span class="tag">장보기 체크</span>' : ''}${x.price ? `<span class="src">${x.price.toLocaleString()}원</span>` : ''}</div></div>`).join('') +
     `<div class="foot"><button class="s" data-a="aipick" data-v="${R.kind}">다시 읽기</button>${R.items.length ? `<button class="p" data-a="rvsave" ${on.length && !R.saving ? '' : 'disabled'}>${R.saving ? '넣는 중…' : on.length + '개 재고에 넣기'}</button>` : ''}</div>` +
     (EST.some((k) => R.items.some((x) => x.src === k)) ? `<p class="note">‘추정’은 포장 표시를 못 읽어 품목사전·AI로 정한 기한이에요. 날짜를 눌러 고칠 수 있어요.</p>` : '');
 }
@@ -472,6 +475,7 @@ function menuFill() {
 const SKEL_SET = () => `<h2 class="sec">내 이름 · 기록과 장보기에 남아요</h2><div id="s-who"></div>
   <h2 class="sec">곧 먹을 것 기준 · 기한이 이만큼 남으면 주황색</h2><div id="s-soon"></div>
   <h2 class="sec">AI 사용 (사진 읽기·메뉴 추천) · 집 전체</h2><div id="s-ai"></div>
+  <h2 class="sec">장보기 알림 · 누가 장보기에 넣으면 다른 사람 휴대폰에</h2><div id="s-sp"></div>
   <h2 class="sec">최근 한 일 · 되돌리기 (10개)</h2><div class="card" id="s-undo"></div>
   <h2 class="sec">품목사전 · 기본 보관일수·구역·별칭</h2>
   <label class="search" style="margin-top:0"><input id="dq" type="search" aria-label="품목사전 찾기" placeholder="품목 찾기" value="${esc(UI.dq || '')}"></label>
@@ -485,6 +489,7 @@ function setFill() {
   $('#s-who').innerHTML = seg([['상석', '상석'], ['현주', '현주']], 'setwho', WHO);
   $('#s-soon').innerHTML = seg([1, 2, 3, 5, 7].map((n) => [n, n + '일']), 'setsoon', D.soon);
   $('#s-ai').innerHTML = seg([[1, '켜기'], [0, '끄기']], 'setai', D.ai ? 1 : 0) + `<p class="note">끄면 직접 입력과 ‘먼저 먹을 재료’만 보여요</p>`;
+  $('#s-sp').innerHTML = seg([[1, '켜기'], [0, '끄기']], 'setsp', D.shopPush === false ? 0 : 1) + `<p class="note">가족앱에서 알림을 켠 휴대폰에 와요. 같은 사람은 3분에 한 번만</p>`;
   const U = UI.undo;
   $('#s-undo').innerHTML = !U ? '<div class="li">불러오는 중…</div>' : U.err ? `<div class="li">${esc(U.err)}</div>` : !U.list.length ? '<div class="li">되돌릴 것이 없어요</div>' :
     U.list.map((u) => `<div class="li"><span class="t">${esc(u.label)}<small>${esc(u.at)}${u.by ? ' · ' + esc(u.by) : ''}</small></span><button class="u" data-a="undo" data-v="${esc(u.id)}" ${Q.length || U.busy ? 'disabled' : ''}>되돌리기</button></div>`).join('') +
@@ -646,6 +651,11 @@ document.addEventListener('click', (e) => {
   if (a === 'mshop') { const m = UI.menu.list[+b.dataset.v], need = m.missing.filter((x) => !x.opt).map((x) => x.n), buy = need.length ? need : m.missing.map((x) => x.n);
     return enqueue({ k: 'shop', act: 'add', p: { item: buy.join(','), src: '메뉴' } }); }
   if (a === 'mvexp') { $('#e-d').value = b.dataset.v; UI.open.src = '추정'; $('#e-mv').innerHTML = '<p class="mv">기한을 바꿨어요 · 저장을 눌러 주세요</p>'; return; }
+  if (a === 'dueadd') { D.due = D.due.filter((x) => x.n !== b.dataset.v); render(); return enqueue({ k: 'shop', act: 'add', p: { item: b.dataset.v, src: '주기' } }); }
+  if (a === 'setsp') {
+    const v = b.dataset.v === '1'; D.shopPush = v; render();
+    return call('type=fridge&act=set&k=' + encodeURIComponent('장보기알림') + '&v=' + (v ? 1 : 0)).then((r) => toast(!r || r.error ? '바꾸지 못했어요' : v ? '장보기 알림을 켰어요' : '장보기 알림을 껐어요')).catch(() => toast('연결을 확인해 주세요'));
+  }
   if (a === 'setai') {
     const v = b.dataset.v === '1'; close(); D.ai = v; render();
     return call('type=fridge&act=set&k=' + encodeURIComponent('AI사용') + '&v=' + (v ? 1 : 0)).then((r) => {
