@@ -52,7 +52,7 @@ function tripAsk(json) {
   var a = JSON.parse(json), cats = (a.cats || []).filter(function (c) { return TRIP_CATS.indexOf(c) >= 0; });
   if (!/^[\w-]{1,40}$/.test(a.trip || '') || !/^\d{4}-\d{2}-\d{2}$/.test(a.day || '') || !cats.length) throw new Error('요청 모양이 아니에요');
   var l = tripAsks();
-  l.push({ id: 'a' + Date.now().toString(36), trip: a.trip, day: a.day, area: String(a.area || '').slice(0, 30), cats: cats, note: String(a.note || '').slice(0, 100), at: Date.now() });
+  l.push({ id: 'a' + Date.now().toString(36), trip: a.trip, day: a.day, area: String(a.area || '').slice(0, 30), cats: cats, count: Math.min(15, Math.max(3, +a.count || 8)), note: String(a.note || '').slice(0, 100), at: Date.now() });
   tripPropSave('trip_ask', l.slice(-10));
   return { ok: 1, asks: l.slice(-10) };
 }

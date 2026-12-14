@@ -197,7 +197,7 @@ prep.money = [{ id, text, amount, done }]   // done: 결제함
 
 ### 4-12. ✨ 추천 받기 — [후보] 탭 (2026-12-15)
 
-- 휴대폰: 날짜·지역·분류(식당/카페·간식/쇼핑/식물·가게/아이/구경)·바라는 것을 골라 요청 → `GET ?type=trip&ask={json}` → 서버 속성 `trip_ask`(최근 10건, 3일 지나면 안 보임).
+- 휴대폰: 버튼으로 고름 — 날짜 → 지역 → 종목 **한 가지**(식당/카페·간식/쇼핑/식물·가게/아이/구경) → 몇 곳(5·10·15, `count`) → 조건 칩(아이 메뉴·유모차·주차 등)·메모. 한 종목씩 여러 곳을 받아요. 요청 → `GET ?type=trip&ask={json}` → 서버 속성 `trip_ask`(최근 10건, 3일 지나면 안 보임).
 - 맥 스튜디오(`studio/lib/tripask.ts`, 서버가 켜져 있을 때 5분마다): `?type=trip&asks=1`로 요청을 가져가 웹 검색(Claude `askWeb`)으로 실제 가게를 찾고, 웹에 적힌 인스타 아이디는 계정 조회(Business Discovery)로 확인해 최근 게시물을 `src`로 붙여 `POST {type:'tripfound', ask, cands | error}`로 보냄.
   - 인스타 해시태그 검색은 메타 앱 심사(Public Content Access)가 필요해서 쓰지 않아요. API로 읽기만 해서 풀노리 계정의 검색 기록·피드에는 남지 않아요.
 - 서버는 받은 후보를 `trips`에 직접 넣지 않고 `trip_found`에 둬요(휴대폰이 묶음을 통째로 덮어써서 사라질 수 있음). 휴대폰이 다음에 불러올 때 그 여행 `cands`에 넣고 저장한 뒤 `?type=trip&seen=id,…`로 지워요.
