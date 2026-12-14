@@ -19,6 +19,7 @@
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   .wrap { max-width: 720px; margin: 0 auto; }
+  .back { display: inline-flex; align-items: center; min-height: 40px; margin: -6px 0 4px -4px; padding: 0 4px; color: #2F6FE0; font-size: 16px; font-weight: 600; text-decoration: none; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
   .pill { min-height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--card); font-size: 14px; }
@@ -93,6 +94,7 @@
 <body>
 <div class="wrap" id="app"></div>
 <nav id="nav" hidden>
+  <button onclick="location.href='notice.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>가족앱</button>
   <button data-a="view" data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 9h14M8 5v2M8 12v3"/></svg>재고</button>
   <button data-a="view" data-v="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>추가</button>
   <button disabled aria-label="메뉴 추천 (준비 중)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 11h16a8 8 0 0 1-16 0zM9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg>메뉴</button>
@@ -285,7 +287,7 @@ function render() {
   const want = UI.view + (D ? '1' : '0');
   if (built !== want) {   // 화면을 바꿀 때만 통째로 그림 (입력칸은 다시 그리지 않아야 한글 입력이 안 끊김)
     built = want;
-    $('#app').innerHTML = `<header><h1>${UI.view === 'add' ? '재고에 넣기' : '우리집 냉장고'}</h1><div style="display:flex;gap:8px;align-items:center">
+    $('#app').innerHTML = `<a class="back" href="notice.html">‹ 가족앱으로</a><header><h1>${UI.view === 'add' ? '재고에 넣기' : '우리집 냉장고'}</h1><div style="display:flex;gap:8px;align-items:center">
       <span class="pend" id="pend"></span><button class="pill" data-a="who" id="whob"></button></div></header>` + (D ? SKEL[UI.view]() : '<div class="empty">불러오는 중…</div>');
   }
   $('#pend').textContent = Q.length ? '저장 대기 ' + Q.length : '';

@@ -796,6 +796,7 @@ function doPost(e) {
     if (p.type === 'setchime') return jsonOut(setChimeMine(p.data, p.mime));
     if (p.type === 'unsubscribe') return jsonOut(delPushSub(p.endpoint));
     if (p.type === 'saveprep') { var sv = savePrep(p.items || []); return jsonOut({ prep: sv.prep, cal: sv.cal }); }
+    if (p.type === 'tripsave') return jsonOut(tripSave(p.trip));   // Trip.gs (휴대폰에서 고친 여행 일정)
     if (p.type === 'insta' || p.picks) return jsonOut(instaPost(p));   // 맥 스튜디오의 인스타 반응할 글 (Insta.gs)
     return jsonOut({ error: '알 수 없는 요청' });
   } catch (err) { return jsonOut({ error: String(err) }); }
