@@ -157,6 +157,33 @@
   .tr-lb input { background: var(--ink); }
   .tr-add { width: 100%; margin-top: 12px; border: 2px dashed #C9D3E0; border-radius: 14px; min-height: 50px; background: none; color: var(--city); font: 700 16px/1 inherit; }
   .tr-ck .x { margin-left: auto; border: 0; background: none; color: var(--red); font: 600 14px/1 inherit; min-height: 36px; padding: 0 4px; }
+  /* 여행 플래너: 목록 카드 · 여행 위쪽 · 사전 준비 */
+  .tr-card { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--ink); cursor: pointer; }
+  .tr-card:first-child { border-top: 0; }
+  .tr-card.after { opacity: .6; }
+  .tr-emo { flex: none; width: 46px; height: 46px; border-radius: 14px; background: var(--ink); font-size: 26px; line-height: 46px; text-align: center; }
+  .tr-cb { flex: 1; min-width: 0; }
+  .tr-ct { font-size: 17px; font-weight: 700; }
+  .tr-cd { font-size: 13px; color: var(--mist); }
+  .tr-bar { height: 6px; border-radius: 3px; background: var(--ink); margin: 6px 0 3px; overflow: hidden; }
+  .tr-bar i { display: block; height: 100%; background: #1C9467; border-radius: 3px; }
+  .tr-badge { flex: none; font-size: 13px; font-weight: 800; border-radius: 10px; padding: 5px 9px; background: var(--ink); color: var(--mist); }
+  .tr-badge.before { background: #FFF1E0; color: #B45309; } .tr-badge.during { background: #E3F4EC; color: #1C6B4A; }
+  .tr-back { border: 0; background: none; color: var(--city); font: 600 16px/1 inherit; padding: 4px 0 12px; }
+  .tr-hero { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .tr-hero > div { flex: 1; }
+  .tr-hero .tr-emo { background: var(--tide); }
+  .tr-seg { margin-bottom: 14px; background: #DFE5EE; }
+  .tr-seg button small { font-size: 12px; font-weight: 600; color: var(--mist); }
+  .tr-sh { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .tr-sh b { font-size: 17px; } .tr-sh span { font-size: 13px; color: var(--mist); }
+  .tr-sh button { margin-left: auto; border: 0; background: var(--ink); color: var(--mist); border-radius: 9px; min-height: 32px; padding: 0 12px; font: 600 13px/1 inherit; }
+  .tr-cat { margin: 12px 0 2px; font-size: 13px; font-weight: 700; color: #7A8799; }
+  .tr-ck.lk { flex-wrap: wrap; } .tr-ck.lk a { flex: 1; color: var(--city); text-decoration: none; word-break: break-all; } .tr-ck.lk small { width: 100%; color: var(--mist); }
+  .tr-pa { margin-top: 10px; } .tr-pa select { flex: none; border: 1px solid #C9D3E0; border-radius: 10px; padding: 0 6px; font-size: 15px; background: #fff; }
+  .tr-2 { display: flex; gap: 8px; } .tr-2 label { flex: 1; }
+  .tr-form .pushchk { color: var(--foam); }
+  .aw-b button.really { background: var(--red); color: #fff; }
 </style>
 </head>
 <body>
@@ -235,7 +262,7 @@
 
 <nav class="tabbar" id="tabbar">
   <button data-t="notice"><i>📢</i>공지</button>
-  <button data-t="trip" id="tb-trip" style="display:none"><i>✈️</i>여행</button>
+  <button data-t="trip" id="tb-trip"><i>✈️</i>여행</button>
   <button data-t="shop"><i>🛒</i>장보기<b class="bd" id="bd-shop"></b></button>
   <button data-t="jian"><i>🧒</i>지안</button>
   <button data-t="insta"><i>🌿</i>인스타<b class="bd" id="bd-insta"></b></button>
@@ -313,7 +340,7 @@ function showTab(t) {
   document.getElementById("ttl").textContent = TABS[t];
   try { localStorage.setItem("n_tab", t); } catch (e) {}
   window.scrollTo(0, 0);
-  if (t === "trip" && window.TRIP) { TRIP_JUMP = true; trRender(); }
+  if (t === "trip" && window.TRIPS) { TRIP_JUMP = true; trRender(); }
 }
 function setBadge(t, n) { var b = document.getElementById("bd-" + t); if (!b) return; b.textContent = n > 9 ? "9+" : n; b.className = "bd" + (n > 0 ? " on" : ""); }
 (function () {
@@ -756,13 +783,151 @@ if (!API || !TOKEN) {
       });
     });
   };
-  /* ---------- ✈️ 여행: 서버(Trip.gs)에서 받아 날짜별로 세로 목록. ✏️ 고치기로 더하고 빼고 고침 ---------- */
-  var TRIP = null, TRIP_D = "", TRIP_JUMP = true, TR_EDIT = false, TR_FORM = null, TR_DEL = "";
+  /* ---------- ✈️ 여행 플래너: 여행 목록 → 여행마다 [사전 준비] [여행 일정] ----------
+   * 서버(Trip.gs)에 여행 묶음(TRIPS)을 통째로 저장해 가족 휴대폰 모두 같은 내용을 봐요.
+   * 사전 준비 = 예약 확인 · 할 일 · 짐 싸기(분류별) · 링크·메모, 체크도 가족 모두 함께 */
+  var TRIPS = null, TRIP = null, TRIP_D = "", TRIP_JUMP = true, TR_VIEW = "list", TR_TAB = "plan";
+  var TR_EDIT = false, TR_FORM = null, TR_DEL = "", TR_PE = "", TR_NEW = false, TR_INFO = false, TR_SAVE_T = null, TR_PAST = false;
   var TR_F = [["t", "시간", "예: 16:10~17:00 · 틈새 · 대안"], ["name", "이름", "예: 사월오일"], ["icon", "아이콘", "예: 🌿"], ["addr", "주소", "지도에서 찾을 주소"],
               ["hours", "영업시간", ""], ["tel", "전화", "예: 0507-1234-5678"], ["ig", "인스타 계정", "@ 없이"], ["memo", "메모", ""], ["todo", "❗ 미리 할 일", "빨간 글씨로 보여요"], ["alt", "회색 표시", "예: 대안 · 간식 (비우면 일반 일정)"]];
+  var TR_SEC = [["book", "🎫 예약 확인", "예: 숙소 · 황남관 (054-620-5000)"], ["todo", "✅ 할 일", "예: 차량 점검"], ["pack", "🧳 짐 싸기", "챙길 것"], ["links", "🔗 링크 · 메모", "이름 (예: 맛집 블로그)"]];
+  var TR_PACK = { "필수": ["신분증", "지갑·카드", "휴대폰 충전기", "보조배터리"], "옷": ["갈아입을 옷 (일수만큼)", "잠옷", "속옷·양말", "겉옷"],
+    "세면·건강": ["칫솔·치약", "세안제·로션", "상비약 (해열제·밴드)", "물티슈"], "아이": ["아이 여벌 옷", "간식·물통", "장난감·책", "아이 상비약"], "기타": ["장바구니·비닐", "우산"] };
   function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-  function trTodo() { try { return JSON.parse(localStorage.getItem("trip_todo") || "{}"); } catch (e) { return {}; } }
+  function trId() { return "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function trDate(s) { return new Date(s + "T12:00:00"); }
+  function trMD(s) { var d = trDate(s); return (d.getMonth() + 1) + "/" + d.getDate() + "(" + "일월화수목금토".charAt(d.getDay()) + ")"; }
+  function trQ(v) { return esc(v || "").replace(/'/g, "&#39;"); }
+  function trStatus(t) {
+    var today = ymd(new Date());
+    if (today < t.start) return { k: "before", s: "D-" + Math.round((trDate(t.start) - trDate(today)) / 86400000) };
+    if (today > t.end) return { k: "after", s: "다녀왔어요" };
+    return { k: "during", s: "여행 " + (Math.round((trDate(today) - trDate(t.start)) / 86400000) + 1) + "일째" };
+  }
+  function trPrepN(t) {
+    var n = 0, d = 0, p = t.prep || {};
+    ["book", "todo", "pack"].forEach(function (k) { (p[k] || []).forEach(function (x) { n++; if (x.done) d++; }); });
+    return { n: n, d: d };
+  }
+  function trDaysFor(start, end, old) {   // 날짜 범위로 날 목록을 만들고, 이미 있던 날은 그대로 둠
+    var out = [], keep = {}, d = trDate(start), e = trDate(end);
+    (old || []).forEach(function (x) { keep[x.d] = x; });
+    for (var i = 0; d <= e && i < 60; i++) { var k = ymd(d); out.push(keep[k] || { d: k, label: (d.getMonth() + 1) + "/" + d.getDate(), title: "", stay: "", items: [] }); d.setDate(d.getDate() + 1); }
+    return out;
+  }
+  function trPackFrom(prev) {
+    var out = [];
+    if (prev && prev.prep && prev.prep.pack && prev.prep.pack.length) prev.prep.pack.forEach(function (x) { out.push({ id: trId(), cat: x.cat, text: x.text }); });
+    else for (var c in TR_PACK) TR_PACK[c].forEach(function (x) { out.push({ id: trId(), cat: c, text: x }); });
+    return out;
+  }
+  function trNew(title, emoji, start, end, prev) {
+    return { id: trId(), title: title, emoji: emoji || "✈️", start: start, end: end, days: trDaysFor(start, end), prep: { book: [], todo: [], pack: trPackFrom(prev), links: [] } };
+  }
+  function trMigrate(L) {   // 예전 한 건짜리 여행을 묶음 첫 여행으로
+    var t = trNew(L.title || "여행", "🌿", L.start, L.end, null), done = {};
+    try { done = JSON.parse(localStorage.getItem("trip_todo") || "{}"); } catch (e) {}
+    t.days = L.days;
+    L.days.forEach(function (d) { if (d.stay) t.prep.book.push({ id: trId(), text: "숙소 " + d.label + " · " + d.stay.replace(/\s*\(확정\)/, "").replace(/미예약\s*/, ""), done: /확정/.test(d.stay) }); });
+    (L.todo || []).forEach(function (x) { t.prep.todo.push({ id: x.id || trId(), text: x.text, done: !!done[x.id] }); });
+    return t;
+  }
+  function trSave(msg, now) {   // 체크처럼 자주 누르는 건 잠깐 모았다가 한 번에 저장
+    if (TR_SAVE_T) clearTimeout(TR_SAVE_T);
+    TR_SAVE_T = setTimeout(function () {
+      TR_SAVE_T = null;
+      var m = $("tr-msg"); if (m) { m.className = "msg"; m.textContent = "저장하는 중…"; }
+      post({ type: "tripsave", trip: TRIPS }, function (d) {
+        var m2 = $("tr-msg"); if (!m2) return;
+        if (!d || d.error) { m2.className = "msg err"; m2.textContent = "저장하지 못했어요. " + (d && d.error ? d.error : ""); return; }
+        m2.className = "msg ok"; m2.textContent = (msg || "저장했어요") + " · 가족 모두 같은 내용이 보여요";
+      });
+    }, now ? 0 : 700);
+  }
+  function trRender() {
+    if (!TRIPS) return;
+    if (TR_VIEW === "trip" && TRIP) { if (TR_TAB === "prep") trRenderPrep(); else trRenderPlan(); }
+    else trRenderList();
+    if (TRIP_JUMP && TR_VIEW === "trip" && TR_TAB === "plan") {
+      TRIP_JUMP = false; var nx = $("tr").querySelector(".tr-it.next");
+      if (nx) setTimeout(function () { window.scrollTo(0, Math.max(0, nx.getBoundingClientRect().top + window.pageYOffset - 150)); }, 50);
+    }
+  }
+  /* ----- 여행 목록 ----- */
+  function trCard(t) {
+    var st = trStatus(t), pn = trPrepN(t), pc = pn.n ? Math.round(pn.d / pn.n * 100) : 0;
+    return "<div class='tr-card " + st.k + "' data-e='open' data-id='" + t.id + "'><div class='tr-emo'>" + esc(t.emoji || "✈️") + "</div><div class='tr-cb'>" +
+      "<div class='tr-ct'>" + esc(t.title) + "</div><div class='tr-cd'>" + trMD(t.start) + " ~ " + trMD(t.end) + "</div>" +
+      (st.k !== "after" ? "<div class='tr-bar'><i style='width:" + pc + "%'></i></div><div class='tr-cd'>사전 준비 " + pn.d + "/" + pn.n + "</div>" : "") +
+      "</div><span class='tr-badge " + st.k + "'>" + st.s + "</span></div>";
+  }
+  function trRenderList() {
+    var now = [], past = [], h = "", today = ymd(new Date());
+    TRIPS.slice().sort(function (a, b) { return a.start < b.start ? -1 : 1; }).forEach(function (t) { (t.end < today ? past : now).push(t); });
+    h += "<div class='card'>";
+    if (!now.length) h += "<div class='none'>다가오는 여행이 없어요</div>";
+    now.forEach(function (t) { h += trCard(t); });
+    if (TR_NEW) {
+      var last = TRIPS.length ? TRIPS[TRIPS.length - 1] : null;
+      h += "<div class='tr-form'><div class='now-h'>＋ 새 여행</div><label>여행 이름<input id='nt-title' placeholder='예: 여름 제주 가족여행'></label>" +
+        "<label>아이콘<input id='nt-emoji' value='✈️' maxlength='4'></label><div class='tr-2'><label>가는 날<input type='date' id='nt-start'></label><label>오는 날<input type='date' id='nt-end'></label></div>" +
+        (last ? "<label class='pushchk'><input type='checkbox' id='nt-pack' checked><span>지난 여행 짐 목록 이어 쓰기 <small>(" + esc(last.title) + ")</small></span></label>" : "") +
+        "<div class='aw-b'><button data-e='newcancel'>취소</button><button data-e='newsave' class='on'>만들기</button></div></div>";
+    } else h += "<button class='tr-add' data-e='new'>＋ 새 여행 만들기</button>";
+    h += "<div class='msg' id='tr-msg'></div></div>";
+    if (past.length) {
+      h += "<div class='card'><div class='now-h' data-e='past' style='cursor:pointer'>지난 여행 " + past.length + "개 " + (TR_PAST ? "▲" : "▼") + "</div>";
+      if (TR_PAST) past.reverse().forEach(function (t) { h += trCard(t); });
+      h += "</div>";
+    }
+    $("tr").innerHTML = h;
+    $("ttl").textContent = "여행";
+  }
+  /* ----- 여행 위쪽: 돌아가기 · 이름 · [사전 준비][여행 일정] ----- */
+  function trHead() {
+    var t = TRIP, st = trStatus(t), pn = trPrepN(t);
+    $("ttl").textContent = t.title;
+    return "<button class='tr-back' data-e='back'>‹ 여행 목록</button>" +
+      "<div class='tr-hero'><span class='tr-emo'>" + esc(t.emoji || "✈️") + "</span><div><div class='tr-cd'>" + trMD(t.start) + " ~ " + trMD(t.end) + "</div></div><span class='tr-badge " + st.k + "'>" + st.s + "</span></div>" +
+      "<div class='seg tr-seg'><button data-e='tab' data-v='prep' class='" + (TR_TAB === "prep" ? "on" : "") + "'>사전 준비 <small>" + pn.d + "/" + pn.n + "</small></button>" +
+      "<button data-e='tab' data-v='plan' class='" + (TR_TAB === "plan" ? "on" : "") + "'>여행 일정</button></div>";
+  }
+  /* ----- 사전 준비 ----- */
+  function trRenderPrep() {
+    var t = TRIP, p = t.prep = t.prep || {}, h = trHead();
+    TR_SEC.forEach(function (sec) {
+      var k = sec[0], list = p[k] = p[k] || [], ed = TR_PE === k, dn = 0;
+      list.forEach(function (x) { if (x.done) dn++; });
+      h += "<div class='card'><div class='tr-sh'><b>" + sec[1] + "</b>" + (k !== "links" ? "<span>" + dn + "/" + list.length + "</span>" : "") +
+           "<button data-e='pedit' data-s='" + k + "'>" + (ed ? "완료" : "편집") + "</button></div>";
+      if (!list.length) h += "<div class='none'>아직 없어요</div>";
+      var cats = [], cur = null;
+      if (k === "pack") list.forEach(function (x) { if (cats.indexOf(x.cat || "기타") < 0) cats.push(x.cat || "기타"); });
+      (k === "pack" ? cats : [null]).forEach(function (c) {
+        if (c) h += "<div class='tr-cat'>" + esc(c) + "</div>";
+        list.forEach(function (x) {
+          if (c && (x.cat || "기타") !== c) return;
+          var del = ed ? "<button class='x' data-e='pdel' data-s='" + k + "' data-id='" + x.id + "'>빼기</button>" : "";
+          if (k === "links") h += "<div class='tr-ck lk'><a href='" + trQ(/^https?:/.test(x.url) ? x.url : "https://" + x.url) + "' target='_blank'>🔗 " + esc(x.text || x.url) + "</a>" + (x.memo ? "<small>" + esc(x.memo) + "</small>" : "") + del + "</div>";
+          else h += "<div class='tr-ck" + (x.done ? " done" : "") + "' data-e='pchk' data-s='" + k + "' data-id='" + x.id + "'><b class='ck'>" + (x.done ? "✓" : "") + "</b><span>" + esc(x.text) + "</span>" + del + "</div>";
+        });
+      });
+      h += "<div class='shop-add tr-pa'>" + (k === "pack" ? "<select id='pc-pack'>" + (cats.length ? cats : ["필수"]).concat(cats.indexOf("기타") < 0 ? ["기타"] : []).map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("") + "</select>" : "") +
+           "<input id='pa-" + k + "' maxlength='80' placeholder='" + trQ(sec[2]) + "'>" + (k === "links" ? "" : "<button data-e='padd' data-s='" + k + "'>넣기</button>") + "</div>" +
+           (k === "links" ? "<div class='shop-add tr-pa'><input id='pu-links' maxlength='300' placeholder='주소 (https://…)' inputmode='url'><button data-e='padd' data-s='links'>넣기</button></div>" : "") + "</div>";
+    });
+    // 여행 정보(이름·날짜) 고치기 · 삭제
+    if (TR_INFO) h += "<div class='card tr-form'><div class='now-h'>여행 정보</div><label>여행 이름<input id='ti-title' value='" + trQ(t.title) + "'></label><label>아이콘<input id='ti-emoji' value='" + trQ(t.emoji) + "' maxlength='4'></label>" +
+      "<div class='tr-2'><label>가는 날<input type='date' id='ti-start' value='" + t.start + "'></label><label>오는 날<input type='date' id='ti-end' value='" + t.end + "'></label></div>" +
+      "<div class='aw-b'><button data-e='infocancel'>취소</button><button data-e='infosave' class='on'>저장</button></div>" +
+      "<div class='aw-b'><button data-e='tripdel' class='" + (TR_DEL === "trip" ? "really" : "") + "'>" + (TR_DEL === "trip" ? "한 번 더 누르면 여행 전체 삭제" : "🗑 이 여행 지우기") + "</button></div></div>";
+    else h += "<button class='tr-add' data-e='info'>여행 이름 · 날짜 고치기</button>";
+    h += "<div class='msg' id='tr-msg'></div>";
+    $("tr").innerHTML = h;
+  }
+  /* ----- 여행 일정 (날짜별 세로 목록) ----- */
   function trDay() { for (var i = 0; i < TRIP.days.length; i++) if (TRIP.days[i].d === TRIP_D) return TRIP.days[i]; return TRIP.days[0]; }
+  function trMins(it) { var m = /^(\d{1,2}):(\d{2})/.exec(it.t || ""); return m ? +m[1] * 60 + +m[2] : -1; }
   function trItem(it, cls, idx) {
     var tm = String(it.t || "").split("~");
     var tmH = esc(tm[0]) + (tm[1] ? "<small>~" + esc(tm[1]) + "</small>" : "");
@@ -772,129 +937,138 @@ if (!API || !TOKEN) {
     if (it.hours) info += "<div class='tr-ln'>🕘 " + esc(it.hours) + "</div>";
     if (it.tel) info += "<a class='tr-ln' href='tel:" + it.tel.replace(/[^0-9]/g, "") + "'>📞 " + esc(it.tel) + "</a>";
     if (it.ig) info += "<a class='tr-ln' href='https://www.instagram.com/" + encodeURIComponent(it.ig) + "/' target='_blank'>💬 @" + esc(it.ig) + "</a>";
+    var dk = TRIP_D + ":" + idx;
     var ed = TR_EDIT ? "<div class='tr-ed'><button data-e='edit' data-i='" + idx + "'>✏️ 고치기</button><button data-e='up' data-i='" + idx + "'>▲</button><button data-e='down' data-i='" + idx + "'>▼</button>" +
-      "<button data-e='del' data-i='" + idx + "' class='" + (TR_DEL === TRIP_D + ":" + idx ? "really" : "") + "'>" + (TR_DEL === TRIP_D + ":" + idx ? "한 번 더 누르면 삭제" : "🗑 빼기") + "</button></div>" : "";
+      "<button data-e='del' data-i='" + idx + "' class='" + (TR_DEL === dk ? "really" : "") + "'>" + (TR_DEL === dk ? "한 번 더 누르면 삭제" : "🗑 빼기") + "</button></div>" : "";
     return "<div class='tr-it" + cls + "'><div class='tr-tm' data-st='" + (cls.indexOf(" cur") >= 0 ? "지금" : "다음") + "'>" + tmH + "</div><div class='tr-bd'>" +
       "<div class='tr-nm'>" + (it.alt ? "<span class='tr-tag'>" + esc(it.alt) + "</span>" : "") + esc((it.icon ? it.icon + " " : "") + (it.name || "")) + "</div>" +
-      (info ? "<div class='tr-info'>" + info + "</div>" : "") +
-      (it.memo ? "<div class='tr-memo'>" + esc(it.memo) + "</div>" : "") +
+      (info ? "<div class='tr-info'>" + info + "</div>" : "") + (it.memo ? "<div class='tr-memo'>" + esc(it.memo) + "</div>" : "") +
       (it.todo ? "<span class='tr-todo'>❗ " + esc(it.todo) + "</span>" : "") + ed + "</div></div>";
   }
   function trFormH(it, idx) {
     var h = "<div class='tr-form'><div class='now-h'>" + (idx < 0 ? "＋ 일정 더하기" : "✏️ 일정 고치기") + "</div>";
-    for (var i = 0; i < TR_F.length; i++) h += "<label>" + TR_F[i][1] + "<input data-f='" + TR_F[i][0] + "' value='" + esc(it[TR_F[i][0]] || "").replace(/'/g, "&#39;") + "' placeholder='" + esc(TR_F[i][2]) + "'></label>";
+    for (var i = 0; i < TR_F.length; i++) h += "<label>" + TR_F[i][1] + "<input data-f='" + TR_F[i][0] + "' value='" + trQ(it[TR_F[i][0]]) + "' placeholder='" + trQ(TR_F[i][2]) + "'></label>";
     return h + "<div class='aw-b'><button data-e='cancel'>취소</button><button data-e='save' class='on'>저장</button></div></div>";
   }
-  function trSave(msg) {
-    $("tr-msg").className = "msg"; $("tr-msg").textContent = "저장하는 중…";
-    post({ type: "tripsave", trip: TRIP }, function (d) {
-      var m = $("tr-msg"); if (!m) return;
-      if (!d || d.error) { m.className = "msg err"; m.textContent = "저장하지 못했어요. " + (d && d.error ? d.error : ""); return; }
-      m.className = "msg ok"; m.textContent = (msg || "저장했어요") + " · 가족 휴대폰 모두 같은 일정이에요";
-    });
-  }
-  function trMins(it) { var m = /^(\d{1,2}):(\d{2})/.exec(it.t || ""); return m ? +m[1] * 60 + +m[2] : -1; }
-  function trRender() {
-    var T = TRIP, today = ymd(new Date()), day = trDay(), h = "";
+  function trRenderPlan() {
+    var T = TRIP, today = ymd(new Date()), day = trDay(), h = trHead();
     TRIP_D = day.d;
     h += "<div class='tr-days'>";
-    for (var j = 0; j < T.days.length; j++) {
-      var dd = T.days[j], wd = "일월화수목금토".charAt(new Date(dd.d + "T12:00:00").getDay());
-      h += "<button data-d='" + dd.d + "' class='" + (dd === day ? "on" : "") + (dd.d === today ? " today" : "") + "'>" + esc(dd.label) + "<small>" + wd + "</small></button>";
-    }
+    T.days.forEach(function (dd) {
+      h += "<button data-e='day' data-d='" + dd.d + "' class='" + (dd === day ? "on" : "") + (dd.d === today ? " today" : "") + "'>" + esc(dd.label) + "<small>" + "일월화수목금토".charAt(trDate(dd.d).getDay()) + "</small></button>";
+    });
     h += "</div><div class='card'>";
-    if (TR_EDIT) h += "<label class='tr-lb'>그날 제목<input id='tr-title' value='" + esc(day.title || "").replace(/'/g, "&#39;") + "'></label><label class='tr-lb'>숙소<input id='tr-stay' value='" + esc(day.stay || "").replace(/'/g, "&#39;") + "'></label>";
-    else h += "<div class='tr-hd'>" + esc(day.title) + "</div>" + (day.stay ? "<div class='tr-stay" + (/미예약/.test(day.stay) ? " no" : "") + "'>🏨 " + esc(day.stay) + "</div>" : "");
+    if (TR_EDIT) h += "<label class='tr-lb'>그날 제목<input id='tr-title' value='" + trQ(day.title) + "'></label><label class='tr-lb'>숙소<input id='tr-stay' value='" + trQ(day.stay) + "'></label>";
+    else h += "<div class='tr-hd'>" + esc(day.title || T.title) + "</div>" + (day.stay ? "<div class='tr-stay" + (/미예약/.test(day.stay) ? " no" : "") + "'>🏨 " + esc(day.stay) + "</div>" : "");
     h += "<div class='aw-b'><button data-e='mode' class='" + (TR_EDIT ? "on" : "") + "'>" + (TR_EDIT ? "✓ 고치기 끝" : "✏️ 일정 더하기 · 빼기 · 고치기") + "</button></div><div class='msg' id='tr-msg'></div></div>";
     var endM = function (it) { var m = /~(\d{1,2}):(\d{2})/.exec(it.t || ""); return m ? +m[1] * 60 + +m[2] : trMins(it) + 30; };
     var nowM = new Date().getHours() * 60 + new Date().getMinutes(), nextI = -1, nowI = false, isToday = day.d === today && !TR_EDIT;
     if (isToday) for (var k = 0; k < day.items.length; k++) { var it0 = day.items[k], mm = trMins(it0); if (!it0.alt && mm >= 0 && endM(it0) >= nowM) { nextI = k; nowI = mm <= nowM; break; } }
     h += "<div class='card'>";
-    for (var n = 0; n < day.items.length; n++) {
-      var it = day.items[n];
-      if (TR_FORM && TR_FORM.i === n) { h += trFormH(it, n); continue; }
+    day.items.forEach(function (it, n) {
+      if (TR_FORM && TR_FORM.i === n) { h += trFormH(it, n); return; }
       h += trItem(it, (it.alt ? " alt" : "") + (n === nextI ? " next" + (nowI ? " cur" : "") : "") + (isToday && nextI >= 0 && n < nextI && trMins(it) >= 0 && !it.alt ? " past" : ""), n);
-    }
-    if (!day.items.length) h += "<div class='none'>일정이 없어요</div>";
+    });
+    if (!day.items.length && !TR_EDIT) h += "<div class='none'>일정이 없어요 · 위 ✏️ 버튼으로 더해 보세요</div>";
     if (TR_EDIT) h += TR_FORM && TR_FORM.i < 0 ? trFormH({}, -1) : "<button class='tr-add' data-e='add'>＋ 이 날 일정 더하기</button>";
     h += "</div>";
-    var tdH = "";
-    if (T.todo) {
-      var done = trTodo(), left = 0;
-      for (var a = 0; a < T.todo.length; a++) if (!done[T.todo[a].id]) left++;
-      tdH += "<div class='card'><div class='now-h'>✅ 출발 전 할 일 · 남은 " + left + "개 <span style='font-size:12px'>(체크는 이 휴대폰에만 기억)</span></div>";
-      for (var b = 0; b < T.todo.length; b++) {
-        var td = T.todo[b];
-        tdH += "<div class='tr-ck" + (done[td.id] ? " done" : "") + "' data-id='" + esc(td.id) + "'><b class='ck'>" + (done[td.id] ? "✓" : "") + "</b><span>" + esc(td.text) + "</span>" +
-               (TR_EDIT ? "<button class='x' data-e='tddel' data-id='" + esc(td.id) + "'>빼기</button>" : "") + "</div>";
-      }
-      if (TR_EDIT) tdH += "<div class='shop-add' style='margin-top:10px'><input id='tr-td' maxlength='60' placeholder='할 일 더하기'><button data-e='tdadd'>넣기</button></div>";
-      tdH += "</div>";
-    }
-    if (tdH && today < T.start && !TR_EDIT) { var cut = h.indexOf("<div class='card'>"); h = h.slice(0, cut) + tdH + h.slice(cut); } else h += tdH;
     $("tr").innerHTML = h;
-    if (TRIP_JUMP && isToday) { TRIP_JUMP = false; var nx = $("tr").querySelector(".tr-it.next"); if (nx) setTimeout(function () { window.scrollTo(0, Math.max(0, nx.getBoundingClientRect().top + window.pageYOffset - 150)); }, 50); }
-    var db = $("tr").querySelectorAll(".tr-days button");
-    for (var c = 0; c < db.length; c++) db[c].onclick = function () { TRIP_D = this.getAttribute("data-d"); TRIP_JUMP = true; TR_FORM = null; TR_DEL = ""; trRender(); if (TRIP_D !== ymd(new Date())) window.scrollTo(0, 0); };
-    var cks = $("tr").querySelectorAll(".tr-ck");
-    for (var e = 0; e < cks.length; e++) cks[e].onclick = function (ev) {
-      if (ev.target.getAttribute("data-e")) return;
-      var all = trTodo(), id = this.getAttribute("data-id");
-      if (all[id]) delete all[id]; else all[id] = 1;
-      try { localStorage.setItem("trip_todo", JSON.stringify(all)); } catch (er) {}
-      trRender();
-    };
-    var eb = $("tr").querySelectorAll("[data-e]");
-    for (var f = 0; f < eb.length; f++) eb[f].onclick = trAct;
   }
-  function trKeepHead() {   // 고치기 중 입력한 제목·숙소를 잃지 않게
-    var d = trDay();
-    if ($("tr-title")) { d.title = $("tr-title").value.trim(); d.stay = $("tr-stay").value.trim(); }
-  }
-  function trAct(ev) {
-    ev.stopPropagation();
-    var a = this.getAttribute("data-e"), i = +this.getAttribute("data-i"), d = trDay();
-    if (a !== "del") TR_DEL = "";
-    if (a === "mode") { if (TR_EDIT) { trKeepHead(); TR_EDIT = false; TR_FORM = null; trRender(); trSave("고쳤어요"); return; } TR_EDIT = true; trRender(); return; }
+  function trKeepHead() { var d = trDay(); if ($("tr-title")) { d.title = $("tr-title").value.trim(); d.stay = $("tr-stay").value.trim(); } }
+  /* ----- 누르기: #tr 안의 [data-e] 하나로 처리 ----- */
+  $("tr").onclick = function (ev) {
+    var el = ev.target;
+    while (el && el !== this && !el.getAttribute("data-e")) el = el.parentNode;
+    if (!el || el === this) return;
+    if (el.tagName === "A") return;
+    var a = el.getAttribute("data-e"), i = +el.getAttribute("data-i"), s = el.getAttribute("data-s"), id = el.getAttribute("data-id");
+    if (a !== "del" && a !== "tripdel") TR_DEL = "";
+    // 목록
+    if (a === "open") { TRIP = TRIPS.filter(function (x) { return x.id === id; })[0]; TR_VIEW = "trip"; TR_EDIT = false; TR_FORM = null; TR_INFO = false; TR_PE = "";
+      var st = trStatus(TRIP), today = ymd(new Date()); TR_TAB = st.k === "before" ? "prep" : "plan";
+      TRIP_D = today >= TRIP.start && today <= TRIP.end ? today : TRIP.days[0].d; TRIP_JUMP = true; trRender(); window.scrollTo(0, 0); return; }
+    if (a === "back") { TR_VIEW = "list"; TRIP = null; TR_EDIT = false; trRender(); window.scrollTo(0, 0); return; }
+    if (a === "past") { TR_PAST = !TR_PAST; trRender(); return; }
+    if (a === "new") { TR_NEW = true; trRender(); return; }
+    if (a === "newcancel") { TR_NEW = false; trRender(); return; }
+    if (a === "newsave") {
+      var ti = $("nt-title").value.trim(), sd = $("nt-start").value, ed = $("nt-end").value, m = $("tr-msg");
+      if (!ti || !sd || !ed) { m.className = "msg err"; m.textContent = "이름과 날짜를 모두 적어 주세요"; return; }
+      if (ed < sd) { m.className = "msg err"; m.textContent = "오는 날이 가는 날보다 빨라요"; return; }
+      var prev = $("nt-pack") && $("nt-pack").checked ? TRIPS[TRIPS.length - 1] : null, nt = trNew(ti, $("nt-emoji").value.trim(), sd, ed, prev);
+      TRIPS.push(nt); TR_NEW = false; TRIP = nt; TR_VIEW = "trip"; TR_TAB = "prep"; TRIP_D = nt.days[0].d; trRender(); trSave("새 여행을 만들었어요", true); window.scrollTo(0, 0); return;
+    }
+    if (a === "tab") { TR_TAB = el.getAttribute("data-v"); TR_EDIT = false; TR_FORM = null; TRIP_JUMP = true; trRender(); return; }
+    // 사전 준비
+    var P = TRIP && TRIP.prep;
+    if (a === "pedit") { TR_PE = TR_PE === s ? "" : s; trRender(); return; }
+    if (a === "pchk") { P[s].forEach(function (x) { if (x.id === id) x.done = !x.done; }); trRender(); trSave(); return; }
+    if (a === "pdel") { P[s] = P[s].filter(function (x) { return x.id !== id; }); trRender(); trSave("뺐어요"); return; }
+    if (a === "padd") {
+      var tx = $("pa-" + s).value.trim(), it = { id: trId(), text: tx };
+      if (s === "links") { var u = $("pu-links").value.trim(); if (!u) { $("pu-links").focus(); return; } it.url = u; if (!tx) it.text = u; }
+      else if (!tx) return;
+      if (s === "pack") it.cat = $("pc-pack").value;
+      P[s].push(it); trRender(); var nx = $("pa-" + s); if (nx) nx.focus(); trSave("넣었어요"); return;
+    }
+    if (a === "info") { TR_INFO = true; trRender(); return; }
+    if (a === "infocancel") { TR_INFO = false; trRender(); return; }
+    if (a === "infosave") {
+      var t2 = $("ti-title").value.trim(), s2 = $("ti-start").value, e2 = $("ti-end").value;
+      if (!t2 || !s2 || !e2 || e2 < s2) { $("tr-msg").className = "msg err"; $("tr-msg").textContent = "이름과 날짜를 확인해 주세요"; return; }
+      TRIP.title = t2; TRIP.emoji = $("ti-emoji").value.trim() || "✈️"; TRIP.start = s2; TRIP.end = e2; TRIP.days = trDaysFor(s2, e2, TRIP.days);
+      TR_INFO = false; trRender(); trSave("여행 정보를 고쳤어요", true); return;
+    }
+    if (a === "tripdel") {
+      if (TR_DEL !== "trip") { TR_DEL = "trip"; trRender(); return; }
+      var gone = TRIP.id; TRIPS = TRIPS.filter(function (x) { return x.id !== gone; }); TR_DEL = ""; TR_INFO = false; TR_VIEW = "list"; TRIP = null; trRender(); trSave("여행을 지웠어요", true); return;
+    }
+    // 여행 일정
+    var d = TRIP && trDay();
+    if (a === "day") { TRIP_D = el.getAttribute("data-d"); TRIP_JUMP = true; TR_FORM = null; trRender(); if (TRIP_D !== ymd(new Date())) window.scrollTo(0, 0); return; }
+    if (a === "mode") { if (TR_EDIT) { trKeepHead(); TR_EDIT = false; TR_FORM = null; trRender(); trSave("고쳤어요", true); return; } TR_EDIT = true; trRender(); return; }
     trKeepHead();
     if (a === "edit") { TR_FORM = { i: i }; trRender(); return; }
     if (a === "add") { TR_FORM = { i: -1 }; trRender(); var f0 = $("tr").querySelector(".tr-form input"); if (f0) f0.focus(); return; }
     if (a === "cancel") { TR_FORM = null; trRender(); return; }
     if (a === "save") {
-      var it = TR_FORM.i < 0 ? {} : d.items[TR_FORM.i], ins = $("tr").querySelectorAll(".tr-form input");
-      for (var k = 0; k < ins.length; k++) { var v = ins[k].value.trim(), key = ins[k].getAttribute("data-f"); if (key === "ig") v = v.replace(/^@/, ""); if (v) it[key] = v; else delete it[key]; }
-      if (!it.name) { $("tr-msg").className = "msg err"; $("tr-msg").textContent = "이름을 적어 주세요"; return; }
-      if (TR_FORM.i < 0) {   // 시간이 있으면 시간 순서 자리에, 없으면 맨 끝에
-        var m = trMins(it), at = d.items.length;
-        if (m >= 0) for (var p = 0; p < d.items.length; p++) if (trMins(d.items[p]) > m) { at = p; break; }
-        d.items.splice(at, 0, it);
-      }
-      TR_FORM = null; trRender(); trSave(); return;
+      var it2 = TR_FORM.i < 0 ? {} : d.items[TR_FORM.i], ins = $("tr").querySelectorAll(".tr-form input");
+      for (var k = 0; k < ins.length; k++) { var v = ins[k].value.trim(), key = ins[k].getAttribute("data-f"); if (key === "ig") v = v.replace(/^@/, ""); if (v) it2[key] = v; else delete it2[key]; }
+      if (!it2.name) { $("tr-msg").className = "msg err"; $("tr-msg").textContent = "이름을 적어 주세요"; return; }
+      if (TR_FORM.i < 0) { var mn = trMins(it2), at = d.items.length; if (mn >= 0) for (var q = 0; q < d.items.length; q++) if (trMins(d.items[q]) > mn) { at = q; break; } d.items.splice(at, 0, it2); }
+      TR_FORM = null; trRender(); trSave("저장했어요", true); return;
     }
-    if (a === "del") {
-      if (TR_DEL !== d.d + ":" + i) { TR_DEL = d.d + ":" + i; trRender(); return; }
-      d.items.splice(i, 1); TR_DEL = ""; TR_FORM = null; trRender(); trSave("뺐어요"); return;
-    }
-    if (a === "up" || a === "down") {
-      var j = a === "up" ? i - 1 : i + 1; if (j < 0 || j >= d.items.length) return;
-      var t = d.items[i]; d.items[i] = d.items[j]; d.items[j] = t; trRender(); trSave("순서를 바꿨어요"); return;
-    }
-    if (a === "tddel") { var id = this.getAttribute("data-id"); TRIP.todo = TRIP.todo.filter(function (x) { return x.id !== id; }); trRender(); trSave("뺐어요"); return; }
-    if (a === "tdadd") { var tx = $("tr-td").value.trim(); if (!tx) return; TRIP.todo = TRIP.todo || []; TRIP.todo.push({ id: "t" + Date.now(), text: tx }); trRender(); trSave("넣었어요"); return; }
-  }
+    if (a === "del") { var dk = TRIP_D + ":" + i; if (TR_DEL !== dk) { TR_DEL = dk; trRender(); return; } d.items.splice(i, 1); TR_DEL = ""; TR_FORM = null; trRender(); trSave("뺐어요", true); return; }
+    if (a === "up" || a === "down") { var j = a === "up" ? i - 1 : i + 1; if (j < 0 || j >= d.items.length) return; var tmp = d.items[i]; d.items[i] = d.items[j]; d.items[j] = tmp; trRender(); trSave("순서를 바꿨어요"); return; }
+  };
+  $("tr").onkeydown = function (ev) {   // 준비 칸에서 엔터 = 넣기
+    if (ev.keyCode !== 13 || !ev.target.id || !/^p[au]-/.test(ev.target.id)) return;
+    var s = ev.target.id.replace(/^p[au]-/, ""), b = $("tr").querySelector("[data-e=padd][data-s=" + s + "]"); if (b) { ev.preventDefault(); b.click(); }
+  };
   function trLoad() {
     call("type=trip", function (d) {
-      if (!d || !d.days || !d.days.length) return;   // 서버에 여행이 없으면 탭을 숨긴 채로
-      var end = new Date(d.end + "T23:59:59"); end.setDate(end.getDate() + 1);
-      if (Date.now() > end.getTime()) return;         // 여행 다음 날까지만 보여 줌
-      TRIP = d; $("tb-trip").style.display = "";
-      var today = ymd(new Date());
-      TRIP_D = today < d.days[0].d ? d.days[0].d : today > d.days[d.days.length - 1].d ? d.days[d.days.length - 1].d : today;
+      if (!d || d.error) { $("tr").innerHTML = "<div class='card'><div class='none'>여행을 불러오지 못했어요</div></div>"; return; }
+      var migrated = false;
+      if (d.trips) TRIPS = d.trips;
+      else if (d.legacy && d.legacy.days) { TRIPS = [trMigrate(d.legacy)]; migrated = true; }
+      else if (d.days) { TRIPS = [trMigrate(d)]; migrated = true; }   // 예전 서버
+      else TRIPS = [];
+      if (TR_VIEW === "trip" && TRIP) TRIP = TRIPS.filter(function (x) { return x.id === TRIP.id; })[0] || null;
+      if (!TRIP) {   // 지금 여행 중인 여행이 있으면 바로 그 일정으로
+        var on = TRIPS.filter(function (t) { return trStatus(t).k === "during"; })[0];
+        if (on) { TRIP = on; TR_VIEW = "trip"; TR_TAB = "plan"; TRIP_D = ymd(new Date()); } else TR_VIEW = "list";
+      }
       trRender();
+      if (migrated) trSave("여행 묶음으로 옮겼어요", true);
     });
   }
+  $("tb-trip").style.display = "";
   trLoad();
-  setInterval(function () { if (TRIP && !TR_EDIT) trRender(); }, 60000);   // '다음' 표시를 1분마다 갱신 (고치는 중엔 멈춤)
+  setInterval(function () {   // 1분마다: 가족이 고친 내용 받아 오기 (고치는 중·입력 중이면 건너뜀)
+    if (!TRIPS || TR_EDIT || TR_FORM || TR_NEW || TR_INFO || TR_SAVE_T || (document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) return;
+    if (document.querySelector("[data-tab=trip].off")) return;
+    trLoad();
+  }, 60000);
   function refresh() { call("type=notice", function (d) { if (d && !d.error) { show(d.notices); showAway(d.away); if (d.prep) showPrep(d.prep); } }); }
   refresh();
   setInterval(refresh, 30000);   // 아이패드에서 '확인'을 누르면 여기서도 보이게
