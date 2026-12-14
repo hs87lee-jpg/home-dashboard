@@ -158,6 +158,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
+const START_V = new URLSearchParams(location.search).get('v');   // 가족앱 바로가기로 열 화면 (아래에서 주소를 지우기 전에 읽음)
 (() => {   // 주소 뒤 #api=…&token=… 로 열면 저장 (공지 보내기와 같은 자리)
   const q = Object.fromEntries(location.hash.replace(/^#/, '').split('&').filter(Boolean).map((kv) => { const [k, v = ''] = kv.split('='); return [k, decodeURIComponent(v)]; }));
   if (q.api && q.token) { localStorage.setItem('n_api', q.api); localStorage.setItem('n_token', q.token); history.replaceState(null, '', location.pathname); }
@@ -167,6 +168,7 @@ let WHO = ls.get('f_who', '');
 let D = ls.get('f_cache', null);        // {items, inbox, dict, soon, today}
 let Q = ls.get('f_queue', []);          // 저장 대기열 [{k:'fridge'|'shop', act, p, tmp?}]
 const UI = { view: 'stock', tab: '전체', sort: ls.get('f_sort', 'exp'), q: '', open: null };
+if (START_V === 'add' || START_V === 'menu') { UI.view = START_V; history.replaceState(null, '', location.pathname); }   // 가족앱 바로가기(?v=add|menu)
 let seq = 0;
 
 function call(params) {
