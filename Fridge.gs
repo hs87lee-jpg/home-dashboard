@@ -7,6 +7,7 @@
  *   qty     id, base, d=+1|-1   (0이 되면 다먹음, askShop)
  *   eat     id, base, shop=1이면 장보기에 넣음 / toss id, base
  *   inin    ids=… (장 본 것 → 재고) / inskip ids=… (재고 아님)
+ *   backup  지금 백업 (자동은 주 1회 새벽 4시, frWeeklyBackup)
  *   undolist / undo id   최근 동작 10개 되돌리기 · dict n, f   품목사전 고치기 · set k, v   설정 (아래 P0.5)
  * 충돌: base(화면이 알던 updatedAt)가 시트 값과 다르면 저장하지 않고 {conflict:1, row} */
 
@@ -134,7 +135,8 @@ function frList() {
     inbox: frRead('장본것').filter(function (r) { return r.id && r['처리'] === '대기'; }).map(function (r) { return { id: String(r.id), name: String(r['이름']), by: r['사람'] || '' }; }),
     dict: frDict().map(function (d) { return { n: d.n, a: d.a, c: d.c, l: d.l, days: d.days, z: d.z, f: d.f, no: d.no, o: d.o }; }),
     soon: soon, today: frToday(), ai: frAiOn() && !!GEMINI_KEY, cats: frOrder('카테고리순서', FR_CATS), zones: frZones(),
-    due: frDue(), shopPush: frShopPushOn(), fav: frMeals_('fr_fav', []), plan: frMeals_('fr_plan', {})
+    due: frDue(), shopPush: frShopPushOn(), fav: frMeals_('fr_fav', []), plan: frMeals_('fr_plan', {}),
+    backup: (frMeals_('fr_backups', [])[0] || {}).day || ''
   };
 }
 /* 5-5 주간 식단 · 5-6 즐겨찾는 메뉴: 스크립트 속성 fr_fav [{name,ing,steps,min}], fr_plan {날짜: 메뉴} */
@@ -144,6 +146,31 @@ function frMenuClean_(m) {
   var s = function (a, n, w) { return (a || []).map(function (x) { return String(x).trim().slice(0, w); }).filter(String).slice(0, n); };
   if (!String(m.name || '').trim()) throw new Error('메뉴 이름이 없어요');
   return { name: String(m.name).trim().slice(0, 30), ing: s(m.ing, 12, 20), steps: s(m.steps, 5, 60), min: Math.round(+m.min || 0) };
+}
+/* 10-8 백업: 시트 사본을 드라이브 '홈 대시보드' 폴더에. 시트에 없는 장보기·식단·즐겨찾는 메뉴는 사본의 '앱저장값' 탭에.
+ * 최근 8개만 두고 오래된 것은 휴지통으로. 되살리는 법은 README */
+var FR_BACKUPS = 8;
+function frBackup() {
+  var props = PropertiesService.getScriptProperties(), live = props.getProperty('FRIDGE_SHEET_ID'), day = frToday();
+  var f = DriveApp.getFileById(live).makeCopy('우리집 냉장고 백업 ' + day, briefFolder());
+  try {
+    var rows = ['shop', 'shopsets', 'shopwhere', 'fr_fav', 'fr_plan'].map(function (k) { return [k, props.getProperty(k) || '']; });
+    SpreadsheetApp.openById(f.getId()).insertSheet('앱저장값').getRange(1, 1, rows.length, 2).setValues(rows);
+  } catch (e) { f.setTrashed(true); throw e; }   // 반쪽짜리 사본은 남기지 않음
+  var old = frMeals_('fr_backups', []), keep = [{ id: f.getId(), day: day }].concat(old.filter(function (b) { return b.day !== day; })).slice(0, FR_BACKUPS);   // 같은 날 다시 하면 바꿔치기
+  props.setProperty('fr_backups', JSON.stringify(keep));
+  old.forEach(function (b) {
+    if (b.id === live || keep.some(function (k) { return k.id === b.id; })) return;   // 백업을 되살려 쓰는 중이면 안 지움
+    try { DriveApp.getFileById(b.id).setTrashed(true); } catch (e) {}
+  });
+  return day;
+}
+function frWeeklyBackup() {   // learnTick이 1분마다 부름. 실패하면 다음 날 새벽에 다시
+  if (Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH') !== '04') return;
+  var last = (frMeals_('fr_backups', [])[0] || {}).day, c = CacheService.getScriptCache();
+  if ((last && frPlus(last, 7) > frToday()) || c.get('fr_bk')) return;
+  c.put('fr_bk', '1', 3600);
+  frBackup();
 }
 function frNew(name, by, dict) {
   var d = frMatch(name, dict), today = frToday(), now = Date.now();
@@ -159,6 +186,7 @@ function fridgeRoute(p) {
   if (p.act === 'menu') return frMenu(p);
   if (p.act === 'menupick') { frWrite('메뉴', { '일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '추천메뉴': String(p.name || '').slice(0, 30), '쓴재료': String(p.use || '').slice(0, 100), '선택': String(p.by || '').slice(0, 10) }); return { ok: 1 }; }
   if (p.act === 'set') return frSet(p.k, p.v);
+  if (p.act === 'backup') return { backup: frBackup() };
   if (p.act === 'undolist') return { undo: frUndoGet().reverse().map(function (e) { return { id: e.id, at: e.at, by: e.by, label: e.label }; }) };
   var lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (e) { return { error: '잠시 뒤 다시 해 주세요' }; }
   try { return frDo(p); } finally { try { lock.releaseLock(); } catch (e) {} }
