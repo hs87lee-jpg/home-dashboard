@@ -7,6 +7,7 @@
  *   qty     id, base, d=+1|-1   (0이 되면 다먹음, askShop)
  *   eat     id, base, shop=1이면 장보기에 넣음 / toss id, base
  *   inin    ids=… (장 본 것 → 재고) / inskip ids=… (재고 아님)
+ *   say     (fmt=text) 시리가 읽을 냉장고 요약 · regular n, d=1,4, old  매주 사는 것 (d 비우면 지움)
  *   backup  지금 백업 (자동은 주 1회 새벽 4시, frWeeklyBackup)
  *   undolist / undo id   최근 동작 10개 되돌리기 · dict n, f   품목사전 고치기 · set k, v   설정 (아래 P0.5)
  * 충돌: base(화면이 알던 updatedAt)가 시트 값과 다르면 저장하지 않고 {conflict:1, row} */
@@ -136,7 +137,7 @@ function frList() {
     dict: frDict().map(function (d) { return { n: d.n, a: d.a, c: d.c, l: d.l, days: d.days, z: d.z, f: d.f, no: d.no, o: d.o }; }),
     soon: soon, today: frToday(), ai: frAiOn() && !!GEMINI_KEY, cats: frOrder('카테고리순서', FR_CATS), zones: frZones(),
     due: frDue(), shopPush: frShopPushOn(), fav: frMeals_('fr_fav', []), plan: frMeals_('fr_plan', {}),
-    backup: (frMeals_('fr_backups', [])[0] || {}).day || ''
+    backup: (frMeals_('fr_backups', [])[0] || {}).day || '', regular: frMeals_('shopregular', []), regLast: frMeals_('shopreglast', null)
   };
 }
 /* 5-5 주간 식단 · 5-6 즐겨찾는 메뉴: 스크립트 속성 fr_fav [{name,ing,steps,min}], fr_plan {날짜: 메뉴} */
@@ -172,6 +173,43 @@ function frWeeklyBackup() {   // learnTick이 1분마다 부름. 실패하면 �
   c.put('fr_bk', '1', 3600);
   frBackup();
 }
+/* 시리 '냉장고 뭐 있어' (단축어가 type=fridge&act=say&fmt=text를 읽어 줌) */
+function frSay() {
+  var L = frList(), g = { over: [], today: [], soon: [] };
+  L.items.forEach(function (x) {
+    if (!x.exp) return;
+    var n = Math.round((Date.parse(x.exp) - Date.parse(L.today)) / 864e5);
+    (n < 0 ? g.over : n === 0 ? g.today : n <= L.soon ? g.soon : []).push(x.name);
+  });
+  if (!L.items.length) return '냉장고에 적힌 게 없어요';
+  var s = [], j = function (a) { return a.slice(0, 5).join(', ') + (a.length > 5 ? ' 외 ' + (a.length - 5) + '개' : ''); };
+  if (g.over.length) s.push('기한 지난 것 ' + j(g.over));
+  if (g.today.length) s.push('오늘까지 ' + j(g.today));
+  if (g.soon.length) s.push(L.soon + '일 안에 ' + j(g.soon));
+  return (s.length ? s.join('. ') + '. ' : '급하게 먹을 건 없어요. ') + '모두 ' + L.items.length + '가지 있어요';
+}
+/* 3-11 매주 사는 것: 스크립트 속성 shopregular [{t, d:[0~6 일~토]}]. 그 요일 아침 6시에 장보기에 넣음(learnTick).
+ * 냉장고에 넉넉히 있으면(기한이 임박 기준일보다 남음) 건너뛰고, 한 일은 shopreglast에 남겨 설정 화면에 보여 줌 */
+function frRegSet(p) {
+  var t = String(p.n || '').replace(/\s+/g, ' ').trim().slice(0, 30), old = String(p.old || t);   // n: 품목 (t는 화면이 캐시 막기로 씀)
+  var d = String(p.d || '').split(',').filter(String).map(Number).filter(function (x, i, a) { return x >= 0 && x <= 6 && a.indexOf(x) === i; }).sort();
+  var R = frMeals_('shopregular', []).filter(function (x) { return x.t !== old && x.t !== t; });
+  if (t && d.length) R.push({ t: t, d: d });
+  PropertiesService.getScriptProperties().setProperty('shopregular', JSON.stringify(R.slice(0, 30)));
+  return { regular: R };
+}
+function frRegTick() {   // learnTick이 1분마다 부름
+  var props = PropertiesService.getScriptProperties(), day = frToday();
+  if (+Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH') < 6 || props.getProperty('shopregday') === day) return;
+  props.setProperty('shopregday', day);
+  var dow = new Date(day + 'T00:00:00Z').getUTCDay(), want = frMeals_('shopregular', []).filter(function (x) { return x.d.indexOf(dow) > -1; }).map(function (x) { return x.t; });
+  if (!want.length) return;
+  var soon = frList().soon, have = {}, add = [], skip = [];
+  try { frHave(want.join(',')).forEach(function (h) { if (h.n == null || h.n > soon) have[h.t] = 1; }); } catch (e) {}
+  want.forEach(function (t) { (have[t] ? skip : add).push(t); });
+  if (add.length) shopDo('add', { item: add.join(','), src: '매주' });
+  props.setProperty('shopreglast', JSON.stringify({ day: day, add: add, skip: skip }));
+}
 function frNew(name, by, dict) {
   var d = frMatch(name, dict), today = frToday(), now = Date.now();
   var o = { id: Utilities.getUuid().slice(0, 8), '이름': name, '카테고리': d ? d.c : '', '위치': d ? d.l : '냉장', '수량': 1, '구매일': today,
@@ -187,6 +225,7 @@ function fridgeRoute(p) {
   if (p.act === 'menupick') { frWrite('메뉴', { '일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '추천메뉴': String(p.name || '').slice(0, 30), '쓴재료': String(p.use || '').slice(0, 100), '선택': String(p.by || '').slice(0, 10) }); return { ok: 1 }; }
   if (p.act === 'set') return frSet(p.k, p.v);
   if (p.act === 'backup') return { backup: frBackup() };
+  if (p.act === 'regular') return frRegSet(p);
   if (p.act === 'undolist') return { undo: frUndoGet().reverse().map(function (e) { return { id: e.id, at: e.at, by: e.by, label: e.label }; }) };
   var lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (e) { return { error: '잠시 뒤 다시 해 주세요' }; }
   try { return frDo(p); } finally { try { lock.releaseLock(); } catch (e) {} }
@@ -399,7 +438,7 @@ function frHave(items) {
     if (!hit.length) return;
     hit.sort(function (a, b) { return (a.exp || '9') < (b.exp || '9') ? -1 : 1; });
     var x = hit[0], n = x.exp ? Math.round((Date.parse(x.exp) - Date.parse(L.today)) / 864e5) : null;
-    out.push({ t: t, msg: t + ' · ' + x.loc + '에 ' + x.qty + (x.unit || '개') + ' 있어요' + (n == null ? '' : n < 0 ? ' (기한 지남)' : n === 0 ? ' (오늘까지)' : ' (D-' + n + ')') + (hit.length > 1 ? ' 외 ' + (hit.length - 1) : '') });
+    out.push({ t: t, n: n, msg: t + ' · ' + x.loc + '에 ' + x.qty + (x.unit || '개') + ' 있어요' + (n == null ? '' : n < 0 ? ' (기한 지남)' : n === 0 ? ' (오늘까지)' : ' (D-' + n + ')') + (hit.length > 1 ? ' 외 ' + (hit.length - 1) : '') });
   });
   return out;
 }

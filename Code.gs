@@ -80,6 +80,7 @@ function doGet(e) {
     if (p.type === 'acknotice') return out(cb, { notices: ackNotice(p.id) });
     if (p.type === 'insta') return out(cb, instaRoute(p));   // Insta.gs
     if (p.type === 'trip') return out(cb, tripRoute(p));   // Trip.gs (일정 내용은 편집기의 TripData.gs에만)
+    if (p.type === 'fridge' && p.act === 'say') return ContentService.createTextOutput(frSay());   // 시리 '냉장고 뭐 있어'
     if (p.type === 'fridge') { try { return out(cb, fridgeRoute(p)); } catch (fe) { return out(cb, { error: String(fe && fe.message || fe) }); } }   // Fridge.gs (냉장고 오류는 여기서 끝)
     return out(cb, getCalendar());
   } catch (err) {
@@ -344,6 +345,7 @@ function learnTick() {
   try { morningPush(); } catch (e) {}   // 아침 8시 알림
   try { tripEveningPush(); } catch (e) {}   // 여행 출발 전날 저녁 8시 (Trip.gs)
   try { tennisPush(); } catch (e) {}   // 레슨 날 13:30에 아직 기록이 없으면
+  try { frRegTick(); } catch (e) { console.error('매주 사는 것 실패: ' + e); }   // 그 요일 아침 6시 장보기에 (Fridge.gs)
   try { frWeeklyBackup(); } catch (e) { console.error('냉장고 백업 실패: ' + e); }   // 주 1회 새벽 4시 (Fridge.gs)
   var h = +Utilities.formatDate(new Date(), 'Asia/Seoul', 'H');
   if (h < 5) return;

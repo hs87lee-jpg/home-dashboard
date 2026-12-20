@@ -513,6 +513,7 @@ const SKEL_SET = () => `<h2 class="sec">내 이름 · 기록과 장보기에 남
   <h2 class="sec">곧 먹을 것 기준 · 기한이 이만큼 남으면 주황색</h2><div id="s-soon"></div>
   <h2 class="sec">AI 사용 (사진 읽기·메뉴 추천) · 집 전체</h2><div id="s-ai"></div>
   <h2 class="sec">장보기 알림 · 누가 장보기에 넣으면 다른 사람 휴대폰에</h2><div id="s-sp"></div>
+  <h2 class="sec">매주 사는 것 · 고른 요일 아침 6시에 장보기에 들어가요</h2><div class="card" id="s-reg"></div>
   <h2 class="sec">최근 한 일 · 되돌리기 (10개)</h2><div class="card" id="s-undo"></div>
   <h2 class="sec">백업 · 매주 한 번 자동으로 사본을 남겨요</h2><div class="card" id="s-bk"></div>
   <h2 class="sec">품목사전 · 기본 보관일수·구역·별칭</h2>
@@ -529,6 +530,10 @@ function setFill() {
   $('#s-ai').innerHTML = seg([[1, '켜기'], [0, '끄기']], 'setai', D.ai ? 1 : 0) + `<p class="note">끄면 직접 입력과 ‘먼저 먹을 재료’만 보여요</p>`;
   $('#s-sp').innerHTML = seg([[1, '켜기'], [0, '끄기']], 'setsp', D.shopPush === false ? 0 : 1) + `<p class="note">가족앱에서 알림을 켠 휴대폰에 와요. 같은 사람은 3분에 한 번만</p>`;
   $('#s-bk').innerHTML = `<div class="li"><span class="t">${D.backup ? '마지막 백업 ' + esc(D.backup) : '아직 백업이 없어요'}<small>구글 드라이브 ‘홈 대시보드’ 폴더 · 최근 8개</small></span><button class="u" data-a="backup" ${UI.bk ? 'disabled' : ''}>${UI.bk ? '백업 중…' : '지금 백업'}</button></div>`;
+  const RL = D.regLast, DW = '일월화수목금토';
+  $('#s-reg').innerHTML = (D.regular || []).map((r) => `<button class="li" data-a="regedit" data-v="${esc(r.t)}"><span class="t">${esc(r.t)}<small>매주 ${r.d.map((i) => DW[i]).join('·')}</small></span></button>`).join('') +
+    `<button class="li" data-a="regedit" data-v="" style="color:var(--blue);font-weight:700">+ 매주 사는 것 추가</button>` +
+    `<div class="li"><span class="t"><small>냉장고에 넉넉히 있으면(기한이 ${D.soon}일보다 많이 남음) 그 주는 건너뛰어요${RL ? ` · ${esc(RL.day.slice(5).replace('-', '/'))} ${RL.add.length ? '넣음 ' + esc(RL.add.join(', ')) : ''}${RL.add.length && RL.skip.length ? ' · ' : ''}${RL.skip.length ? '있어서 건너뜀 ' + esc(RL.skip.join(', ')) : ''}` : ''}</small></span></div>`;
   const U = UI.undo;
   $('#s-undo').innerHTML = !U ? '<div class="li">불러오는 중…</div>' : U.err ? `<div class="li">${esc(U.err)}</div>` : !U.list.length ? '<div class="li">되돌릴 것이 없어요</div>' :
     U.list.map((u) => `<div class="li"><span class="t">${esc(u.label)}<small>${esc(u.at)}${u.by ? ' · ' + esc(u.by) : ''}</small></span><button class="u" data-a="undo" data-v="${esc(u.id)}" ${Q.length || U.busy ? 'disabled' : ''}>되돌리기</button></div>`).join('') +
@@ -552,6 +557,7 @@ async function setCall(k, v, msg) {   // 집 전체 설정 바꾸기 (화면은 
   try { const r = await call('type=fridge&act=set&' + qs({ k, v })); if (!r || r.error) throw new Error(r && r.error || ''); if (msg) toast(msg); }
   catch (e) { toast('바꾸지 못했어요 · ' + (e.message === 'timeout' || e.message === 'network' ? '연결을 확인해 주세요' : e.message)); load(); }
 }
+const regDays = () => { $('#r-d').innerHTML = `<div class="seg" style="grid-template-columns:repeat(7,minmax(0,1fr))">${[...'일월화수목금토'].map((w, i) => `<button data-a="regday" data-v="${i}" class="${UI.reg.d.includes(i) ? 'on' : ''}">${w}</button>`).join('')}</div>`; };
 function dictSheet(d) {
   d = d || { n: UI.dq || '', a: '', c: '', l: '냉장', days: 0, z: '', no: false, f: false };
   UI.dopen = { old: D.dict.includes(d) ? d.n : '', l: d.l };
@@ -744,6 +750,25 @@ document.addEventListener('click', (e) => {
     UI.bk = 1; render();
     return call('type=fridge&act=backup').then((r) => { if (r && r.backup) { D.backup = r.backup; saveLocal(); } toast(r && r.backup ? '백업했어요' : '백업하지 못했어요 · ' + (r && r.error || '')); })
       .catch(() => toast('연결을 확인해 주세요')).then(() => { UI.bk = 0; render(); });
+  }
+  if (a === 'regedit') {
+    const r = (D.regular || []).find((x) => x.t === b.dataset.v) || { t: '', d: [] };
+    UI.reg = { old: r.t, d: r.d.slice() };
+    sheet(`<h3>${r.t ? esc(r.t) : '매주 사는 것'}</h3>
+      <label for="r-t">품목</label><input id="r-t" type="text" value="${esc(r.t)}" maxlength="30" placeholder="예: 우유" list="dl-r"><datalist id="dl-r">${D.dict.filter((d) => !d.no).map((d) => `<option value="${esc(d.n)}">`).join('')}</datalist>
+      <label>요일 · 여러 개 고를 수 있어요</label><div id="r-d"></div>
+      <div class="btns">${r.t ? '<button data-a="regdel">지우기</button>' : '<button data-a="close">닫기</button>'}<button class="p" data-a="regsave">저장</button></div>`);
+    return regDays();
+  }
+  if (a === 'regday') { const i = +b.dataset.v, d = UI.reg.d; d.includes(i) ? d.splice(d.indexOf(i), 1) : d.push(i); return regDays(); }
+  if (a === 'regsave' || a === 'regdel') {
+    const t = a === 'regdel' ? UI.reg.old : $('#r-t').value.trim(), d = a === 'regdel' ? [] : UI.reg.d;
+    if (!t) return toast('품목을 적어 주세요'); if (a === 'regsave' && !d.length) return toast('요일을 골라 주세요');
+    b.disabled = true;
+    return call('type=fridge&act=regular&' + qs({ n: t, d: d.join(','), old: UI.reg.old })).then((r) => {
+      if (!r || r.error) throw new Error(r && r.error || '');
+      D.regular = r.regular; saveLocal(); close(); render(); toast(d.length ? t + ' · 매주 ' + d.slice().sort().map((i) => '일월화수목금토'[i]).join('·') + '요일 아침에 넣어요' : t + ' 뺐어요');
+    }).catch((e) => { b.disabled = false; toast('저장하지 못했어요 · ' + (e.message === 'timeout' || e.message === 'network' ? '연결을 확인해 주세요' : e.message)); });
   }
   if (a === 'setsp') {
     const v = b.dataset.v === '1'; D.shopPush = v; render();

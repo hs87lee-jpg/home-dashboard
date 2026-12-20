@@ -303,6 +303,18 @@
     </div>
     <div class="warn">주소에 우리 집 연결 키가 들어 있어요. 다른 사람에게 보내지 마세요. 넣은 사람은 냉장고 앱에서 고른 이름으로 남아요(복사할 때 기준).</div>
   </div>
+  <div class="card vc" data-tab="set">
+    <div class="now-h">🧊 시리에게 냉장고 묻기 <span style="font-size:12px">("시리야, 냉장고 뭐 있어" → "오늘까지 두부. 3일 안에 우유, 애호박. 모두 14가지 있어요" · 2분)</span></div>
+    <button class="shoot" id="vc-copy2" style="width:100%;border:0">① 묻기용 주소 복사하기</button>
+    <div class="msg" id="vc-m2"></div>
+    <ol start="2">
+      <li><b>단축어</b> 앱 → <b>＋</b> → 이름을 <b>냉장고 뭐 있어</b>로 바꿔요.</li>
+      <li>‘URL의 내용’ 검색 → <b>URL의 내용 가져오기</b>를 넣고, 파란 <b>URL</b> 칸을 비운 뒤 길게 눌러 <b>붙여넣기</b>. (받아쓰기·인코딩은 필요 없어요)</li>
+      <li>‘말하기’ 검색 → <b>텍스트 말하기</b>를 넣어요. 칸에 <b>URL의 내용</b>이 들어가 있으면 돼요.</li>
+      <li>▶ 로 시험 → 냉장고 요약이 들리면 끝. “연결 키가 맞지 않아요”가 들리면 ①부터 다시.</li>
+    </ol>
+    <div class="vc-t">계란처럼 한 가지가 있는지 궁금하면 위 ‘장보기 넣기’로 말해 보세요. 이미 있으면 “계란 · 냉장에 8개 있어요”라고 같이 알려 줘요(장보기에는 들어가요).</div>
+  </div>
   <div class="card" data-tab="set">
     <div class="now-h">홈 바로가기 고르기 <span style="font-size:12px">(누른 순서대로 홈 맨 위에 보여요 · 이 휴대폰에만 저장)</span></div>
     <div class="qa-pk" id="qa-pk"></div>
@@ -660,15 +672,16 @@ if (!API || !TOKEN) {
       if (r.have && r.have.length) { var hv = []; for (var i = 0; i < r.have.length; i++) hv.push(esc(r.have[i].msg)); $("sh-m").innerHTML += "<br>🧊 냉장고에 있어요: " + hv.join(", "); }   // 냉장고 재고 (Fridge.gs frHave)
     });
   }
+  function vcCopy(u, m, okMsg) {   // 복사가 막히면 주소를 칸에 보여 줘서 직접 길게 눌러 복사
+    var done = function (ok) { $(m).innerHTML = ok ? okMsg : "자동 복사가 안 돼요. 아래 칸을 길게 눌러 전체 선택 → 복사해 주세요<textarea readonly style='width:100%;height:84px;margin-top:6px;font-size:12px'>" + esc(u) + "</textarea>"; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(function () { done(1); }, function () { done(0); }); else done(0);
+  }
   $("vc-copy").onclick = function () {   // 시리 단축어 (2-14): 서버가 받아쓰기를 나눠 넣고 읽어 줄 글자로 답함
     var who = ""; try { who = JSON.parse(localStorage.getItem("f_who") || '""'); } catch (e) {}
-    var u = API + "?type=shop&act=add&voice=1&fmt=text" + (who ? "&by=" + encodeURIComponent(who) : "") + "&token=" + encodeURIComponent(TOKEN) + "&item=";
-    var done = function (ok) {   // 복사가 막히면 주소를 칸에 보여 줘서 직접 길게 눌러 복사
-      $("vc-m").innerHTML = ok ? "복사했어요 · 아래 ⑤에서 붙여 넣어요" + (who ? " (넣은 사람: " + esc(who) + ")" : " (넣은 사람 이름 없이 · 냉장고 앱에서 이름을 고른 뒤 다시 복사하면 이름이 남아요)") :
-        "자동 복사가 안 돼요. 아래 칸을 길게 눌러 전체 선택 → 복사해 주세요<textarea readonly style='width:100%;height:84px;margin-top:6px;font-size:12px'>" + esc(u) + "</textarea>";
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(function () { done(1); }, function () { done(0); }); else done(0);
+    vcCopy(API + "?type=shop&act=add&voice=1&fmt=text" + (who ? "&by=" + encodeURIComponent(who) : "") + "&token=" + encodeURIComponent(TOKEN) + "&item=", "vc-m",
+      "복사했어요 · 아래 ⑤에서 붙여 넣어요" + (who ? " (넣은 사람: " + esc(who) + ")" : " (넣은 사람 이름 없이 · 냉장고 앱에서 이름을 고른 뒤 다시 복사하면 이름이 남아요)"));
   };
+  $("vc-copy2").onclick = function () { vcCopy(API + "?type=fridge&act=say&fmt=text&token=" + encodeURIComponent(TOKEN), "vc-m2", "복사했어요 · 아래 ③에서 붙여 넣어요"); };   // 시리 '냉장고 뭐 있어'
   function shAdd() { var v = $("sh-in").value.replace(/^\s+|\s+$/g, ""); if (!v) return; $("sh-in").value = ""; shDo("add", "&item=" + encodeURIComponent(v)); }
   $("sh-b").onclick = shAdd;
   $("sh-in").onkeydown = function (e) { if (e.keyCode === 13) { e.preventDefault(); shAdd(); } };
