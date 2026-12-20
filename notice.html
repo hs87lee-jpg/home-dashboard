@@ -103,6 +103,7 @@
   .shf { display: flex; gap: 6px; margin: 4px 0 6px; flex-wrap: wrap; } .shf button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: #F2F4F6; color: #4E5968; font-size: 14px; }
   .shf button.on { background: #2B6FE6; color: #fff; font-weight: 700; }
   .si .st { flex: none; margin-left: 8px; padding: 4px 9px; border-radius: 10px; background: #F2F4F6; color: #8B95A1; font-size: 12px; } .si .st.on { background: #E8F0FD; color: #2B6FE6; font-weight: 700; }
+  .vc-t { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #F2F4F6; font-size: 13px; line-height: 1.5; color: #4E5968; } .vc-t p { margin: 4px 0 0; } .vc li { margin-top: 4px; } .vc small { color: #8B95A1; }
   .vc ol { margin: 8px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: #4E5968; } .vc .warn { font-size: 12px; color: #B54708; margin-top: 6px; }
   .sh-bigb { float: right; margin-top: -6px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; background: #EEF2F6; color: #1B2A41; font: 700 14px/1 inherit; }
   /* 마트용 큰 화면: 큰 글씨·큰 체크, 지우기·메모 버튼은 숨겨서 한 손으로 체크만 */
@@ -280,11 +281,27 @@
     <div id="ig-l" class="ig"><div class="none">불러오는 중…</div></div>
   </div>
   <div class="card vc" data-tab="set">
-    <div class="now-h">🎙️ 시리로 장보기 넣기 <span style="font-size:12px">("시리야, 장보기" → "우유랑 계란" · 이 휴대폰에 한 번만 만들어요)</span></div>
+    <div class="now-h">🎙️ 시리로 장보기 넣기 <span style="font-size:12px">("시리야, 장보기 넣기" → "우유랑 계란" → "우유, 계란 넣었어요" · 휴대폰마다 한 번 만들어요, 5분)</span></div>
     <button class="shoot" id="vc-copy" style="width:100%;border:0">① 단축어용 주소 복사하기</button>
-    <ol><li>단축어 앱 → ＋ 새 단축어, 이름을 <b>장보기</b>로</li><li>동작 추가: <b>텍스트 받아쓰기</b></li><li><b>URL 인코딩</b> (받아쓴 텍스트)</li><li><b>텍스트</b>: 복사한 주소를 붙여 넣고 바로 뒤에 ‘URL 인코딩된 텍스트’ 변수</li><li><b>URL의 내용 가져오기</b> (그 텍스트)</li><li><b>말하기</b> (URL의 내용) → "우유, 계란 넣었어요"</li></ol>
-    <div class="warn">주소에 우리 집 연결 키가 들어 있어요. 다른 사람에게 보내지 마세요. 넣은 사람은 냉장고 앱에서 고른 이름으로 남아요.</div>
     <div class="msg" id="vc-m"></div>
+    <ol start="2">
+      <li><b>단축어</b> 앱 → 오른쪽 위 <b>＋</b> → 맨 위 이름을 눌러 <b>장보기 넣기</b>로 바꿔요.<br><small>그냥 ‘장보기’로 하면 시리가 미리알림의 장보기 목록을 열어요. 이름이 곧 시리에게 하는 말이에요.</small></li>
+      <li><b>동작 추가</b> → 검색창에 ‘받아쓰기’ → <b>텍스트 받아쓰기</b>를 눌러 넣어요. (언어가 한국어인지 확인)</li>
+      <li>아래 검색창에 ‘URL 인코딩’ → <b>URL 인코딩</b>을 넣어요. 칸에 <b>받아쓴 텍스트</b>가 저절로 들어가요.</li>
+      <li>‘URL의 내용’ 검색 → <b>URL의 내용 가져오기</b>를 넣어요. 파란 <b>URL</b> 칸을 눌러 안의 글자를 지우고, 길게 눌러 <b>붙여넣기</b>(①에서 복사한 주소).<br>
+        이어서 커서를 주소 <b>맨 끝(item= 바로 뒤)</b>에 두고, 키보드 위 줄에서 <b>URL 인코딩된 텍스트</b>를 눌러 붙여요.<br><small>다 되면 칸이 ‘…&amp;item=’ 다음에 파란 ‘URL 인코딩된 텍스트’ 꼬리표로 끝나요. 아래 ‘방법’은 그대로 GET.</small></li>
+      <li>‘말하기’ 검색 → <b>텍스트 말하기</b>를 넣어요. 칸에 <b>URL의 내용</b>이 들어가 있으면 돼요.</li>
+      <li>아래 ▶ 를 눌러 시험해요 → “우유랑 계란” → <b>“우유, 계란 넣었어요”</b>가 들리면 끝. ‘허용할까요?’가 뜨면 <b>항상 허용</b>.</li>
+    </ol>
+    <div class="vc-t"><b>안 될 때 · 들린 말로 찾기</b>
+      <p>🔊 “연결 키가 맞지 않아요” → ①을 다시 눌러 복사하고 ⑤의 주소를 새로 붙여요.</p>
+      <p>🔊 “무엇을 넣을지 못 들었어요” → ⑤에서 맨 끝 ‘URL 인코딩된 텍스트’가 빠졌어요.</p>
+      <p>🔊 영어·이상한 글자를 읽어요 → ⑤의 주소가 잘렸어요. 칸을 비우고 다시 붙여요.</p>
+      <p>⚠️ ‘잘못된 URL’ 오류 → ④ URL 인코딩을 건너뛰었거나 ⑤에서 받아쓴 텍스트를 붙였어요.</p>
+      <p>🗣️ 시리가 미리알림을 열어요 → ② 단축어 이름을 ‘장보기 넣기’로.</p>
+      <p>“우유랑 계란”, “우유 그리고 계란”, “우유, 계란”처럼 말하면 나눠 들어가요. “우유 계란 두부”처럼 띄어 말해도 냉장고 품목사전에 있는 이름이면 나눠요.</p>
+    </div>
+    <div class="warn">주소에 우리 집 연결 키가 들어 있어요. 다른 사람에게 보내지 마세요. 넣은 사람은 냉장고 앱에서 고른 이름으로 남아요(복사할 때 기준).</div>
   </div>
   <div class="card" data-tab="set">
     <div class="now-h">홈 바로가기 고르기 <span style="font-size:12px">(누른 순서대로 홈 맨 위에 보여요 · 이 휴대폰에만 저장)</span></div>
@@ -646,7 +663,10 @@ if (!API || !TOKEN) {
   $("vc-copy").onclick = function () {   // 시리 단축어 (2-14): 서버가 받아쓰기를 나눠 넣고 읽어 줄 글자로 답함
     var who = ""; try { who = JSON.parse(localStorage.getItem("f_who") || '""'); } catch (e) {}
     var u = API + "?type=shop&act=add&voice=1&fmt=text" + (who ? "&by=" + encodeURIComponent(who) : "") + "&token=" + encodeURIComponent(TOKEN) + "&item=";
-    var done = function (ok) { $("vc-m").innerHTML = ok ? "복사했어요 · 단축어 ④에 붙여 넣어 주세요" : "복사하지 못했어요"; };
+    var done = function (ok) {   // 복사가 막히면 주소를 칸에 보여 줘서 직접 길게 눌러 복사
+      $("vc-m").innerHTML = ok ? "복사했어요 · 아래 ⑤에서 붙여 넣어요" + (who ? " (넣은 사람: " + esc(who) + ")" : " (넣은 사람 이름 없이 · 냉장고 앱에서 이름을 고른 뒤 다시 복사하면 이름이 남아요)") :
+        "자동 복사가 안 돼요. 아래 칸을 길게 눌러 전체 선택 → 복사해 주세요<textarea readonly style='width:100%;height:84px;margin-top:6px;font-size:12px'>" + esc(u) + "</textarea>";
+    };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(function () { done(1); }, function () { done(0); }); else done(0);
   };
   function shAdd() { var v = $("sh-in").value.replace(/^\s+|\s+$/g, ""); if (!v) return; $("sh-in").value = ""; shDo("add", "&item=" + encodeURIComponent(v)); }

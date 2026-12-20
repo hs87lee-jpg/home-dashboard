@@ -37,7 +37,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   var cb = /^[A-Za-z_][A-Za-z0-9_]*$/.test(p.callback || '') ? p.callback : 'onData';
   if (p.type === 'memo') return p.token === TOKEN ? noticePage(p.token) : ContentService.createTextOutput('주소가 올바르지 않아요');
-  if (p.token !== TOKEN) return out(cb, { error: 'unauthorized' });
+  if (p.token !== TOKEN) return p.fmt === 'text' ? ContentService.createTextOutput('연결 키가 맞지 않아요. 가족앱 더보기에서 주소를 다시 복사해 단축어에 붙여 주세요') : out(cb, { error: 'unauthorized' });   // 시리가 읽어 줄 말
   try {
     if (p.type === 'bus') return out(cb, getBus());
     if (p.type === 'year') return out(cb, getYearStats());
@@ -83,6 +83,7 @@ function doGet(e) {
     if (p.type === 'fridge') { try { return out(cb, fridgeRoute(p)); } catch (fe) { return out(cb, { error: String(fe && fe.message || fe) }); } }   // Fridge.gs (냉장고 오류는 여기서 끝)
     return out(cb, getCalendar());
   } catch (err) {
+    if (p.fmt === 'text') return ContentService.createTextOutput('장보기에 넣지 못했어요. ' + String(err && err.message || err));
     return out(cb, { error: String(err) });
   }
 }
@@ -1014,8 +1015,14 @@ var SHOP_STORES = ['마트', '쿠팡', '컬리'];
 function shopWhere_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('shopwhere') || '{}'); } catch (e) { return {}; } }
 // 시리 받아쓰기: "우유랑 계란 그리고 두부 넣어줘" → "우유,계란,두부"
 function shopVoice_(t) {
-  return String(t || '').replace(/[.!?]/g, ' ').replace(/\s*(장보기에|장보기)\s*/g, ' ').replace(/\s*(넣어\s*줘|넣어\s*주세요|추가해\s*줘|추가|사야\s*해|사\s*와)\s*$/, '')
-    .split(/\s*,\s*|\s+그리고\s+|(?:이랑|랑|하고)\s+/).map(function (x) { return x.trim(); }).filter(String).join(',');
+  var L = String(t || '').replace(/[.!?]/g, ' ').replace(/\s*(장보기에|장보기)\s*/g, ' ').replace(/\s*(좀\s*)?(넣어\s*줘|넣어\s*주세요|추가해\s*줘|추가해\s*주세요|추가|사야\s*해|사\s*와)\s*$/, '')
+    .split(/\s*,\s*|\s+그리고\s+|(?:이랑|랑|하고)\s+/).map(function (x) { return x.trim(); }).filter(String);
+  if (L.length === 1 && / /.test(L[0])) try {   // "우유 계란 두부"처럼 띄어서만 말하면: 낱말이 모두 품목사전에 있을 때만 나눔 ("통 삼겹살"은 그대로)
+    var W = L[0].split(/\s+/), D = {};
+    frDict().forEach(function (d) { D[d.n] = 1; String(d.a || '').split(',').forEach(function (a) { if (a.trim()) D[a.trim()] = 1; }); });
+    if (W.every(function (w) { return D[w]; })) L = W;
+  } catch (e) {}
+  return L.join(',');
 }
 function shopSets_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('shopsets') || '[]'); } catch (e) { return []; } }
 function shopDo_(act, p) {
