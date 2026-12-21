@@ -2,8 +2,9 @@
  * 시트 ID: 스크립트 속성 FRIDGE_SHEET_ID. 처음 한 번 편집기에서 setupFridgeSheet 실행.
  * 화면 → ?type=fridge&act=…  (Code.gs doGet이 토큰 확인 후 fridgeRoute로)
  *   (없음)  목록: {items, inbox, dict, soon, today}
- *   add     items=이름,이름…  → 품목사전으로 위치·기한 채움
- *   update  id, base, f={이름,위치,수량,소비기한,메모}(JSON)
+ *   add     items=이름,이름…  → 품목사전으로 위치·기한 채움 · dates=[{u,s}](JSON, items와 같은 순서) 포장의 소비기한 u·유통기한 s
+ *   update  id, base, f={name,loc,qty,use(소비기한),sell(유통기한),src,memo}(JSON) · 예전 화면의 exp는 use로
+ * 기한: 시트 '소비기한'·'유통기한'(맨 끝 열)을 따로 둠. 알림·정렬·요약은 소비기한, 없으면 유통기한(조금 이르게 알림)
  *   qty     id, base, d=+1|-1   (0이 되면 다먹음, askShop)
  *   eat     id, base, shop=1이면 장보기에 넣음 / toss id, base
  *   inin    ids=… (장 본 것 → 재고) / inskip ids=… (재고 아님)
@@ -13,7 +14,7 @@
  * 충돌: base(화면이 알던 updatedAt)가 시트 값과 다르면 저장하지 않고 {conflict:1, row} */
 
 var FR_HEAD = {
-  '재고': ['id', '이름', '카테고리', '위치', '수량', '단위', '구매일', '소비기한', '기한출처', '상태', '메모', 'updatedAt', 'updatedBy'],
+  '재고': ['id', '이름', '카테고리', '위치', '수량', '단위', '구매일', '소비기한', '기한출처', '상태', '메모', 'updatedAt', 'updatedBy', '유통기한'],
   '장본것': ['id', '이름', '체크시각', '사람', '처리', 'shopId'],
   '품목사전': ['이름', '별칭', '카테고리', '기본위치', '기본보관일수', '매장구역', '재고아님', '자주씀', '바코드', '개봉후일수'],
   '기록': ['일시', '품목', '동작', '사람', '가격', '재고id'],
@@ -124,9 +125,11 @@ function frOnShopChk(x, p) {
   }
 }
 
+function frExp(r) { return frYmd(r['소비기한']) || frYmd(r['유통기한']); }   // 알림·정렬에 쓰는 날짜
 function frItem(r) {
+  var u = frYmd(r['소비기한']), s = frYmd(r['유통기한']);
   return { id: String(r.id), name: String(r['이름']), cat: r['카테고리'] || '', loc: r['위치'] || '냉장', qty: r['수량'] === '' ? 1 : +r['수량'],
-    unit: r['단위'] || '', exp: frYmd(r['소비기한']), src: r['기한출처'] || '', memo: r['메모'] || '', up: +r.updatedAt || 0, by: r.updatedBy || '' };
+    unit: r['단위'] || '', exp: u || s, use: u, sell: s, onlySell: !u && !!s ? 1 : 0, src: r['기한출처'] || '', memo: r['메모'] || '', up: +r.updatedAt || 0, by: r.updatedBy || '' };
 }
 function frList() {
   var soon = 3;
@@ -210,10 +213,10 @@ function frRegTick() {   // learnTick이 1분마다 부름
   if (add.length) shopDo('add', { item: add.join(','), src: '매주' });
   props.setProperty('shopreglast', JSON.stringify({ day: day, add: add, skip: skip }));
 }
-function frNew(name, by, dict) {
-  var d = frMatch(name, dict), today = frToday(), now = Date.now();
+function frNew(name, by, dict, dt) {   // dt = {u 소비기한, s 유통기한}: 포장에서 본 날짜가 있으면 사전 어림 대신 그것
+  var d = frMatch(name, dict), today = frToday(), now = Date.now(), u = frYmd(dt && dt.u), s = frYmd(dt && dt.s), own = u || s;
   var o = { id: Utilities.getUuid().slice(0, 8), '이름': name, '카테고리': d ? d.c : '', '위치': d ? d.l : '냉장', '수량': 1, '구매일': today,
-    '소비기한': d && d.days ? frPlus(today, d.days) : '', '기한출처': d && d.days ? '사전' : '', '상태': '있음', updatedAt: now, updatedBy: by || '' };
+    '소비기한': own ? u : d && d.days ? frPlus(today, d.days) : '', '유통기한': s, '기한출처': own ? '직접' : d && d.days ? '사전' : '', '상태': '있음', updatedAt: now, updatedBy: by || '' };
   frWrite('재고', o); frLog(name, '넣음', by, o.id);
   return frItem(o);
 }
@@ -233,8 +236,9 @@ function fridgeRoute(p) {
 function frDo(p) {
   var by = String(p.by || '').slice(0, 10), now = Date.now(), dict = frDict();
   if (p.act === 'add') {
+    var dts = []; try { dts = JSON.parse(p.dates || '[]') || []; } catch (e) {}
     var ad = String(p.items || '').split(/[,\n]/).map(function (t) { return t.replace(/\s+/g, ' ').trim().slice(0, 30); })
-      .filter(String).slice(0, 30).map(function (t) { return frNew(t, by, dict); });
+      .filter(String).slice(0, 30).map(function (t, i) { return frNew(t, by, dict, dts[i]); });
     frUndoAdded(ad, by, []);
     return { added: ad };
   }
@@ -274,7 +278,10 @@ function frDo(p) {
     if (f.name) r['이름'] = String(f.name).slice(0, 30);
     if (/^(냉장|냉동|실온)$/.test(f.loc)) r['위치'] = f.loc;
     if (f.qty != null && +f.qty >= 0) r['수량'] = +f.qty;
-    if (f.exp != null) { r['소비기한'] = frYmd(f.exp); r['기한출처'] = r['소비기한'] ? (FR_SRC.indexOf(f.src) > -1 ? f.src : '직접') : ''; }
+    if (f.use == null && f.exp != null) f.use = f.exp;   // 예전 화면(대기열에 남은 요청)
+    if (f.use != null) r['소비기한'] = frYmd(f.use);
+    if (f.sell != null) r['유통기한'] = frYmd(f.sell);
+    if (f.use != null || f.sell != null) r['기한출처'] = frExp(r) ? (FR_SRC.indexOf(f.src) > -1 ? f.src : '직접') : '';
     if (f.memo != null) r['메모'] = String(f.memo).slice(0, 60);
     frLog(r['이름'], '수정', by, r.id);
   } else if (p.act === 'qty') {
@@ -287,8 +294,8 @@ function frDo(p) {
   } else if (p.act === 'open') {   // 1-14: 뜯으면 기한이 '오늘 + 개봉 후 일수'로 (원래 기한이 더 빠르면 그대로)
     var om = frMatch(String(r['이름']), dict), od = +p.days > 0 ? Math.min(60, Math.round(+p.days)) : om && om.o;
     if (!od) throw new Error('개봉 후 며칠 먹을 수 있는지 품목사전에 적어 주세요');
-    var oe = frPlus(frToday(), od), ce = frYmd(r['소비기한']);
-    if (!ce || ce > oe) r['소비기한'] = oe;
+    var oe = frPlus(frToday(), od), ce = frExp(r);
+    r['소비기한'] = !ce || ce > oe ? oe : ce;   // 유통기한만 있었으면 그 날짜를 소비기한으로 옮겨 적음
     r['기한출처'] = '개봉'; frLog(r['이름'], '개봉', by, r.id);
   } else throw new Error('알 수 없는 요청');
   r.updatedAt = now; r.updatedBy = by;
@@ -344,25 +351,26 @@ function frReadAi(p) {
     '- raw: 화면·포장에 적힌 상품명 그대로 짧게 (예: "서울우유 1L")\n' +
     '- name: 집에서 부르는 짧은 이름 (예: "우유", "두부", "만두"). 우리 집 품목 이름 중 같은 것이 있으면 그 이름: ' + dict.map(function (d) { return d.n; }).join(', ') + '\n' +
     '- qty: 개수(숫자), unit: 단위(개·모·단·봉·팩·통·구 등)\n- loc: 냉장·냉동·실온 중 보관할 곳\n' +
-    '- exp: 포장에 소비기한·유통기한 날짜가 보이면 YYYY-MM-DD, 안 보이면 ""\n- days: exp가 없을 때 오늘부터 먹을 수 있는 날 수 어림 (모르면 0)\n' +
+    '- use: 포장에 "소비기한"(또는 "까지 드세요")으로 적힌 날짜 YYYY-MM-DD, 없으면 ""\n- sell: 포장에 "유통기한"으로 적힌 날짜 YYYY-MM-DD, 없으면 "". 글자 없이 날짜만 있으면 use에. 두 날짜를 서로 옮겨 적지 마세요\n- days: use·sell이 모두 없을 때 오늘부터 먹을 수 있는 날 수 어림 (모르면 0)\n' +
     '- food: 먹거리면 true, 휴지·세제 같은 생활용품이면 false\n- price: 그 줄의 결제 금액(원, 숫자). 할인 뒤 금액이 보이면 그것, 안 보이면 0\n' +
     '이름·주소·전화번호·결제 정보는 읽지도 넣지도 마세요. 배송비·할인·쿠폰·합계 줄은 빼요. 여러 장에 같은 상품이 겹치면 한 번만. 영수증 줄임말은 흔한 상품명으로 풀어요. 보이지 않는 것은 지어내지 마세요.';
   var schema = { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
     raw: { type: 'STRING' }, name: { type: 'STRING' }, qty: { type: 'NUMBER' }, unit: { type: 'STRING' }, loc: { type: 'STRING', enum: ['냉장', '냉동', '실온'] },
-    exp: { type: 'STRING' }, days: { type: 'NUMBER' }, food: { type: 'BOOLEAN' }, price: { type: 'NUMBER' } }, required: ['raw', 'name', 'qty', 'loc', 'food'] } } }, required: ['items'] };
+    use: { type: 'STRING' }, sell: { type: 'STRING' }, days: { type: 'NUMBER' }, food: { type: 'BOOLEAN' }, price: { type: 'NUMBER' } }, required: ['raw', 'name', 'qty', 'loc', 'food'] } } }, required: ['items'] };
   var parts = imgs.map(function (b) { return { inlineData: { mimeType: 'image/jpeg', data: b } }; }).concat([{ text: prompt }]);
   var shop = shopList();
   var items = (frGemini(parts, schema).items || []).slice(0, 40).map(function (it) {
     var raw = String(it.raw || '').trim().slice(0, 40), ai = String(it.name || raw).trim().slice(0, 30);
     var m = frExact(raw, dict) || frMatch(ai, dict) || frMatch(raw, dict), today2 = today;
-    var name = m ? m.n : ai, exp = frYmd(it.exp), src = '';
-    if (exp && exp >= frPlus(today2, -1)) src = '포장';
-    else if (m && m.days) { exp = frPlus(today2, m.days); src = '사전'; }
-    else if (+it.days > 0) { exp = frPlus(today2, Math.min(730, Math.round(+it.days))); src = 'AI'; }
+    var ok = function (v) { v = frYmd(v); return v && v >= frPlus(today2, -1) ? v : ''; };   // 어제보다 앞이면 잘못 읽은 것
+    var name = m ? m.n : ai, use = ok(it.use || it.exp), sell = ok(it.sell), exp = use || sell, src = '';
+    if (exp) src = '포장';
+    else if (m && m.days) { exp = use = frPlus(today2, m.days); src = '사전'; }
+    else if (+it.days > 0) { exp = use = frPlus(today2, Math.min(730, Math.round(+it.days))); src = 'AI'; }
     else exp = '';
     var no = m ? m.no : it.food === false;
     return { raw: raw, name: name, ai: name, qty: Math.max(1, Math.round(+it.qty || 1)), unit: String(it.unit || '').slice(0, 4),
-      loc: m && m.l ? m.l : (/^(냉장|냉동|실온)$/.test(it.loc) ? it.loc : '냉장'), exp: exp, src: src, no: !!no, price: Math.max(0, Math.round(+it.price || 0)), shop: no ? '' : frShopFor(name, shop, dict) };
+      loc: m && m.l ? m.l : (/^(냉장|냉동|실온)$/.test(it.loc) ? it.loc : '냉장'), exp: exp, use: use, sell: sell, src: src, no: !!no, price: Math.max(0, Math.round(+it.price || 0)), shop: no ? '' : frShopFor(name, shop, dict) };
   });
   return { items: items };
 }
@@ -383,10 +391,10 @@ function frSaveAi(p) {
     var by = String(p.by || '').slice(0, 10), today = frToday(), now = Date.now(), added = [], chk = {};
     (p.rows || []).slice(0, 40).forEach(function (x, i) {
       var name = String(x.name || '').replace(/\s+/g, ' ').trim().slice(0, 30); if (!name) return;
-      var loc = /^(냉장|냉동|실온)$/.test(x.loc) ? x.loc : '냉장', exp = frYmd(x.exp);
+      var loc = /^(냉장|냉동|실온)$/.test(x.loc) ? x.loc : '냉장', use = frYmd(x.use != null ? x.use : x.exp), sell = frYmd(x.sell), exp = use || sell;
       var m = frMatch(name);
       var o = { id: Utilities.getUuid().slice(0, 8), '이름': name, '카테고리': m ? m.c : '', '위치': loc, '수량': Math.max(1, Math.round(+x.qty || 1)), '단위': String(x.unit || '').slice(0, 4),
-        '구매일': today, '소비기한': exp, '기한출처': exp ? (FR_SRC.indexOf(x.src) > -1 ? x.src : '직접') : '', '상태': '있음', updatedAt: now + i, updatedBy: by };
+        '구매일': today, '소비기한': use, '유통기한': sell, '기한출처': exp ? (FR_SRC.indexOf(x.src) > -1 ? x.src : '직접') : '', '상태': '있음', updatedAt: now + i, updatedBy: by };
       frWrite('재고', o); frLog(name, '넣음(AI)', by, o.id, Math.round(+x.price || 0)); added.push(frItem(o));
       if (x.ai && x.ai !== name) frLearn(x.raw, name, loc);
       if (x.shop) chk[x.shop] = 1;
@@ -545,7 +553,7 @@ function frPrices(L) {
 }
 // 6-3: 아침 8시 알림 한 줄 (지났거나 오늘까지인 것이 있을 때만)
 function frMorningLine() {
-  var today = frToday(), L = frRead('재고').filter(function (r) { var e = frYmd(r['소비기한']); return r['상태'] === '있음' && e && e <= today; });
+  var today = frToday(), L = frRead('재고').filter(function (r) { var e = frExp(r); return r['상태'] === '있음' && e && e <= today; });
   return L.length ? '🧊 오늘까지 먹을 것 ' + L.length + '개 (' + L.slice(0, 3).map(function (r) { return r['이름']; }).join(', ') + (L.length > 3 ? ' 외' : '') + ')' : '';
 }
 function frShopPushOn() { var v = frSetting('장보기알림', true); return !(v === false || v === 'FALSE' || v === 0 || v === '0'); }

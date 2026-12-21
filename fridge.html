@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="notice-icon.png">
 <link rel="icon" href="notice-icon.png">
 <style>
-  :root { --bg:#F2F3F5; --card:#FFFFFF; --ink:#1B1D21; --sub:#5C626B; --line:#E4E6EA; --blue:#2457C5; --blue2:#E3ECFF; --navy:#1A3F8F;
+  :root { --bg:#F2F3F5; --card:#FFFFFF; --ink:#1B1D21; --sub:#5C626B; --line:#E4E6EA; --line2:#EEF0F2; --blue:#2457C5; --blue2:#E3ECFF; --navy:#1A3F8F;
           --over:#C62828; --overb:#FDE7E7; --soon:#A84B00; --soonb:#FFF0DC; --ok:#1E6B3A; --okb:#E3F4E8; --none:#4A4F57; --noneb:#EEF0F2; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
@@ -141,6 +141,36 @@
   .sheet input[type=number] { width: 120px; height: 48px; border: 0; border-radius: 12px; background: var(--bg); padding: 0 12px; font-size: 16px; }
   .ck2 { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 15px; } .ck2 input { width: 24px; height: 24px; }
   [hidden] { display: none !important; }
+  /* 포장 날짜 칸 (추가 화면) · 검토 카드의 두 날짜 */
+  .dts .dt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; padding: 10px 12px 12px 14px; border-top: 1px solid var(--line2); }
+  .dts .dt:first-child { border-top: 0; }
+  .dts .dt b { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; font-weight: 600; font-size: 15px; }
+  .dts .dt b small { font-weight: 400; font-size: 12px; color: var(--sub); }
+  .dts label, .rv .d2 { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--sub); }
+  .dts input[type=date] { width: 100%; height: 42px; border: 0; border-radius: 10px; background: var(--bg); padding: 0 8px; font-size: 15px; color: var(--ink); }
+  .rv .d2 { flex-direction: row; align-items: center; gap: 4px; }
+  .rv .d2 input[type=date] { width: 136px; }
+  .sheet input[type=date] { color: var(--ink); }
+  /* 다듬기: 누르는 느낌 · 포커스 · 숫자 폭 · 아래 창 등장 · 경계선 */
+  .back { color: var(--blue); }
+  .sug, .li, .pl button { border-top-color: var(--line2); }
+  nav { border-top: 1px solid var(--line); -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); background: rgba(255,255,255,.88); }
+  .sum b, .dl, .qty b, .pend { font-variant-numeric: tabular-nums; }
+  .sum div { box-shadow: 0 1px 0 rgba(20,24,30,.04); } .row, .card, .box, .rv, .mc, .pl { box-shadow: 0 1px 2px rgba(20,24,30,.05); }
+  .main-b, .btns button, .foot button, .chip, .pill, .opts button, .who button, .sortb, .ai button:not(:disabled), .qty button, .mv button, button.mc, .li button { transition: transform .12s ease-out, background-color .15s; }
+  .main-b:not(:disabled):active, .btns button:not(:disabled):active, .foot button:not(:disabled):active, .chip:active, .pill:active, .opts button:not(:disabled):active,
+  .who button:active, .sortb:active, .ai button:not(:disabled):active, .qty button:active, .mv button:active, .li button:not(:disabled):active { transform: scale(.96); }
+  button.mc:active, button.li:active, .pl button:active, .sug:active, .nm:active { background-color: var(--bg); }
+  .main-b:disabled, .foot .p:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .search:focus-within, .box:focus-within { box-shadow: 0 0 0 2px var(--blue); }
+  .search input:focus-visible, .box input:focus-visible { outline: 0; }
+  .sheet { max-height: 90dvh; animation: sheet-up .24s cubic-bezier(.2, .8, .2, 1); }
+  .dim { animation: dim-in .18s ease-out; }
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes dim-in { from { background: rgba(20,24,30,0); } }
+  .toast.top { bottom: auto; top: calc(env(safe-area-inset-top) + 12px); }
+  @media (prefers-reduced-motion: reduce) { .sheet, .dim { animation: none; } * { transition-duration: 0s !important; } }
 </style>
 </head>
 <body>
@@ -190,6 +220,7 @@ const qs = (o) => Object.entries(o).filter(([, v]) => v !== undefined && v !== '
 let toastT = 0;
 function toast(m, btn) {   // btn = {label, fn}: 저장 실패 때 '다시 시도'
   const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT);
+  t.classList.toggle('top', !!$('#modal').innerHTML);   // 아래 창이 열려 있으면 그 버튼을 가리지 않게 위로
   if (btn) { const b = document.createElement('button'); b.textContent = btn.label; b.onclick = () => { t.hidden = true; btn.fn(); }; t.appendChild(b); }
   toastT = setTimeout(() => { t.hidden = true; }, btn ? 8000 : 3200);
 }
@@ -255,6 +286,7 @@ function handle(j, r) {
     const skip = new Set([...hidden].map((t) => map[t] && map[t].id));
     D.items = D.items.filter((x) => !tmps.includes(x.id)).concat(r.added.filter((y) => !skip.has(y.id)));
     Q.forEach((q) => { const m = map[q.p.id]; if (m) { q.p.id = m.id; q.p.base = m.up; } });
+    if (UI.open && map[UI.open.id]) UI.open.id = map[UI.open.id].id;   // 넣자마자 연 고치기 창
   }
   if (r.row) {
     const i = D.items.findIndex((x) => x.id === r.row.id);
@@ -271,17 +303,20 @@ async function load() {
     D = r; saveLocal(); render();
   } catch (e) { render(); }
 }
-function tmpItem(name) {
-  const d = match(name);
+function tmpItem(name, dt) {   // dt = {u 소비기한, s 유통기한}: 포장 날짜가 있으면 사전 어림 대신 (서버 frNew와 같은 규칙)
+  const d = match(name), u = dt && dt.u || '', s = dt && dt.s || '', guess = !u && !s && d && d.days ? plusDays(D.today, d.days) : '';
   return { id: 'tmp' + Date.now() + Math.random().toString(36).slice(2, 6), name, cat: d ? d.c || '' : '', loc: d ? d.l : '냉장', qty: 1,
-           exp: d && d.days ? plusDays(D.today, d.days) : '', up: 0, by: WHO };
+           use: u || guess, sell: s, exp: u || guess || s, onlySell: !u && s ? 1 : 0, src: u || s ? '직접' : guess ? '사전' : '', up: 0, by: WHO };
 }
-function addItems(names) {
-  names = names.map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  if (!names.length) return;
-  const tmps = names.map(tmpItem); D.items.push(...tmps);
-  enqueue({ k: 'fridge', act: 'add', p: { items: names.join(',') }, tmp: tmps.map((x) => x.id) });
-  toast(names.join(', ') + ' 넣었어요');
+function addItems(names, dates) {   // dates[i] = {u, s} (없어도 됨)
+  names = names.map((s) => s.replace(/\s+/g, ' ').trim());
+  const keep = names.map((n, i) => [n, (dates || [])[i] || {}]).filter(([n]) => n);
+  if (!keep.length) return;
+  const tmps = keep.map(([n, dt]) => tmpItem(n, dt)); D.items.push(...tmps);
+  const dts = keep.map(([, dt]) => ({ u: dt.u || '', s: dt.s || '' })), any = dts.some((x) => x.u || x.s);
+  enqueue({ k: 'fridge', act: 'add', p: { items: keep.map(([n]) => n).join(','), dates: any ? JSON.stringify(dts) : '' }, tmp: tmps.map((x) => x.id) });
+  if (tmps.length === 1 && !any) toast(tmps[0].name + ' 넣었어요', { label: '기한 넣기', fn: () => { const x = D.items.find((y) => y.id === tmps[0].id || (y.name === tmps[0].name && y.by === WHO)); if (x) editSheet(x); } });
+  else toast(keep.map(([n]) => n).join(', ') + ' 넣었어요');
 }
 
 /* ---------- 화면 ---------- */
@@ -289,7 +324,7 @@ function rowHtml(x) {
   const n = dleft(x.exp), s = stage(n);
   return `<div class="row" data-id="${esc(x.id)}">
     <div class="acts" aria-hidden="true"><button tabindex="-1" data-a="eat" style="background:var(--blue)">다 먹음</button><button tabindex="-1" data-a="toss" style="background:#5C626B">버림</button></div>
-    <div class="fg"><button class="nm" data-a="edit" aria-label="${esc(x.name)} · ${dtext(n)} · 고치기"><b>${esc(x.name)}</b><span>${esc(x.loc)} · ${esc(x.qty)}${esc(x.unit || '개')}${EST.includes(x.src) ? ' · 기한 추정' : x.src === '개봉' ? ' · 개봉함' : ''}</span></button>
+    <div class="fg"><button class="nm" data-a="edit" aria-label="${esc(x.name)} · ${dtext(n)} · 고치기"><b>${esc(x.name)}</b><span>${esc(x.loc)} · ${esc(x.qty)}${esc(x.unit || '개')}${x.onlySell ? ' · 유통기한 기준' : EST.includes(x.src) ? ' · 기한 추정' : x.src === '개봉' ? ' · 개봉함' : ''}</span></button>
     <span class="dl s-${s}">${dtext(n)}</span></div></div>`;
 }
 const CATS = ['채소', '과일', '정육', '유제품', '반찬', '냉동식품', '소스', '음료', '간식', '생활'];
@@ -323,8 +358,17 @@ function addDynHtml() {
   const sug = last ? D.dict.filter((d) => !d.no && (d.n.includes(last) || d.a.includes(last)) && d.n !== last).slice(0, 2) : [];
   return sug.map((d) => `<button class="sug" data-a="sug" data-v="${esc(d.n)}">${esc(d.n)}<span>${esc(d.l)}${d.days ? ' · 기본 ' + d.days + '일' : ''}</span></button>`).join('');
 }
+const addNames = () => (UI.addv || '').split(',').map((s) => s.trim()).filter(Boolean);
+function addDtHtml(names) {   // 포장 날짜 칸: 이름마다 소비기한·유통기한 (비우면 품목사전으로 어림)
+  const A = UI.addd = UI.addd || {};
+  return `<h2 class="sec">포장에 적힌 날짜 · 있으면 넣어요 (비우면 품목사전으로 어림)</h2><div class="card dts">${names.map((n) => { const v = A[n] || {}, g = (dictOf(n) || match(n) || {}).days;
+    return `<div class="dt"><b>${esc(n)}<small ${v.u || v.s ? 'hidden' : ''}>${g ? '어림 ' + g + '일' : '기한 없음'}</small></b>
+      <label>소비기한<input type="date" data-dn="${esc(n)}" data-k="u" value="${esc(v.u || '')}"></label>
+      <label>유통기한<input type="date" data-dn="${esc(n)}" data-k="s" value="${esc(v.s || '')}"></label></div>`; }).join('')}</div>
+    <p class="note">소비기한이 없고 유통기한만 있으면, 유통기한 날짜로 알려 줘요(조금 이르게).</p>`;
+}
 function addBtnHtml() {
-  const names = (UI.addv || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const names = addNames();
   return `<button class="main-b" data-a="addgo" ${names.length ? '' : 'disabled'}>${names.length ? names.length + '개 넣기 · ' + esc(names.join(', ')) : '이름을 적어 주세요'}</button>`;
 }
 const SKEL = {
@@ -341,6 +385,7 @@ const SKEL = {
   <div class="ai" id="aib"></div>
   <h2 class="sec">직접 입력 · 쉼표로 여러 개</h2>
   <div class="box"><input id="addin" type="text" aria-label="넣을 품목" placeholder="우유, 계란, 두부" value="${esc(UI.addv || '')}" autocomplete="off" enterkeyhint="done"><div id="sugs"></div></div>
+  <div id="adddt"></div>
   <div id="addbtn"></div>
   <h2 class="sec">자주 쓰는 것 · 한 번 누르면 넣어요</h2>
   <div class="chips freq" id="freq"></div>`
@@ -364,7 +409,9 @@ function render() {
   else if (UI.view === 'review') reviewFill();
   else if (UI.view === 'menu') menuFill();
   else if (UI.view === 'set') setFill();
-  else { $('#aib').innerHTML = aiBtnsHtml(); $('#sugs').innerHTML = addDynHtml(); $('#addbtn').innerHTML = addBtnHtml(); $('#freq').innerHTML = D.dict.filter((d) => d.f).map((d) => `<button class="chip" data-a="quick" data-v="${esc(d.n)}">${esc(d.n)}</button>`).join(''); }
+  else { $('#aib').innerHTML = aiBtnsHtml(); $('#sugs').innerHTML = addDynHtml(); $('#addbtn').innerHTML = addBtnHtml();
+    const nk = addNames().join(',');   // 날짜 칸은 이름이 바뀔 때만 다시 그림 (고르는 중인 날짜가 안 날아가게)
+    if ($('#adddt').dataset.k !== nk) { $('#adddt').dataset.k = nk; $('#adddt').innerHTML = nk ? addDtHtml(addNames()) : ''; } $('#freq').innerHTML = D.dict.filter((d) => d.f).map((d) => `<button class="chip" data-a="quick" data-v="${esc(d.n)}">${esc(d.n)}</button>`).join(''); }
 }
 
 /* ---------- AI로 넣기: 사진 → 서버(Gemini)가 읽음 → 확인 화면 → 저장 (사진은 저장하지 않음) ---------- */
@@ -417,7 +464,8 @@ function reviewFill() {
       ${x.no && !x.on ? `<div class="raw">재고 아님 (생활용품) · 체크하면 넣어요</div>` : ''}
       <div class="l2"><div class="qty"><button data-a="rvq" data-v="-1" aria-label="하나 빼기">−</button><b>${x.qty}${esc(x.unit || '개')}</b><button data-a="rvq" data-v="1" aria-label="하나 더하기">+</button></div>
         <div class="seg">${['냉장', '냉동', '실온'].map((l) => `<button data-a="rvloc" data-v="${l}" class="${x.loc === l ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <input type="date" data-f="exp" value="${esc(x.exp)}" aria-label="소비기한">${x.exp ? `<span class="src ${x.src === '포장' ? 'pk' : 'es'}">${SRC[x.src] || ''}</span>` : ''}
+        <label class="d2">소비<input type="date" data-f="use" value="${esc(x.use ?? x.exp ?? '')}" aria-label="${esc(x.name)} 소비기한"></label>
+        <label class="d2">유통<input type="date" data-f="sell" value="${esc(x.sell || '')}" aria-label="${esc(x.name)} 유통기한"></label>${x.exp ? `<span class="src ${x.src === '포장' ? 'pk' : 'es'}">${SRC[x.src] || ''}</span>` : ''}
         ${x.shop ? '<span class="tag">장보기 체크</span>' : ''}${x.price ? `<span class="src">${x.price.toLocaleString()}원</span>` : ''}</div></div>`).join('') +
     `<div class="foot"><button class="s" data-a="aipick" data-v="${R.kind}">다시 읽기</button>${R.items.length ? `<button class="p" data-a="rvsave" ${on.length && !R.saving ? '' : 'disabled'}>${R.saving ? '넣는 중…' : on.length + '개 재고에 넣기'}</button>` : ''}</div>` +
     (EST.some((k) => R.items.some((x) => x.src === k)) ? `<p class="note">‘추정’은 포장 표시를 못 읽어 품목사전·AI로 정한 기한이에요. 날짜를 눌러 고칠 수 있어요.</p>` : '');
@@ -595,7 +643,9 @@ function editSheet(x) {
   <label for="e-n">이름</label><input id="e-n" type="text" value="${esc(x.name)}" maxlength="30">
   <label>위치</label><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['냉장', '냉동', '실온'].map((l) => `<button data-a="eloc" data-v="${l}" class="${x.loc === l ? 'on' : ''}">${l}</button>`).join('')}</div>
   <label>수량 (바로 저장돼요)</label><div class="qty"><button data-a="eqty" data-v="-1" aria-label="하나 빼기">−</button><b id="e-q">${esc(x.qty)}</b><button data-a="eqty" data-v="1" aria-label="하나 더하기">+</button></div>
-  <label for="e-d">소비기한${x.src ? ' · ' + SRC[x.src] : ''}${EST.includes(x.src) ? ' — 포장 표시로 고쳐 주세요' : ''}</label><input id="e-d" type="date" value="${esc(x.exp)}"><div id="e-mv"></div>
+  <label for="e-d">소비기한${x.src && !x.onlySell ? ' · ' + SRC[x.src] : ''}${EST.includes(x.src) ? ' — 포장 표시로 고쳐 주세요' : ''}</label><input id="e-d" type="date" value="${esc(x.use ?? (x.onlySell ? '' : x.exp))}"><div id="e-mv"></div>
+  <label for="e-s">유통기한 · 포장에 있으면</label><input id="e-s" type="date" value="${esc(x.sell || '')}">
+  <p class="note" style="margin:6px 0 0">알림은 소비기한으로, 없으면 유통기한으로 해요.</p>
   <label for="e-m">메모</label><input id="e-m" type="text" value="${esc(x.memo)}" maxlength="60" placeholder="예: 부침용, 반 남음">
   ${x.src !== '개봉' && (dictOf(x.name) || {}).o ? `<button class="main-b g2" data-a="open">오늘 개봉했어요 · 기한 ${dictOf(x.name).o}일로</button>` : ''}
   <div class="btns"><button data-a="eat">다 먹음</button><button data-a="toss">버림</button><button class="p" data-a="esave">저장</button></div>`);
@@ -685,13 +735,14 @@ document.addEventListener('click', (e) => {
   }
   if (a === 'open' && it) {   // 1-14: 서버가 기한을 '오늘 + 개봉 후 일수'로 (원래가 더 빠르면 그대로)
     const o = dictOf(it.name).o, ne = new Date(Date.parse(D.today) + o * 864e5).toISOString().slice(0, 10);
-    if (!it.exp || it.exp > ne) it.exp = ne; it.src = '개봉';
+    if (!it.exp || it.exp > ne) it.exp = ne; it.use = it.exp; it.onlySell = 0; it.src = '개봉';
     close(); toast(it.name + ' 개봉 · 기한 ' + it.exp.slice(5).replace('-', '/')); return enqueue({ k: 'fridge', act: 'open', p: { id: it.id } });
   }
   if (a === 'esave' && it) {
-    const f = { name: $('#e-n').value.trim() || it.name, loc: UI.open.loc, exp: $('#e-d').value, memo: $('#e-m').value.trim() };
-    if (f.exp !== it.exp) f.src = UI.open.src === '추정' ? '추정' : '직접';
-    Object.assign(it, { name: f.name, loc: f.loc, exp: f.exp, memo: f.memo, src: f.src || it.src });
+    const u0 = it.use ?? (it.onlySell ? '' : it.exp), s0 = it.sell || '';
+    const f = { name: $('#e-n').value.trim() || it.name, loc: UI.open.loc, use: $('#e-d').value, sell: $('#e-s').value, memo: $('#e-m').value.trim() };
+    if (f.use !== u0 || f.sell !== s0) f.src = UI.open.src === '추정' ? '추정' : '직접';
+    Object.assign(it, { name: f.name, loc: f.loc, use: f.use, sell: f.sell, exp: f.use || f.sell, onlySell: !f.use && f.sell ? 1 : 0, memo: f.memo, src: f.src || it.src });
     close(); return enqueue({ k: 'fridge', act: 'update', p: { id: it.id, f: JSON.stringify(f) } });
   }
   if (a === 'shopadd') { close(); return enqueue({ k: 'shop', act: 'add', p: { item: b.dataset.v, src: '다먹음' } }); }
@@ -788,9 +839,15 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'addin') { UI.addv = e.target.value; render(); }
   const rv = e.target.closest('.rv'); if (rv && UI.rv) { const x = UI.rv.items[+rv.dataset.i];
     if (e.target.dataset.f === 'name') x.name = e.target.value;
-    if (e.target.dataset.f === 'exp') { x.exp = e.target.value; x.src = '직접'; } }
+    if (e.target.dataset.f === 'use' || e.target.dataset.f === 'sell') { x[e.target.dataset.f] = e.target.value; x.exp = (x.use ?? '') || x.sell || ''; x.src = '직접'; } }
+  if (e.target.dataset.dn) { const A = UI.addd = UI.addd || {}, n = e.target.dataset.dn; (A[n] = A[n] || {})[e.target.dataset.k] = e.target.value;
+    const sm = e.target.closest('.dt').querySelector('small'); if (sm) sm.hidden = !!(A[n].u || A[n].s); }
 });
-function addGo() { const v = UI.addv || ''; UI.addv = ''; $('#addin').value = ''; addItems(v.split(',')); }
+function addGo() {
+  const names = addNames(), A = UI.addd || {};
+  UI.addv = ''; UI.addd = {}; $('#addin').value = '';
+  addItems(names, names.map((n) => A[n] || {}));
+}
 document.addEventListener('keydown', (e) => { if (e.target.id === 'addin' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addGo(); } });
 
 /* ---------- 왼쪽으로 밀기 → 다 먹음·버림 ---------- */
