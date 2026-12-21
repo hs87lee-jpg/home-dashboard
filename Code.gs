@@ -63,6 +63,7 @@ function doGet(e) {
       return out(cb, sr);
     }
     if (p.type === 'tennis') return out(cb, p.act ? tennisDo(p.act, p.d, p.at) : tennisState());
+    if (p.type === 'fuel') return out(cb, fuelState());   // 고급휘발유 최저·최고 (Fuel.gs, 키·장소는 스크립트 속성)
     if (p.type === 'chimeaudio') return out(cb, getChimeAudio());
     if (p.type === 'chimeok') { PropertiesService.getScriptProperties().setProperty('chime_ipad', JSON.stringify({ id: String(p.id || ''), at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm') })); return out(cb, { ok: 1 }); }   // 아이패드가 새 목소리를 받았다고 알림
     if (p.type === 'chimeai') return out(cb, makeChimeAI());
