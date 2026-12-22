@@ -329,6 +329,18 @@ function holdLive(stopName, arr) {
  * 최근 4주 기록을 모아 요일 종류(평일·토·휴일)별 '평소 지나가는 시각'을 만듭니다.
  * 대시보드는 이 학습 시간표를 사진 시간표보다 먼저 사용합니다. */
 var LEARN_DAYS = 28;
+/* 버스 시간 익히기 기록(learn_*)은 사용자 속성에 둬요. 스크립트 속성은 편집기 화면에서 50개까지만 보여서 키·설정용으로 비워 둠.
+ * 예전에 스크립트 속성에 있던 learn_*는 처음 부를 때 사용자 속성으로 옮겨요 (웹 앱·트리거 모두 같은 계정으로 실행). */
+function learnProps_() {
+  var up = PropertiesService.getUserProperties();
+  if (up.getProperty('learn_moved')) return up;
+  var sp = PropertiesService.getScriptProperties(), all = sp.getProperties(), mv = {}, n = 0;
+  for (var k in all) if (k.indexOf('learn_') === 0) { mv[k] = all[k]; n++; }
+  if (n) up.setProperties(mv);
+  for (var k2 in mv) sp.deleteProperty(k2);
+  up.setProperty('learn_moved', String(n));
+  return up;
+}
 
 function dayType() {
   var now = new Date(), wd = +Utilities.formatDate(now, 'Asia/Seoul', 'u');
@@ -395,7 +407,7 @@ function learnArrivals(stops) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(3000)) return;
   try {
-    var props = PropertiesService.getScriptProperties(), today = dayNo();
+    var props = learnProps_(), today = dayNo();
     for (var j = 0; j < keys.length; j++) {
       var pk = 'learn_' + keys[j], cur = props.getProperty(pk) || '', keep = [];
       var old = cur ? cur.split(',') : [];
@@ -410,9 +422,9 @@ function learnArrivals(stops) {
 function getLearned() {
   var cache = CacheService.getScriptCache(), hit = cache.get('learned');
   if (hit) return JSON.parse(hit);
-  var props = PropertiesService.getScriptProperties().getProperties(), today = dayNo(), out = {}, stats = {};
+  var props = learnProps_().getProperties(), today = dayNo(), out = {}, stats = {};
   for (var pk in props) {
-    if (pk.indexOf('learn_') !== 0) continue;
+    if (pk.indexOf('learn_') !== 0 || pk === 'learn_moved') continue;
     var parts = pk.slice(6).split('|'), stop = parts[0], line = parts[1], dt = parts[2];
     var obs = props[pk].split(','), days = {}, mins = [];
     for (var i = 0; i < obs.length; i++) {

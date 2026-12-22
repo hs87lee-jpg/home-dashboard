@@ -11,21 +11,21 @@
 var FUEL_PROD = 'B034';   // 고급휘발유 (B027 보통휘발유, D047 경유)
 
 function fuelState() {
-  var props = PropertiesService.getScriptProperties();
+  var props = PropertiesService.getScriptProperties(), keep = PropertiesService.getUserProperties();   // 키·장소는 스크립트 속성, 저장값(좌표·마지막 가격)은 사용자 속성
   var key = props.getProperty('FUEL_KEY'), spots = props.getProperty('FUEL_SPOTS');
   if (!key) return { need: 'key' };
   if (!spots) return { need: 'spots' };
   var cache = CacheService.getScriptCache(), hit = cache.get('fuel');
   if (hit) return JSON.parse(hit);
   var r;
-  try { r = fuelFetch_(key, spots, props); } catch (e) { r = { err: String(e && e.message || e).slice(0, 200) }; }
+  try { r = fuelFetch_(key, spots, props, keep); } catch (e) { r = { err: String(e && e.message || e).slice(0, 200) }; }
   if (r.err || !r.spots || !r.spots.length) {
-    var last = props.getProperty('fuel_last');
+    var last = keep.getProperty('fuel_last');
     if (last) { var o = JSON.parse(last); o.stale = 1; o.err = r.err || '가격을 못 받았어요'; cache.put('fuel', JSON.stringify(o), 900); return o; }
     cache.put('fuel', JSON.stringify(r), 900);
     return r;
   }
-  props.setProperty('fuel_last', JSON.stringify(r));
+  keep.setProperty('fuel_last', JSON.stringify(r));
   cache.put('fuel', JSON.stringify(r), 3 * 3600);
   return r;
 }
@@ -33,13 +33,13 @@ function fuelState() {
 /* 편집기에서 실행해 확인: 캐시를 비우고 새로 받아 로그에 남김 */
 function fuelTest() { CacheService.getScriptCache().remove('fuel'); Logger.log(JSON.stringify(fuelState())); }
 
-function fuelFetch_(key, spotsRaw, props) {
+function fuelFetch_(key, spotsRaw, props, keep) {
   var radius = Math.min(5000, Number(props.getProperty('FUEL_RADIUS')) || 3000);
   var spots = String(spotsRaw).split(';').map(function (s) { var a = s.split('|'); return { name: a[0].trim(), where: (a[1] || '').trim() }; })
     .filter(function (s) { return s.name && s.where; });
   var base = 'https://www.opinet.co.kr/api/';
   var reqs = spots.map(function (s) {
-    var xy = fuelXY_(s.where, props);
+    var xy = fuelXY_(s.where, keep);
     return { url: base + 'aroundAll.do?out=json&certkey=' + encodeURIComponent(key) + '&x=' + xy.x.toFixed(1) + '&y=' + xy.y.toFixed(1) +
       '&radius=' + radius + '&sort=1&prodcd=' + FUEL_PROD, muteHttpExceptions: true };
   });
