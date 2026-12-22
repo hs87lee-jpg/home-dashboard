@@ -2690,7 +2690,7 @@ function setShop(L) {
   if (SHOP_OPEN) renderShopModal();
   if (!AWAY) renderEvents();
 }
-/* ---------------- 고급휘발유 최저·최고 (서버 Fuel.gs가 오피넷에서 3시간마다) ---------------- */
+/* ---------------- 고급휘발유 싼 곳 1·2·3위 (서버 Fuel.gs가 오피넷에서 3시간마다) ---------------- */
 var FUEL = null, FUEL_OPEN = false;
 function won(n) { n = String(n); return n.length > 3 ? n.slice(0, n.length - 3) + "," + n.slice(n.length - 3) : n; }
 function loadFuel() { if (CONFIG.calUrl) jsonp("fuel", "onFuel"); }
@@ -2700,15 +2700,16 @@ function onFuel(d) {
   if (FUEL_OPEN) renderFuel();
   if (typeof renderEvents === "function") renderEvents();   // 왼쪽 칸 높이 다시 맞춤
 }
+function fuelTop(x) { return x.top || [x.min]; }   // 싼 순서 3곳 (예전에 저장된 값엔 최저만 있음)
 function renderFuelMain() {
   var el = $("h-fuel"), sh = $("h-shop"); if (!el) return;
   if (!FUEL || FUEL.need || !FUEL.spots || !FUEL.spots.length) { el.style.display = "none"; return; }
   var a = [];
-  for (var i = 0; i < FUEL.spots.length; i++) { var x = FUEL.spots[i]; a.push(esc(x.name) + " <em>" + won(x.min.p) + "</em>~" + won(x.max.p)); }
+  for (var i = 0; i < FUEL.spots.length; i++) { var x = FUEL.spots[i]; var L = fuelTop(x), t = "<em>" + won(L[0].p) + "</em>"; for (var j = 1; j < L.length; j++) t += "<i>·</i>" + won(L[j].p); a.push("<b" + (i ? " style='visibility:hidden'" : "") + ">⛽</b>" + esc(x.name) + " " + t); }
   el.style.display = "";
   el.style.marginTop = sh && sh.style.display !== "none" ? "0.5vw" : "auto";
   el.className = "hit no-nav" + (FUEL.stale ? " none" : "");
-  setHtml(el, "<b>⛽</b>" + a.join("<i>·</i>"));
+  setHtml(el, a.join("<br>"));
 }
 function openFuel() {
   if (!FUEL) return;
@@ -2719,9 +2720,10 @@ function renderFuel() {
   var f = FUEL, h = "", km = function (m) { return m >= 1000 ? (Math.round(m / 100) / 10) + "km" : m + "m"; };
   for (var i = 0; i < (f.spots || []).length; i++) {
     var x = f.spots[i];
-    h += "<div class='fu-sp'><h4>" + esc(x.name) + " 근처 <small style='color:var(--mist);font-weight:400'>반경 " + km(f.r || 3000) + " · " + x.n + "곳</small></h4>" +
-      "<div class='fu-row'><span class='k'>최저</span><span class='p lo'>" + won(x.min.p) + "원</span><span class='n'>" + esc(x.min.nm) + "<small>" + km(x.min.d) + "</small></span></div>" +
-      "<div class='fu-row'><span class='k'>최고</span><span class='p'>" + won(x.max.p) + "원</span><span class='n'>" + esc(x.max.nm) + "<small>" + km(x.max.d) + "</small></span></div></div>";
+    h += "<div class='fu-sp'><h4>" + esc(x.name) + " 근처 <small style='color:var(--mist);font-weight:400'>반경 " + km(f.r || 3000) + " · " + x.n + "곳 중 싼 순서</small></h4>";
+    for (var j = 0, L = fuelTop(x); j < L.length; j++)
+      h += "<div class='fu-row'><span class='k'>" + (j + 1) + "위</span><span class='p" + (j ? "" : " lo") + "'>" + won(L[j].p) + "원</span><span class='n'>" + esc(L[j].nm) + "<small>" + km(L[j].d) + "</small></span></div>";
+    h += "</div>";
   }
   if (f.avg) h += "<div class='fu-row'><span class='k'>부산 평균</span><span class='p'>" + won(f.avg.p) + "원</span><span class='n'><small>어제보다 " + (f.avg.diff > 0 ? "+" : "") + f.avg.diff + "원</small></span></div>";
   h += "<div class='fu-ft'>" + esc(f.at || "") + " 기준 · 오피넷" + (f.stale ? " · 새 가격을 못 받아 지난 값이에요" : "") + "</div>";
@@ -2933,7 +2935,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261222085254";
+var PAGE_VERSION = "20261222234420";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);

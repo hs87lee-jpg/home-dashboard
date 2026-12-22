@@ -5,7 +5,7 @@
  *   FUEL_SPOTS  '집|부산 ○○구 ○○로 00;회사|부산 ○○구 ○○로 00'  (주소 대신 '집|35.1,129.0' 위도,경도도 됨)
  *   FUEL_RADIUS (선택) 반경 m, 기본 3000, 오피넷 최대 5000
  * doGet: if (p.type === 'fuel') return out(cb, fuelState());
- * 응답 {at, prod, spots:[{name, n, min:{p,nm,d}, max:{p,nm,d}}], avg:{p,diff}} · 키·장소가 없으면 {need:'key'|'spots'}
+ * 응답 {at, prod, spots:[{name, n, top:[{p,nm,d}] 싼 순서 3곳, min, max(예전 화면용)}], avg:{p,diff}} · 키·장소가 없으면 {need:'key'|'spots'}
  * 3시간 캐시. 오피넷이 실패하면 마지막으로 받은 값에 stale:1을 붙여 돌려줘요.
  */
 var FUEL_PROD = 'B034';   // 고급휘발유 (B027 보통휘발유, D047 경유)
@@ -50,7 +50,7 @@ function fuelFetch_(key, spotsRaw, props, keep) {
       .sort(function (a, b) { return Number(a.PRICE) - Number(b.PRICE); });
     if (!list.length) return;
     var pick = function (o) { return { p: Math.round(Number(o.PRICE)), nm: String(o.OS_NM || ''), d: Math.round(Number(o.DISTANCE) || 0) }; };
-    out.spots.push({ name: s.name, n: list.length, min: pick(list[0]), max: pick(list[list.length - 1]) });
+    out.spots.push({ name: s.name, n: list.length, top: list.slice(0, 3).map(pick), min: pick(list[0]), max: pick(list[list.length - 1]) });
   });
   var avg = fuelOil_(res[res.length - 1]).filter(function (o) { return String(o.SIDONM).indexOf('부산') >= 0 && (!o.PRODCD || o.PRODCD === FUEL_PROD); })[0];
   if (avg) out.avg = { p: Math.round(Number(avg.PRICE)), diff: Math.round(Number(avg.DIFF) * 10) / 10 };

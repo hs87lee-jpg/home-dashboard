@@ -430,7 +430,7 @@ function qaApply() {
 }
 /* 바로가기: 탭 이름, compose(새 공지 칸), f:보기(냉장고 앱 화면) */
 function goTo(g) {
-  if (g === "fuel") { var f = window.FUEL, t = (f.spots || []).map(function (x) { return x.name + " 근처 (" + x.n + "곳)\n  최저 " + x.min.p.toLocaleString() + "원 " + x.min.nm + "\n  최고 " + x.max.p.toLocaleString() + "원 " + x.max.nm; }).join("\n\n");
+  if (g === "fuel") { var f = window.FUEL, t = (f.spots || []).map(function (x) { return x.name + " 근처 (" + x.n + "곳 중 싼 순서)\n" + (x.top || [x.min]).map(function (o, i) { return "  " + (i + 1) + "위 " + o.p.toLocaleString() + "원 " + o.nm; }).join("\n"); }).join("\n\n");
     alert("⛽ 고급휘발유 · " + (f.at || "") + " 기준\n\n" + t + (f.avg ? "\n\n부산 평균 " + f.avg.p.toLocaleString() + "원" : "")); return; }
   if (g.indexOf("f:") === 0) { location.href = "fridge.html" + (g === "f:stock" ? "" : "?v=" + g.slice(2)); return; }
   if (g === "shopin") { showTab("shop"); setTimeout(function () { document.getElementById("sh-in").focus(); }, 300); return; }
@@ -471,7 +471,7 @@ function sumRender() {
   row(FR && (FR.over || FR.soon) ? "#E8590C" : "#8B5CF6", "냉장고", !FR ? "재고·기한 보기" : FR.over || FR.soon ? (FR.names.length ? e(FR.names.join("·")) + " 먼저 · " : "") + "급한 것 " + (FR.over + FR.soon) + "개" : "급한 것 없어요 · 재고 " + FR.n + "개", "f:stock", FR && FR.over > 0);
   if (FR && FR.ib) row("#2B6FE6", "장 본 것", FR.ib + "개 재고로 넣을 것", "f:stock");
   if (window.IGN) row("#12A06A", "인스타", IGN + "개 반응할 글", "more");
-  if (window.FUEL && FUEL.spots && FUEL.spots.length) row("#8B95A1", "고급유", FUEL.spots.map(function (x) { return e(x.name) + " " + x.min.p.toLocaleString() + "~" + x.max.p.toLocaleString(); }).join(" · "), "fuel");
+  if (window.FUEL && FUEL.spots && FUEL.spots.length) row("#8B95A1", "고급유", FUEL.spots.map(function (x) { return e(x.name) + " " + (x.top || [x.min]).map(function (o) { return o.p.toLocaleString(); }).join(" · "); }).join("<br>"), "fuel");
   el.innerHTML = rows.join("");
   var bs = el.getElementsByTagName("button");
   for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { goTo(this.getAttribute("data-go")); };
