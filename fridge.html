@@ -143,6 +143,7 @@
   [hidden] { display: none !important; }
   .li.st b { flex: none; min-width: 44px; padding-right: 6px; text-align: right; font-variant-numeric: tabular-nums; } .li.st .mo { flex: none; width: 56px; } .li.st .mo ~ b { width: 96px; }   /* 금액 칸 너비를 같게 = 막대 길이를 달끼리 비교할 수 있게 */
   .hb { flex: 1; min-width: 0; height: 12px; } .hb u { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+  .oops { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: 12px; background: none; color: var(--sub); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
   .cam { position: relative; height: 240px; border-radius: 14px; overflow: hidden; background: #14181E; }
   .cam video { width: 100%; height: 100%; object-fit: cover; }
   .cam i { position: absolute; inset: 22% 10%; border: 2px solid #fff; border-radius: 12px; box-shadow: 0 0 0 400px rgba(20,24,30,.35); }
@@ -754,7 +755,8 @@ function editSheet(x) {
   <p class="note" style="margin:6px 0 0">알림은 소비기한으로, 없으면 유통기한으로 해요.</p>
   <label for="e-m">메모</label><input id="e-m" type="text" value="${esc(x.memo)}" maxlength="60" placeholder="예: 부침용, 반 남음">
   ${x.src !== '개봉' && (dictOf(x.name) || {}).o ? `<button class="main-b g2" data-a="open">오늘 개봉했어요 · 기한 ${dictOf(x.name).o}일로</button>` : ''}
-  <div class="btns"><button data-a="eat">다 먹음</button><button data-a="toss">버림</button><button class="p" data-a="esave">저장</button></div>`);
+  <div class="btns"><button data-a="eat">다 먹음</button><button data-a="toss">버림</button><button class="p" data-a="esave">저장</button></div>
+  <button class="oops" data-a="oops">잘못 넣었어요 · 통계에 안 남게 빼기</button>`);
 }
 // 위치를 옮기면 기한을 다시 셀지 물어봄 (1-11). shortcut: 냉동 +30일·해동 2일 어림, 품목별 냉동 보관일이 필요해지면 품목사전에 열 추가
 function moveHint() {
@@ -796,6 +798,7 @@ function gone(id, act, shop) {
   D.items = D.items.filter((y) => y.id !== id);
   enqueue(job);
   if (act === 'toss') toast(x.name + ' 버렸어요');
+  else if (act === 'oops') toast(x.name + ' 뺐어요 · 설정의 최근 한 일에서 되돌릴 수 있어요');
   else if (!shop) toast(x.name + ' 다 먹었어요');
 }
 
@@ -831,6 +834,7 @@ document.addEventListener('click', (e) => {
   if (a === 'edit' && it) { if (row.querySelector('.fg').style.transform) return closeSwipes(); return editSheet(it); }
   if (a === 'eat' && it) { close(); return eatSheet(it); }
   if (a === 'toss' && it) { close(); return gone(it.id, 'toss'); }
+  if (a === 'oops' && it) { close(); return gone(it.id, 'oops'); }
   if (a === 'eatonly' || a === 'eatshop') { close(); return gone(b.dataset.id, 'eat', a === 'eatshop'); }
   if (a === 'eloc') { UI.open.loc = b.dataset.v; b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); return moveHint(); }
   if (a === 'eqty' && it) {

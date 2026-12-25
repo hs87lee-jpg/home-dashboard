@@ -6,7 +6,7 @@
  *   update  id, base, f={name,loc,qty,use(소비기한),sell(유통기한),src,memo}(JSON) · 예전 화면의 exp는 use로
  * 기한: 시트 '소비기한'·'유통기한'(맨 끝 열)을 따로 둠. 알림·정렬·요약은 소비기한, 없으면 유통기한(조금 이르게 알림)
  *   qty     id, base, d=+1|-1   (0이 되면 다먹음, askShop)
- *   eat     id, base, shop=1이면 장보기에 넣음 / toss id, base
+ *   eat     id, base, shop=1이면 장보기에 넣음 / toss id, base / oops id, base (잘못 넣음: 상태 '취소', 통계·주기에서 빠짐)
  *   inin    ids=… (장 본 것 → 재고) / inskip ids=… (재고 아님)
  *   say     (fmt=text) 시리가 읽을 냉장고 요약 · regular n, d=1,4, old  매주 사는 것 (d 비우면 지움)
  *   barcode code=숫자 → {code, name, raw, from:'사전'|'공공'|'', why}  (아래 2-12·2-13)
@@ -87,7 +87,7 @@ function frWrite(name, o) {   // o._r가 있으면 그 행을, 없으면 맨 아
   if (o._r) sh.getRange(o._r, 1, 1, h.length).setValues([row]); else sh.appendRow(row);
 }
 function frLog(item, act, by, id, price) { frWrite('기록', { '일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '품목': item, '동작': act, '사람': by || '', '가격': price > 0 ? price : '', '재고id': id || '' });
-  if (/^넣음/.test(act)) CacheService.getScriptCache().remove('fr_buys'); }
+  if (/^(넣음|잘못넣음|되돌림)/.test(act)) CacheService.getScriptCache().remove('fr_buys'); }
 
 function frDict() {
   var c = CacheService.getScriptCache(), hit = c.get('fr_dict');
@@ -295,6 +295,8 @@ function frDo(p) {
     r['상태'] = p.act === 'eat' ? '다먹음' : '버림';
     frLog(r['이름'], r['상태'], by, r.id);
     if (p.act === 'eat' && p.shop) out.shop = shopDo_('add', { item: String(r['이름']), by: by, src: '다먹음' });   // 장보기 잠금은 이미 잡고 있음(같은 스크립트 잠금)
+  } else if (p.act === 'oops') {
+    r['상태'] = '취소'; frLog(r['이름'], '잘못넣음', by, r.id);
   } else if (p.act === 'open') {   // 1-14: 뜯으면 기한이 '오늘 + 개봉 후 일수'로 (원래 기한이 더 빠르면 그대로)
     var om = frMatch(String(r['이름']), dict), od = +p.days > 0 ? Math.min(60, Math.round(+p.days)) : om && om.o;
     if (!od) throw new Error('개봉 후 며칠 먹을 수 있는지 품목사전에 적어 주세요');
@@ -304,7 +306,7 @@ function frDo(p) {
   } else throw new Error('알 수 없는 요청');
   r.updatedAt = now; r.updatedBy = by;
   frWrite('재고', r);
-  frUndoPush(p.act, String(r['이름']) + ' ' + (p.act === 'qty' ? '수량 ' + r['수량'] : { update: '고침', eat: '다 먹음', toss: '버림', open: '개봉' }[p.act]), by, [{ id: String(r.id), before: snap, up: now }]);
+  frUndoPush(p.act, String(r['이름']) + ' ' + (p.act === 'qty' ? '수량 ' + r['수량'] : { update: '고침', eat: '다 먹음', toss: '버림', open: '개봉', oops: '잘못 넣음' }[p.act]), by, [{ id: String(r.id), before: snap, up: now }]);
   out.row = frItem(r); out.gone = r['상태'] !== '있음' ? 1 : 0;
   return out;
 }
@@ -564,12 +566,12 @@ function frBuys() {   // 품목사전 이름별 넣은 날짜·가격 (오래된
   var c = CacheService.getScriptCache(), hit = c.get('fr_buys');
   if (hit) return JSON.parse(hit);
   var dict = frDict(), by = {};
-  frRead('기록').forEach(function (r) {
-    if (!/^넣음/.test(r['동작'] || '')) return;
-    var m = frMatch(String(r['품목']), dict), n = m ? m.n : String(r['품목']), d = String(r['일시'] instanceof Date ? Utilities.formatDate(r['일시'], 'Asia/Seoul', 'yyyy-MM-dd') : r['일시']).slice(0, 10);
+  frLogs().forEach(function (r) {
+    if (r.act !== '넣음') return;
+    var m = frMatch(r.n, dict), n = m ? m.n : r.n, d = r.d;
     var b = by[n] = by[n] || { d: [], p: 0, pd: '' };
     if (b.d[b.d.length - 1] !== d) b.d.push(d);   // 같은 날 여러 번 넣은 건 한 번
-    if (+r['가격'] > 0) { b.p = +r['가격']; b.pd = d; }
+    if (r.won) { b.p = r.won; b.pd = d; }
   });
   var j = JSON.stringify(by); if (j.length < 90000) c.put('fr_buys', j, 21600);   // 캐시 한 칸 100KB 제한
   return by;
