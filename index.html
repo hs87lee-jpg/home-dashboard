@@ -836,7 +836,7 @@
     <div class="mh"><b>장보기</b><span class="mh-sub" id="shop-msg"></span><button class="mbtn ghost" data-act="shopclr">산 것 지우기</button><button class="mbtn" data-act="shopclose">닫기</button></div>
     <div class="shop-add"><input id="shop-in" type="text" placeholder="살 것 (쉼표로 여러 개)" autocomplete="off"><button class="mbtn" data-act="shopadd">넣기</button></div>
     <div class="shop-l" id="shop-l"></div>
-    <div class="shop-sub">휴대폰 '공지 보내기'에서도 넣고 체크할 수 있어요. 산 것은 12시간 뒤 저절로 지워져요.</div>
+    <div class="shop-sub">휴대폰 '가족앱'에서도 넣고 체크할 수 있어요. 산 것은 12시간 뒤 저절로 지워져요.</div>
   </div>
 </div>
 <div id="netbar" style="display:none"></div>
@@ -859,7 +859,7 @@
     <div class="st-auto" id="vc-st"></div>
     <div class="pick-dir">가족앱 연결 QR <span class="st-hint">가족 휴대폰 카메라로 찍으면 가족앱이 바로 연결돼요. 찍은 뒤 사파리 공유 → '홈 화면에 추가'</span></div>
     <div class="st-auto"><button class="mbtn" data-act="qrshow" id="qr-btn">가족앱 QR 보기</button><div id="qr-box" style="display:none;margin-top:1vw"></div></div>
-    <div class="aw-note">절전 모드에서는 어두운 화면에 큰 시계와 일정만 보여 주고, 버스 불러오기와 화면 다시 그리기를 멈춰 배터리와 발열을 줄여요. 공지 보내기 화면에서도 켜고 끌 수 있어요.</div>
+    <div class="aw-note">절전 모드에서는 어두운 화면에 큰 시계와 일정만 보여 주고, 버스 불러오기와 화면 다시 그리기를 멈춰 배터리와 발열을 줄여요. 가족앱 화면에서도 켜고 끌 수 있어요.</div>
   </div>
 </div>
 
@@ -2020,7 +2020,7 @@ function prepLines(max) {
   return out;
 }
 // 일정 위 '지안이 준비물' 칸: 늘 보임. 오늘(저녁 6시부터는 내일) 챙길 것 → 없으면 '없어요', 아래 줄에 그다음 가까운 것(2주 안)
-/* ---------------- 지안 테니스 4회권: 몇 회 썼는지 (휴대폰 '공지 보내기'와 같은 기록) ---------------- */
+/* ---------------- 지안 테니스 4회권: 몇 회 썼는지 (휴대폰 '가족앱'과 같은 기록) ---------------- */
 var TENNIS = null, TN_KEY = "", TN_OPEN = false, TN_ARM = "", TN_ARM_T = null, TN_MORE = false, TN_SEL = "";
 function setTennis(t) {
   var k = JSON.stringify(t); if (k === TN_KEY) return;
@@ -2935,7 +2935,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261222234420";
+var PAGE_VERSION = "20261225233850";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
