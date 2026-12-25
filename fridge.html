@@ -141,6 +141,9 @@
   .sheet input[type=number] { width: 120px; height: 48px; border: 0; border-radius: 12px; background: var(--bg); padding: 0 12px; font-size: 16px; }
   .ck2 { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 15px; } .ck2 input { width: 24px; height: 24px; }
   [hidden] { display: none !important; }
+  .cam { position: relative; height: 240px; border-radius: 14px; overflow: hidden; background: #14181E; }
+  .cam video { width: 100%; height: 100%; object-fit: cover; }
+  .cam i { position: absolute; inset: 22% 10%; border: 2px solid #fff; border-radius: 12px; box-shadow: 0 0 0 400px rgba(20,24,30,.35); }
   /* 포장 날짜 칸 (추가 화면) · 검토 카드의 두 날짜 */
   .dts .dt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; padding: 10px 12px 12px 14px; border-top: 1px solid var(--line2); }
   .dts .dt:first-child { border-top: 0; }
@@ -415,11 +418,11 @@ function render() {
 }
 
 /* ---------- AI로 넣기: 사진 → 서버(Gemini)가 읽음 → 확인 화면 → 저장 (사진은 저장하지 않음) ---------- */
-const KIND = { order: { b: '주문내역 캡처', s: '쿠팡·컬리 화면 여러 장', t: '주문내역' }, photo: { b: '사진 찍기', s: '장바구니·냉장고 칸', t: '사진' }, receipt: { b: '영수증', s: '마트 영수증 한 장', t: '영수증' } };
+const KIND = { order: { b: '주문내역 캡처', s: '쿠팡·컬리 화면 여러 장', t: '주문내역' }, photo: { b: '사진 찍기', s: '장바구니·냉장고 칸', t: '사진' }, receipt: { b: '영수증', s: '마트 영수증 한 장', t: '영수증' }, pack: { b: '', t: '포장 사진' } };   // b가 비면 추가 화면에 버튼 없음 (pack = 바코드로 못 찾았을 때)
 function aiBtnsHtml() {
   const on = D.ai;
-  return Object.entries(KIND).map(([k, v]) => `<button data-a="aipick" data-v="${k}" ${on ? '' : 'disabled'}><b>${v.b}</b><span>${on ? v.s : 'AI가 꺼져 있어요'}</span></button>`).join('') +
-    `<button disabled><b>바코드</b><span>다음 단계에서 열려요</span></button>`;
+  return Object.entries(KIND).filter(([, v]) => v.b).map(([k, v]) => `<button data-a="aipick" data-v="${k}" ${on ? '' : 'disabled'}><b>${v.b}</b><span>${on ? v.s : 'AI가 꺼져 있어요'}</span></button>`).join('') +
+    `<button data-a="bcopen"><b>바코드</b><span>상품 하나씩 찍기</span></button>`;
 }
 function aiPick(kind) { const f = $('#pick'); f.multiple = kind === 'order'; f.dataset.k = kind; f.value = ''; f.click(); }
 function shrink(file) {   // 긴 변 1600px JPEG (공지 보내기의 가정통신문 읽기와 같은 크기)
@@ -439,49 +442,121 @@ async function post(body) {
 $('#pick').addEventListener('change', async (e) => {
   const kind = e.target.dataset.k, files = [...e.target.files].slice(0, 4);
   if (!files.length) return;
-  UI.rv = { kind, n: files.length, busy: '사진을 읽는 중… (10~20초)', items: [] }; UI.view = 'review'; window.scrollTo(0, 0); render();
+  close();
+  UI.rv = { kind, code: kind === 'pack' ? UI.bc : '', n: files.length, busy: '사진을 읽는 중… (10~20초)', items: [] }; UI.view = 'review'; window.scrollTo(0, 0); render();
   const imgs = (await Promise.all(files.map(shrink))).filter(Boolean);
   if (!imgs.length) { UI.rv.busy = ''; UI.rv.err = '사진을 열지 못했어요'; return render(); }
   try {
     const r = await post({ type: 'fridgeread', kind, images: imgs });
     if (!r || r.error) throw new Error(r && r.error || '');
     UI.rv.items = r.items.map((x) => ({ ...x, on: !x.no }));
+    if (kind === 'pack') UI.rv.items = [{ ...(UI.rv.items[0] || bcItem(UI.rv.code, '')), code: UI.rv.code, on: true }];   // 못 읽으면 빈 칸에 이름을 적게
   } catch (err) { UI.rv.err = '읽지 못했어요 · ' + (err.message || '연결을 확인해 주세요'); }
   UI.rv.busy = ''; render();
 });
-const SKEL_RV = () => `<p class="note"><span id="rvn"></span>이름·주소·전화번호는 읽지 않아요 · 사진은 저장하지 않아요</p><div id="rvb"></div>`;
+const SKEL_RV = () => `<p class="note"><span id="rvn"></span></p><div id="rvb"></div>`;
 function reviewFill() {
   const R = UI.rv; if (!R) return;
   const on = R.items.filter((x) => x.on), sh = on.filter((x) => x.shop);
-  $('#rvt').textContent = R.busy ? '읽는 중' : R.items.length ? `${R.items.length}개를 찾았어요` : '찾은 게 없어요';
-  $('#rvn').textContent = `${KIND[R.kind].t} ${R.n}장 · `;
+  const bar = R.kind === 'bar';
+  $('#rvt').textContent = bar ? '확인하고 넣기' : R.busy ? '읽는 중' : R.items.length ? `${R.items.length}개를 찾았어요` : '찾은 게 없어요';
+  $('#rvn').textContent = bar ? `바코드 ${R.code} · 저장하면 다음엔 바로 나와요 · 기한은 포장을 보고 적어 주세요` : `${KIND[R.kind].t} ${R.n}장 · 이름·주소·전화번호는 읽지 않아요 · 사진은 저장하지 않아요`;
   if (R.busy) { $('#rvb').innerHTML = `<div class="empty">${esc(R.busy)}</div>`; return; }
   $('#rvb').innerHTML = (R.err ? `<div class="err">${esc(R.err)}</div>` : '') +
     (sh.length ? `<div class="info">장보기에 있던 <b>${sh.map((x) => esc(x.name)).join('·')}</b>은 넣으면 자동으로 체크돼요. ‘장 본 것’에는 다시 들어가지 않아요.</div>` : '') +
     R.items.map((x, i) => `<div class="rv${x.on ? '' : ' off'}" data-i="${i}">
       <div class="l1"><input type="checkbox" data-a="rvon" ${x.on ? 'checked' : ''} aria-label="${esc(x.name)} 넣기"><input type="text" data-f="name" value="${esc(x.name)}" maxlength="30" aria-label="이름"></div>
-      ${x.raw && x.raw !== x.name ? `<div class="raw">읽은 이름: ${esc(x.raw)}</div>` : ''}
+      ${x.raw && x.raw !== x.name ? `<div class="raw">${bar ? '찾은 상품명' : '읽은 이름'}: ${esc(x.raw)}</div>` : ''}
       ${x.no && !x.on ? `<div class="raw">재고 아님 (생활용품) · 체크하면 넣어요</div>` : ''}
       <div class="l2"><div class="qty"><button data-a="rvq" data-v="-1" aria-label="하나 빼기">−</button><b>${x.qty}${esc(x.unit || '개')}</b><button data-a="rvq" data-v="1" aria-label="하나 더하기">+</button></div>
         <div class="seg">${['냉장', '냉동', '실온'].map((l) => `<button data-a="rvloc" data-v="${l}" class="${x.loc === l ? 'on' : ''}">${l}</button>`).join('')}</div>
         <label class="d2">소비<input type="date" data-f="use" value="${esc(x.use ?? x.exp ?? '')}" aria-label="${esc(x.name)} 소비기한"></label>
         <label class="d2">유통<input type="date" data-f="sell" value="${esc(x.sell || '')}" aria-label="${esc(x.name)} 유통기한"></label>${x.exp ? `<span class="src ${x.src === '포장' ? 'pk' : 'es'}">${SRC[x.src] || ''}</span>` : ''}
         ${x.shop ? '<span class="tag">장보기 체크</span>' : ''}${x.price ? `<span class="src">${x.price.toLocaleString()}원</span>` : ''}</div></div>`).join('') +
-    `<div class="foot"><button class="s" data-a="aipick" data-v="${R.kind}">다시 읽기</button>${R.items.length ? `<button class="p" data-a="rvsave" ${on.length && !R.saving ? '' : 'disabled'}>${R.saving ? '넣는 중…' : on.length + '개 재고에 넣기'}</button>` : ''}</div>` +
-    (EST.some((k) => R.items.some((x) => x.src === k)) ? `<p class="note">‘추정’은 포장 표시를 못 읽어 품목사전·AI로 정한 기한이에요. 날짜를 눌러 고칠 수 있어요.</p>` : '');
+    `<div class="foot"><button class="s" ${bar ? 'data-a="bcopen">다시 찍기' : `data-a="aipick" data-v="${R.kind}">다시 읽기`}</button>${R.items.length ? `<button class="p" data-a="rvsave" ${on.length && !R.saving ? '' : 'disabled'}>${R.saving ? '넣는 중…' : on.length + '개 재고에 넣기'}</button>` : ''}</div>` +
+    (EST.some((k) => R.items.some((x) => x.src === k)) ? `<p class="note">‘추정’은 ${bar ? '바코드에 기한이 없어 품목사전으로' : '포장 표시를 못 읽어 품목사전·AI로'} 정한 기한이에요. 날짜를 눌러 고칠 수 있어요.</p>` : '');
 }
 async function reviewSave() {
   const R = UI.rv, rows = R.items.filter((x) => x.on && x.name.trim());
-  if (!rows.length) return;
+  if (!rows.length) return toast('이름을 적어 주세요');
   R.saving = true; R.err = ''; render();
   try {
     const r = await post({ type: 'fridgesave', rows, by: WHO });
     if (!r || r.error) throw new Error(r && r.error || '');
     D.items.push(...r.added); saveLocal();
     UI.rv = null; UI.view = 'stock'; window.scrollTo(0, 0); render();
+    if (R.code) load();   // 방금 기억한 바코드를 품목사전에 반영
     toast(r.added.length + '개 넣었어요' + (r.checked ? ' · 장보기 ' + r.checked + '개 체크' : ''));
   } catch (err) { R.saving = false; R.err = '넣지 못했어요 · ' + (err.message || '연결을 확인하고 다시 눌러 주세요'); render(); }
 }
+
+/* ---------- 바코드 (2-12 스캔 · 2-13 기억): 카메라 → 번호 → 품목사전 → 공공 API → 포장 사진·직접 입력. 영상은 휴대폰 안에서만 읽고 번호만 보냄 ---------- */
+let bcRun = 0, bcCam = null;   // bcRun이 바뀌면 앞서 돌던 스캔은 스스로 멈춤
+function bcStop() { bcRun++; if (bcCam) bcCam.getTracks().forEach((t) => t.stop()); bcCam = null; }
+function bcCode(v, fmt) {   // 서버 frCode와 같은 규칙 + UPC-E(짧은 미국 바코드)는 긴 번호로. 아니면 ''
+  v = String(v).replace(/[\s-]/g, '');
+  if (/upc.?e/i.test(fmt || '') && v.length === 8) { const [n, a, b, c, d, e, l, k] = v; v = n + (l < 3 ? a + b + l + '0000' + c + d + e : l === '3' ? a + b + c + '00000' + d + e : l === '4' ? a + b + c + d + '00000' + e : a + b + c + d + e + '0000' + l) + k; }
+  if (/^\d{12}$/.test(v)) v = '0' + v;
+  return /^(\d{8}|\d{13})$/.test(v) && [...v].reverse().reduce((s, x, i) => s + x * (i % 2 ? 3 : 1), 0) % 10 === 0 ? v : '';
+}
+function bcOpen() {
+  sheet(`<h3>바코드 찍기</h3><div class="cam" id="bc-c"><video id="bc-v" playsinline muted autoplay aria-label="카메라 화면"></video><i></i></div>
+    <p id="bc-m" role="status" style="margin:10px 0 0;font-size:14px;color:var(--sub)">카메라를 여는 중…</p>
+    <label for="bc-n">안 찍히면 바코드 아래 숫자를 적어 주세요</label><input id="bc-n" type="text" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="예: 8801115114154">
+    <div class="btns"><button data-a="close">닫기</button><button class="p" data-a="bcnum">찾기</button></div>`);
+  bcScan();
+}
+async function bcDetector() {   // 안드로이드는 내장 기능, 아이폰은 저장소의 zxing 파일(약 1MB, 처음 찍을 때만 받음)
+  try { if (window.BarcodeDetector && (await BarcodeDetector.getSupportedFormats()).includes('ean_13')) {
+    const d = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] }); return async (cv) => (await d.detect(cv)).map((x) => bcCode(x.rawValue, x.format))[0]; } } catch (e) {}
+  if (!window.ZXingWASM) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'zxing/reader.js'; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('lib')); }; document.head.appendChild(s); });
+  await ZXingWASM.prepareZXingModule({ overrides: { locateFile: () => 'zxing/reader.wasm' }, fireImmediately: true });
+  return async (cv) => (await ZXingWASM.readBarcodes(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), { formats: ['EAN13', 'EAN8', 'UPCA', 'UPCE'], maxNumberOfSymbols: 1 })).map((x) => bcCode(x.text, x.format))[0];
+}
+async function bcScan() {
+  bcStop(); const run = bcRun, msg = (t) => { if (run === bcRun && $('#bc-m')) $('#bc-m').textContent = t; };
+  const off = (t) => { if (run !== bcRun) return; bcStop(); if ($('#bc-c')) { $('#bc-c').hidden = true; $('#bc-m').textContent = t; $('#bc-n').focus(); } };
+  if (!navigator.mediaDevices) return off('이 화면에서는 카메라를 쓸 수 없어요. 숫자를 적어 주세요');
+  let cam, read;
+  try { cam = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }); }
+  catch (e) { return off(e.name === 'NotAllowedError' ? '카메라가 허용되지 않았어요. 숫자를 적거나, 휴대폰 설정에서 카메라를 허용해 주세요' : '카메라를 열지 못했어요. 숫자를 적어 주세요'); }
+  if (run !== bcRun) return cam.getTracks().forEach((t) => t.stop());   // 허락을 기다리는 사이 창을 닫음
+  const v = $('#bc-v'); bcCam = cam; v.srcObject = cam; v.play().catch(() => {});
+  msg('준비하는 중…');
+  try { read = await bcDetector(); } catch (e) { return off('바코드 읽기를 불러오지 못했어요. 연결을 확인하거나 숫자를 적어 주세요'); }
+  msg('바코드를 네모 안에 맞춰 주세요');
+  const cv = document.createElement('canvas'), t0 = Date.now(); cv.getContext('2d', { willReadFrequently: true }); let last = '', slow = 0;
+  while (run === bcRun) {
+    if (v.videoWidth) {
+      const k = Math.min(1, 1280 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k; cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+      const c = await read(cv).catch(() => ''); if (run !== bcRun) return;
+      if (c && c === last) { if (navigator.vibrate) navigator.vibrate(60); return bcGot(c); }   // 잘못 읽지 않게 같은 번호가 두 번 나와야
+      if (c) last = c;
+    }
+    if (!slow && Date.now() - t0 > 12000) { slow = 1; msg('잘 안 읽혀요. 밝은 곳에서 조금 떨어져 찍거나 숫자를 적어 주세요'); }
+    await new Promise((ok) => setTimeout(ok, 120));
+  }
+}
+function bcItem(code, name, raw) {
+  const d = name && (dictOf(name) || match(name)), use = d && d.days ? plusDays(D.today, d.days) : '';
+  return { code, name, ai: name, raw: raw || '', qty: 1, unit: '', loc: d ? d.l : '냉장', use, sell: '', exp: use, src: use ? '사전' : '', no: !!(d && d.no), on: true };
+}
+function bcReview(code, name, raw) { close(); UI.rv = { kind: 'bar', code, items: [bcItem(code, name, raw)] }; UI.view = 'review'; window.scrollTo(0, 0); render(); }
+async function bcGot(code) {
+  bcStop(); UI.bc = code;
+  const d = D.dict.find((x) => (x.b || '').split(',').includes(code));
+  if (d) return bcReview(code, d.n);
+  sheet(`<h3>상품을 찾는 중…</h3><p style="margin:0;color:var(--sub);font-size:14px">바코드 ${code}</p><div class="btns"><button data-a="close">그만두기</button></div>`);
+  const run = bcRun; let r;
+  try { r = await call('type=fridge&act=barcode&' + qs({ code })); } catch (e) {}
+  if (run !== bcRun) return;   // 찾는 사이 창을 닫음
+  if (r && r.name) return bcReview(code, r.name, r.raw);
+  sheet(`<h3>처음 보는 바코드예요</h3><p style="margin:0;color:var(--sub);font-size:14px">${code} · ${!r || r.error || r.why === 'fail' ? '상품 정보를 불러오지 못했어요.' : r.why === 'none' ? '공공 상품 정보에 없어요.' : ''} 이름을 한 번만 알려 주면 다음엔 바로 나와요</p>
+    <label for="bc-t">이름 직접 적기</label><input id="bc-t" type="text" maxlength="30" placeholder="예: 우유" list="dl-b"><datalist id="dl-b">${D.dict.map((x) => `<option value="${esc(x.n)}">`).join('')}</datalist>
+    <div class="btns">${D.ai ? '<button class="g" data-a="aipick" data-v="pack">포장 사진으로 읽기</button>' : '<button data-a="close">닫기</button>'}<button class="p" data-a="bcname">이 이름으로</button></div>`);
+}
+function bcNum() { const c = bcCode($('#bc-n').value); if (!c) return toast('숫자가 맞지 않아요. 8자리, 12자리, 13자리 숫자를 다시 확인해 주세요'); bcGot(c); }
+function bcName() { const n = $('#bc-t').value.replace(/\s+/g, ' ').trim(); if (!n) return toast('이름을 적어 주세요'); bcReview(UI.bc, n); }
 
 /* ---------- 오늘 뭐 먹지 (AI 메뉴) ---------- */
 const SKEL_MENU = () => `<div id="mplan"></div><h2 class="sec">✨ 오늘 뭐 먹지 · 냉장고 재료로 추천</h2><p class="note" id="mnote"></p><div class="opts" id="mopt"></div><div id="mlist"></div>`;
@@ -634,7 +709,7 @@ async function dictSave(b) {
 
 /* ---------- 아래에서 올라오는 창 ---------- */
 function sheet(html) { $('#modal').innerHTML = `<div class="dim" data-a="close"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`; }
-function close() { $('#modal').innerHTML = ''; UI.open = null; }
+function close() { bcStop(); $('#modal').innerHTML = ''; UI.open = null; }
 function whoSheet() { sheet(`<h3>누구세요?</h3><p style="margin:0 0 14px;color:var(--sub);font-size:14px">기록과 장보기에 이름이 남아요</p>
   <div class="who"><button data-a="setwho" data-v="상석">상석</button><button data-a="setwho" data-v="현주">현주</button></div>`); }
 function editSheet(x) {
@@ -754,6 +829,9 @@ document.addEventListener('click', (e) => {
   if (a === 'sug') { const parts = (UI.addv || '').split(','); parts[parts.length - 1] = ' ' + b.dataset.v; UI.addv = parts.join(',').replace(/^\s+/, '') + ', '; $('#addin').value = UI.addv; render(); $('#addin').focus(); return; }
   if (a === 'addgo') return addGo();
   if (a === 'aipick') return aiPick(b.dataset.v);
+  if (a === 'bcopen') return bcOpen();
+  if (a === 'bcnum') return bcNum();
+  if (a === 'bcname') return bcName();
   if (a === 'rvsave') return reviewSave();
   const rv = b.closest('.rv'), rx = rv && UI.rv && UI.rv.items[+rv.dataset.i];
   if (a === 'rvon' && rx) { rx.on = b.checked; return render(); }
@@ -839,7 +917,9 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'addin') { UI.addv = e.target.value; render(); }
   const rv = e.target.closest('.rv'); if (rv && UI.rv) { const x = UI.rv.items[+rv.dataset.i];
     if (e.target.dataset.f === 'name') x.name = e.target.value;
-    if (e.target.dataset.f === 'use' || e.target.dataset.f === 'sell') { x[e.target.dataset.f] = e.target.value; x.exp = (x.use ?? '') || x.sell || ''; x.src = '직접'; } }
+    if (e.target.dataset.f === 'use' || e.target.dataset.f === 'sell') {
+      if (e.target.dataset.f === 'sell' && EST.includes(x.src)) { x.use = ''; rv.querySelector('[data-f=use]').value = ''; }   // 포장 날짜를 적으면 어림한 소비기한은 지움
+      x[e.target.dataset.f] = e.target.value; x.exp = (x.use ?? '') || x.sell || ''; x.src = '직접'; } }
   if (e.target.dataset.dn) { const A = UI.addd = UI.addd || {}, n = e.target.dataset.dn; (A[n] = A[n] || {})[e.target.dataset.k] = e.target.value;
     const sm = e.target.closest('.dt').querySelector('small'); if (sm) sm.hidden = !!(A[n].u || A[n].s); }
 });
@@ -848,7 +928,8 @@ function addGo() {
   UI.addv = ''; UI.addd = {}; $('#addin').value = '';
   addItems(names, names.map((n) => A[n] || {}));
 }
-document.addEventListener('keydown', (e) => { if (e.target.id === 'addin' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addGo(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && (e.target.id === 'bc-n' || e.target.id === 'bc-t')) { e.preventDefault(); return e.target.id === 'bc-n' ? bcNum() : bcName(); }
+  if (e.target.id === 'addin' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addGo(); } });
 
 /* ---------- 왼쪽으로 밀기 → 다 먹음·버림 ---------- */
 let sw = null;
@@ -875,6 +956,7 @@ if (API && TOKEN) {
   if (Q.length) flush(); else load();
   setInterval(() => { if (document.visibilityState === 'visible' && !$('#modal').innerHTML && !sw && document.activeElement?.tagName !== 'INPUT') { if (Q.length) flush(); else load(); } }, 25000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (Q.length) flush(); else load(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && bcCam) close(); });   // 다른 앱으로 가면 카메라 끔
   addEventListener('online', flush);
 }
 </script>

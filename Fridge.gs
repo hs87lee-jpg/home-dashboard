@@ -9,6 +9,7 @@
  *   eat     id, base, shop=1이면 장보기에 넣음 / toss id, base
  *   inin    ids=… (장 본 것 → 재고) / inskip ids=… (재고 아님)
  *   say     (fmt=text) 시리가 읽을 냉장고 요약 · regular n, d=1,4, old  매주 사는 것 (d 비우면 지움)
+ *   barcode code=숫자 → {code, name, raw, from:'사전'|'공공'|'', why}  (아래 2-12·2-13)
  *   backup  지금 백업 (자동은 주 1회 새벽 4시, frWeeklyBackup)
  *   undolist / undo id   최근 동작 10개 되돌리기 · dict n, f   품목사전 고치기 · set k, v   설정 (아래 P0.5)
  * 충돌: base(화면이 알던 updatedAt)가 시트 값과 다르면 저장하지 않고 {conflict:1, row} */
@@ -81,7 +82,7 @@ function frRead(name) {   // [{…열, _r: 시트 행 번호}]
   return out;
 }
 function frWrite(name, o) {   // o._r가 있으면 그 행을, 없으면 맨 아래에 새 행
-  var sh = frBook().getSheetByName(name), h = FR_HEAD[name], row = h.map(function (k) { return o[k] == null ? '' : o[k]; });
+  var sh = frBook().getSheetByName(name), h = FR_HEAD[name], row = h.map(function (k) { return o[k] == null ? '' : k === '바코드' && o[k] !== '' ? "'" + o[k] : o[k]; });   // 바코드 앞 ' = 글자로 저장 (앞자리 0 유지)
   if (o._r) sh.getRange(o._r, 1, 1, h.length).setValues([row]); else sh.appendRow(row);
 }
 function frLog(item, act, by, id, price) { frWrite('기록', { '일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '품목': item, '동작': act, '사람': by || '', '가격': price > 0 ? price : '', '재고id': id || '' });
@@ -92,7 +93,7 @@ function frDict() {
   if (hit) return JSON.parse(hit);
   var d = frRead('품목사전').filter(function (x) { return x['이름']; }).map(function (x) {
     return { n: String(x['이름']), a: String(x['별칭'] || ''), c: x['카테고리'] || '', l: x['기본위치'] || '냉장', days: +x['기본보관일수'] || 0,
-      z: x['매장구역'] || '', no: x['재고아님'] === true || x['재고아님'] === 'TRUE', f: x['자주씀'] === true || x['자주씀'] === 'TRUE', o: +x['개봉후일수'] || 0 };
+      z: x['매장구역'] || '', no: x['재고아님'] === true || x['재고아님'] === 'TRUE', f: x['자주씀'] === true || x['자주씀'] === 'TRUE', o: +x['개봉후일수'] || 0, b: frCodes(x).join(',') };
   });
   c.put('fr_dict', JSON.stringify(d), 600);
   return d;
@@ -137,7 +138,7 @@ function frList() {
   return {
     items: frRead('재고').filter(function (r) { return r.id && r['이름'] && r['상태'] === '있음'; }).map(frItem),   // 깨진 행은 건너뜀
     inbox: frRead('장본것').filter(function (r) { return r.id && r['처리'] === '대기'; }).map(function (r) { return { id: String(r.id), name: String(r['이름']), by: r['사람'] || '' }; }),
-    dict: frDict().map(function (d) { return { n: d.n, a: d.a, c: d.c, l: d.l, days: d.days, z: d.z, f: d.f, no: d.no, o: d.o }; }),
+    dict: frDict().map(function (d) { return { n: d.n, a: d.a, c: d.c, l: d.l, days: d.days, z: d.z, f: d.f, no: d.no, o: d.o, b: d.b }; }),
     soon: soon, today: frToday(), ai: frAiOn() && !!GEMINI_KEY, cats: frOrder('카테고리순서', FR_CATS), zones: frZones(),
     due: frDue(), shopPush: frShopPushOn(), fav: frMeals_('fr_fav', []), plan: frMeals_('fr_plan', {}),
     backup: (frMeals_('fr_backups', [])[0] || {}).day || '', regular: frMeals_('shopregular', []), regLast: frMeals_('shopreglast', null)
@@ -227,6 +228,7 @@ function fridgeRoute(p) {
   if (p.act === 'menu') return frMenu(p);
   if (p.act === 'menupick') { frWrite('메뉴', { '일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '추천메뉴': String(p.name || '').slice(0, 30), '쓴재료': String(p.use || '').slice(0, 100), '선택': String(p.by || '').slice(0, 10) }); return { ok: 1 }; }
   if (p.act === 'set') return frSet(p.k, p.v);
+  if (p.act === 'barcode') return frBarcode(p.code);
   if (p.act === 'backup') return { backup: frBackup() };
   if (p.act === 'regular') return frRegSet(p);
   if (p.act === 'undolist') return { undo: frUndoGet().reverse().map(function (e) { return { id: e.id, at: e.at, by: e.by, label: e.label }; }) };
@@ -310,7 +312,7 @@ function frDo(p) {
  * POST {type:'fridgesave', rows:[…위 항목, 사람이 고친 값], by} → 재고에 넣고, 맞는 장보기는 체크(받은편지함 안 감), 고친 이름은 별칭으로 배움
  * GET  type=fridge&act=menu&only=1&kid=1 → {menus:[{name,min,use,steps,missing:[{n,opt}]}]} / act=menupick name,use / act=set k,v
  * 사진은 읽기만 하고 저장하지 않음. GEMINI_KEY·LETTER_MODELS는 Code.gs 것을 같이 씀 */
-var FR_KIND = { order: '온라인 장보기(쿠팡·컬리 등) 주문내역 화면 캡처', photo: '장바구니나 냉장고 칸을 찍은 사진', receipt: '마트 영수증 사진' };
+var FR_KIND = { order: '온라인 장보기(쿠팡·컬리 등) 주문내역 화면 캡처', photo: '장바구니나 냉장고 칸을 찍은 사진', receipt: '마트 영수증 사진', pack: '상품 하나의 포장을 찍은 사진(그 상품 하나만)' };
 var FR_SRC = ['포장', '사전', 'AI', '직접', '추정', '개봉'];
 function frSetting(k, d) { var v = d; try { frRead('설정').forEach(function (r) { if (r['키'] === k) v = r['값']; }); } catch (e) {} return v; }
 function frAiOn() { var v = frSetting('AI사용', true); return !(v === false || v === 'FALSE' || v === 0 || v === '0'); }
@@ -385,6 +387,47 @@ function frLearn(raw, name, loc) {   // AI가 읽은 이름을 사람이 고치�
   } else frWrite('품목사전', { '이름': name, '별칭': raw, '기본위치': loc || '냉장', '재고아님': false, '자주씀': false });
   CacheService.getScriptCache().remove('fr_dict');
 }
+/* ---------- 2-12 바코드 스캔 · 2-13 바코드 기억 ----------
+ * 품목사전 '바코드' 열에 쉼표로 여러 개. 처음 보는 번호는 식품안전나라 C005(바코드연계제품정보)에서 이름만 찾음.
+ * 스크립트 속성 FOOD_KEY가 없거나 못 찾으면 화면이 포장 사진·직접 입력으로 넘어감. 서버로 오는 건 번호뿐 */
+function frCode(v) {   // 숫자 8·13자리(12자리 UPC-A는 앞에 0), 확인 숫자까지 맞아야 함. 아니면 ''
+  v = String(v == null ? '' : v).replace(/[\s-]/g, ''); if (/^\d{12}$/.test(v)) v = '0' + v;
+  if (!/^(\d{8}|\d{13})$/.test(v)) return '';
+  for (var s = 0, i = 0; i < v.length; i++) s += +v[v.length - 1 - i] * (i % 2 ? 3 : 1);
+  return s % 10 ? '' : v;
+}
+function frCodes(r) { return String(r['바코드'] == null ? '' : r['바코드']).split(',').map(frCode).filter(String); }
+function frBarcode(code) {
+  code = frCode(code); if (!code) throw new Error('바코드 번호가 맞지 않아요');
+  var dict = frDict(), hit = dict.filter(function (d) { return (d.b || '').split(',').indexOf(code) > -1; })[0];
+  if (hit) return { code: code, name: hit.n, raw: '', from: '사전' };
+  var key = PropertiesService.getScriptProperties().getProperty('FOOD_KEY'), none = { code: code, name: '', raw: '', from: '', why: '' };
+  if (!key) { none.why = 'nokey'; return none; }
+  try {   // 이 서비스는 http만 됨
+    var j = JSON.parse(UrlFetchApp.fetch('http://openapi.foodsafetykorea.go.kr/api/' + encodeURIComponent(key) + '/C005/json/1/5/BAR_CD=' + code, { muteHttpExceptions: true }).getContentText());
+    var rc = ((j.C005 || j).RESULT || {}).CODE, L = (j.C005 || {}).row || [];
+    var x = L.filter(function (r) { return r.PRDLST_NM && !r.END_DT; })[0] || L.filter(function (r) { return r.PRDLST_NM; })[0];   // 생산 중단 안 된 것 먼저
+    if (!x) { none.why = rc === 'INFO-200' ? 'none' : 'fail'; return none; }
+    var raw = String(x.PRDLST_NM).replace(/\s+/g, ' ').trim().slice(0, 40), m = frExact(raw, dict) || frMatch(raw, dict);
+    return { code: code, name: m ? m.n : raw.slice(0, 30), raw: raw, from: '공공' };
+  } catch (e) { none.why = 'fail'; return none; }   // 주소에 키가 있어 오류 글은 내보내지 않음
+}
+function frBarLearn(code, name, loc) {   // 저장한 이름의 사전 행에 바코드를 남김. 다른 행에 있던 같은 번호는 옮김
+  code = frCode(code); if (!code) return;
+  var rows = frRead('품목사전'), dict = frDict(), al = frExact(name, dict), to = rows.filter(function (r) { return String(r['이름']) === name; })[0] ||
+    (al && rows.filter(function (r) { return String(r['이름']) === al.n; })[0]);
+  rows.forEach(function (r) {
+    var L = frCodes(r); if (r === to || L.indexOf(code) < 0) return;
+    r['바코드'] = L.filter(function (c) { return c !== code; }).join(','); frWrite('품목사전', r);
+  });
+  if (!to) {   // 새 품목: 비슷한 품목("서울우유" → 우유)의 분류·보관일수를 물려받음
+    var m = frMatch(name, dict) || {};
+    to = { '이름': name, '카테고리': m.c || '', '기본위치': loc, '기본보관일수': m.days || '', '매장구역': m.z || '', '재고아님': !!m.no, '자주씀': false, '개봉후일수': m.o || '' };
+  }
+  var has = frCodes(to);
+  if (has.indexOf(code) < 0) { to['바코드'] = has.concat([code]).join(','); frWrite('품목사전', to); }
+  CacheService.getScriptCache().remove('fr_dict');
+}
 function frSaveAi(p) {
   var lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (e) { return { error: '잠시 뒤 다시 해 주세요' }; }
   try {
@@ -395,7 +438,8 @@ function frSaveAi(p) {
       var m = frMatch(name);
       var o = { id: Utilities.getUuid().slice(0, 8), '이름': name, '카테고리': m ? m.c : '', '위치': loc, '수량': Math.max(1, Math.round(+x.qty || 1)), '단위': String(x.unit || '').slice(0, 4),
         '구매일': today, '소비기한': use, '유통기한': sell, '기한출처': exp ? (FR_SRC.indexOf(x.src) > -1 ? x.src : '직접') : '', '상태': '있음', updatedAt: now + i, updatedBy: by };
-      frWrite('재고', o); frLog(name, '넣음(AI)', by, o.id, Math.round(+x.price || 0)); added.push(frItem(o));
+      frWrite('재고', o); frLog(name, x.code ? '넣음(바코드)' : '넣음(AI)', by, o.id, Math.round(+x.price || 0)); added.push(frItem(o));
+      if (x.code) frBarLearn(x.code, name, loc);   // 별칭보다 먼저: 새 품목 행이 분류·보관일수를 물려받게
       if (x.ai && x.ai !== name) frLearn(x.raw, name, loc);
       if (x.shop) chk[x.shop] = 1;
     });
