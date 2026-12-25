@@ -141,6 +141,8 @@
   .sheet input[type=number] { width: 120px; height: 48px; border: 0; border-radius: 12px; background: var(--bg); padding: 0 12px; font-size: 16px; }
   .ck2 { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 15px; } .ck2 input { width: 24px; height: 24px; }
   [hidden] { display: none !important; }
+  .li.st b { flex: none; min-width: 44px; padding-right: 6px; text-align: right; font-variant-numeric: tabular-nums; } .li.st .mo { flex: none; width: 56px; } .li.st .mo ~ b { width: 96px; }   /* 금액 칸 너비를 같게 = 막대 길이를 달끼리 비교할 수 있게 */
+  .hb { flex: 1; min-width: 0; height: 12px; } .hb u { display: block; height: 100%; border-radius: 0 4px 4px 0; }
   .cam { position: relative; height: 240px; border-radius: 14px; overflow: hidden; background: #14181E; }
   .cam video { width: 100%; height: 100%; object-fit: cover; }
   .cam i { position: absolute; inset: 22% 10%; border: 2px solid #fff; border-radius: 12px; box-shadow: 0 0 0 400px rgba(20,24,30,.35); }
@@ -378,6 +380,7 @@ const SKEL = {
   review: () => SKEL_RV(),
   menu: () => SKEL_MENU(),
   set: () => SKEL_SET(),
+  stats: () => '<div id="st"></div>',
   stock: () => `<div id="top"></div>
   <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5C626B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input id="q" type="search" aria-label="재고 검색" placeholder="계란, 달걀, 두부…" value="${esc(UI.q)}"></label>
@@ -393,17 +396,17 @@ const SKEL = {
   <h2 class="sec">자주 쓰는 것 · 한 번 누르면 넣어요</h2>
   <div class="chips freq" id="freq"></div>`
 };
-const TITLE = { stock: '우리집 냉장고', add: '재고에 넣기', review: '<span id="rvt">읽는 중</span>', menu: '오늘 뭐 먹지', set: '설정' };
+const TITLE = { stock: '우리집 냉장고', add: '재고에 넣기', review: '<span id="rvt">읽는 중</span>', menu: '오늘 뭐 먹지', set: '설정', stats: '냉장고 통계' };
 let built = '';
 function render() {
   if (!API || !TOKEN) { $('#app').innerHTML = `<div class="setup">먼저 휴대폰 ‘공지 보내기’를 연결해 주세요.<br>같은 휴대폰이면 따로 할 일 없이 바로 열려요.</div>`; return; }
   $('#nav').hidden = false;
-  document.querySelectorAll('nav [data-a=view]').forEach((b) => b.classList.toggle('on', b.dataset.v === (UI.view === 'review' ? 'add' : UI.view)));
+  document.querySelectorAll('nav [data-a=view]').forEach((b) => b.classList.toggle('on', b.dataset.v === ({ review: 'add', stats: 'stock' }[UI.view] || UI.view)));
   const want = UI.view + (D ? '1' : '0');
   if (built !== want) {   // 화면을 바꿀 때만 통째로 그림 (입력칸은 다시 그리지 않아야 한글 입력이 안 끊김)
     built = want;
-    $('#app').innerHTML = `${UI.view === 'review' ? '' : '<a class="back" href="notice.html">‹ 가족앱으로</a>'}<header><h1>${UI.view === 'review' ? `<button class="rvback" data-a="view" data-v="add" aria-label="뒤로">‹</button>` : ''}${TITLE[UI.view]}</h1><div style="display:flex;gap:8px;align-items:center">
-      <span class="pend" id="pend"></span><button class="pill" data-a="who" id="whob"></button></div></header>` + (D ? SKEL[UI.view]() : '<div class="empty">불러오는 중…</div>');
+    $('#app').innerHTML = `${UI.view === 'review' || UI.view === 'stats' ? '' : '<a class="back" href="notice.html">‹ 가족앱으로</a>'}<header><h1>${UI.view === 'review' || UI.view === 'stats' ? `<button class="rvback" data-a="view" data-v="${UI.view === 'stats' ? 'stock' : 'add'}" aria-label="뒤로">‹</button>` : ''}${TITLE[UI.view]}</h1><div style="display:flex;gap:8px;align-items:center">
+      <span class="pend" id="pend"></span>${UI.view === 'stock' ? '<button class="pill" data-a="stats">통계</button>' : ''}<button class="pill" data-a="who" id="whob"></button></div></header>` + (D ? SKEL[UI.view]() : '<div class="empty">불러오는 중…</div>');
   }
   $('#pend').textContent = Q.length ? '저장 대기 ' + Q.length : '';
   $('#whob').textContent = WHO || '이름 고르기';
@@ -412,6 +415,7 @@ function render() {
   else if (UI.view === 'review') reviewFill();
   else if (UI.view === 'menu') menuFill();
   else if (UI.view === 'set') setFill();
+  else if (UI.view === 'stats') statsFill();
   else { $('#aib').innerHTML = aiBtnsHtml(); $('#sugs').innerHTML = addDynHtml(); $('#addbtn').innerHTML = addBtnHtml();
     const nk = addNames().join(',');   // 날짜 칸은 이름이 바뀔 때만 다시 그림 (고르는 중인 날짜가 안 날아가게)
     if ($('#adddt').dataset.k !== nk) { $('#adddt').dataset.k = nk; $('#adddt').innerHTML = nk ? addDtHtml(addNames()) : ''; } $('#freq').innerHTML = D.dict.filter((d) => d.f).map((d) => `<button class="chip" data-a="quick" data-v="${esc(d.n)}">${esc(d.n)}</button>`).join(''); }
@@ -631,6 +635,33 @@ function menuFill() {
   }).join('') || '<div class="empty">추천할 메뉴가 없어요</div>';
 }
 
+/* ---------- 통계 (8-2 버린 것 · 8-3 자주 사는 것 · 8-4 주기 · 8-5 식비): 서버 frStats가 계산 ---------- */
+async function statsLoad() {
+  UI.stats = null; render();
+  try { const r = await call('type=fridge&act=stats'); if (!r || r.error || !r.months) throw new Error(r && r.error || ''); UI.stats = r; }
+  catch (e) { UI.stats = { err: '불러오지 못했어요 · ' + (['timeout', 'network', ''].includes(e.message) ? '연결을 확인해 주세요' : e.message) }; }
+  render();
+}
+const md = (d) => +d.slice(5, 7) + '/' + +d.slice(8, 10);
+function statsFill() {
+  const S = UI.stats, el = $('#st');
+  if (!S) { el.innerHTML = '<div class="empty">계산하는 중…</div>'; return; }
+  if (S.err) { el.innerHTML = `<div class="err">${esc(S.err)}</div><button class="main-b" data-a="stats">다시 불러오기</button>`; return; }
+  if (!S.since) { el.innerHTML = '<div class="empty">아직 기록이 없어요. 재고에 넣고 다 먹음·버림을 누르면 여기에 쌓여요</div>'; return; }
+  const M = S.months, now = M[M.length - 1], prev = M[M.length - 2], max = Math.max(...M.map((x) => x.won)), tm = Math.max(1, ...S.toss.map((x) => x.c));
+  const bar = (v, m, c) => `<i class="hb" aria-hidden="true"><u style="width:${v ? Math.max(2, v / m * 100) : 0}%;background:${c}"></u></i>`;
+  el.innerHTML = `<p class="note">${md(S.since) + (S.since < M[0].m ? '부터 쌓인 기록 중 최근 6개월' : '부터 쌓인 기록')} · 되돌린 것은 빼고 세요</p>
+    <h2 class="sec">버린 것</h2>
+    <div class="sum" style="margin-top:0"><div><span>이번 주</span><b>${S.week}</b></div><div><span>이번 달</span><b>${now.toss}</b></div><div><span>지난달</span><b>${prev ? prev.toss : '–'}</b></div></div>
+    <div class="card" style="margin-top:8px">${S.toss.map((x) => `<div class="li st"><span class="t">${esc(x.n)}<small>마지막 ${md(x.last)}${x.buy ? ` · 산 횟수 ${x.buy}번` : ''}</small></span>${bar(x.c, tm, 'var(--over)')}<b>${x.c}번</b></div>`).join('') || '<div class="li">버린 것이 없어요 👏</div>'}</div>
+    <h2 class="sec">월별 식비</h2>
+    <div class="card">${max ? M.slice().reverse().map((x) => `<div class="li st"><span class="t mo">${+x.m.slice(5)}월${x === now ? '<small>오늘까지</small>' : ''}</span>${bar(x.won, max, 'var(--blue)')}<b>${x.won ? x.won.toLocaleString() + '원' : '–'}</b></div>`).join('') : '<div class="li">아직 가격 기록이 없어요</div>'}</div>
+    <p class="note">영수증·주문내역 사진으로 넣은 것의 가격만 더해요. 휴지·세제처럼 재고가 아닌 것은 빼요</p>
+    <h2 class="sec">자주 사는 것</h2>
+    <div class="card">${S.buys.map((x) => `<div class="li st"><span class="t">${esc(x.n)}<small>마지막 ${md(x.last)}${x.every ? ` · 보통 ${x.every}일마다` : ''}</small></span><b>${x.c}번</b></div>`).join('') || '<div class="li">두 번 이상 산 것이 아직 없어요</div>'}</div>
+    <p class="note">같은 날 넣은 것은 한 번으로 세요. ‘며칠마다’는 3번 이상, 4주 이상 쌓이면 나와요</p>`;
+}
+
 /* ---------- 설정: 이름 · 임박 기준일 · AI · 되돌리기 · 품목사전 · 순서 (10-3~10-7) ---------- */
 const SKEL_SET = () => `<h2 class="sec">내 이름 · 기록과 장보기에 남아요</h2><div id="s-who"></div>
   <h2 class="sec">곧 먹을 것 기준 · 기한이 이만큼 남으면 주황색</h2><div id="s-soon"></div>
@@ -776,6 +807,7 @@ document.addEventListener('click', (e) => {
   const it = D && D.items.find((x) => x.id === rid);
   if (a === 'close') return close();
   if (a === 'view') { UI.view = b.dataset.v; window.scrollTo(0, 0); return render(); }
+  if (a === 'stats') { if (UI.view !== 'stats') { UI.view = 'stats'; window.scrollTo(0, 0); } return statsLoad(); }
   if (a === 'toshop') { localStorage.setItem('n_tab', 'shop'); location.href = 'notice.html'; return; }
   if (a === 'who') { if (!D) return whoSheet(); UI.view = 'set'; window.scrollTo(0, 0); return undoLoad(); }
   if (a === 'setwho') { WHO = b.dataset.v; ls.set('f_who', WHO); close(); return render(); }

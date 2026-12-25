@@ -10,6 +10,7 @@
  *   inin    ids=… (장 본 것 → 재고) / inskip ids=… (재고 아님)
  *   say     (fmt=text) 시리가 읽을 냉장고 요약 · regular n, d=1,4, old  매주 사는 것 (d 비우면 지움)
  *   barcode code=숫자 → {code, name, raw, from:'사전'|'공공'|'', why}  (아래 2-12·2-13)
+ *   stats   통계 (아래 8-2~8-5)
  *   backup  지금 백업 (자동은 주 1회 새벽 4시, frWeeklyBackup)
  *   undolist / undo id   최근 동작 10개 되돌리기 · dict n, f   품목사전 고치기 · set k, v   설정 (아래 P0.5)
  * 충돌: base(화면이 알던 updatedAt)가 시트 값과 다르면 저장하지 않고 {conflict:1, row} */
@@ -229,6 +230,7 @@ function fridgeRoute(p) {
   if (p.act === 'menupick') { frWrite('메뉴', { '일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), '추천메뉴': String(p.name || '').slice(0, 30), '쓴재료': String(p.use || '').slice(0, 100), '선택': String(p.by || '').slice(0, 10) }); return { ok: 1 }; }
   if (p.act === 'set') return frSet(p.k, p.v);
   if (p.act === 'barcode') return frBarcode(p.code);
+  if (p.act === 'stats') return frStats();
   if (p.act === 'backup') return { backup: frBackup() };
   if (p.act === 'regular') return frRegSet(p);
   if (p.act === 'undolist') return { undo: frUndoGet().reverse().map(function (e) { return { id: e.id, at: e.at, by: e.by, label: e.label }; }) };
@@ -587,6 +589,38 @@ function frDue() {
     return out.sort(function (a, b) { return b.since / b.every - a.since / a.every; }).slice(0, 5);
   } catch (e) { return []; }
 }
+/* 8-2~8-5 통계: 최근 6개월. 버린 것 · 자주 사는 것과 주기 · 월별 식비(영수증·주문내역 가격 합계, 재고아님 품목은 뺌) */
+function frLogs() {   // 기록에서 되돌린 것을 뺀 넣음·버림 [{d, act, n, won}] (되돌려도 기록 줄은 남아 있어 재고의 지금 상태로 확인)
+  var st = {}, seen = {}, out = [];
+  frRead('재고').forEach(function (r) { st[r.id] = r['상태']; });
+  frRead('기록').forEach(function (r) {
+    var act = /^넣음/.test(r['동작'] || '') ? '넣음' : r['동작'], id = String(r['재고id'] || '');
+    if ((act !== '넣음' && act !== '버림') || !r['품목']) return;
+    if (id && st[id] && (act === '넣음' ? st[id] === '취소' : st[id] !== '버림')) return;
+    if (id && seen[act + id]) return; seen[act + id] = 1;   // 버림 → 되돌림 → 버림은 한 번
+    out.push({ d: r['일시'] instanceof Date ? Utilities.formatDate(r['일시'], 'Asia/Seoul', 'yyyy-MM-dd') : String(r['일시']).slice(0, 10), act: act, n: String(r['품목']), won: +r['가격'] > 0 ? +r['가격'] : 0 });
+  });
+  return out.filter(function (r) { return /^\d{4}-\d{2}-\d{2}$/.test(r.d); }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+}
+function frStats() {
+  var L = frLogs(), dict = frDict(), today = frToday(), mon = frPlus(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7)), M = [], by = {}, week = 0, map = {};
+  for (var i = 5; i >= 0; i--) { var t = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1 - i, 1)).toISOString().slice(0, 7); M.push({ m: t, won: 0, toss: 0 }); }
+  var from = M[0].m, since = L.length ? L[0].d : '';
+  L.forEach(function (r) {
+    var m = map[r.n] = map[r.n] || frMatch(r.n, dict) || { n: r.n }, b = by[m.n] = by[m.n] || { n: m.n, days: [], toss: 0, last: '' }, x = M.filter(function (y) { return y.m === r.d.slice(0, 7); })[0];
+    if (!x) return;
+    if (r.act === '버림') { x.toss++; b.toss++; b.last = r.d; if (r.d >= mon) week++; return; }
+    if (!m.no) x.won += r.won;
+    if (b.days[b.days.length - 1] !== r.d) b.days.push(r.d);   // 같은 날 여러 번 넣은 건 한 번 산 것
+  });
+  var all = Object.keys(by).map(function (k) { return by[k]; });
+  return { since: since, week: week, months: M.filter(function (x) { return since && x.m >= since.slice(0, 7); }),   // 기록이 없던 달은 0으로 보이지 않게 뺌
+    toss: all.filter(function (b) { return b.toss; }).sort(function (a, b) { return b.toss - a.toss || (a.last < b.last ? 1 : -1); }).slice(0, 8).map(function (b) { return { n: b.n, c: b.toss, last: b.last, buy: b.days.length }; }),
+    buys: all.filter(function (b) { return b.days.length > 1; }).sort(function (a, b) { return b.days.length - a.days.length; }).slice(0, 10).map(function (b) {
+      var d = b.days, span = Math.round((Date.parse(d[d.length - 1]) - Date.parse(d[0])) / 864e5);
+      return { n: b.n, c: d.length, last: d[d.length - 1], every: d.length > 2 && span >= 28 ? Math.round(span / (d.length - 1)) : 0 };   // 주기는 '살 때가 됐어요'와 같은 기준(3번 이상, 4주 이상)
+    }) };
+}
 // 3-12: 장보기 품목별 최근 산 가격 {장보기 글자: '3,980원 · 12/10'}
 function frPrices(L) {
   try {
@@ -609,7 +643,7 @@ function frIpad() {
   L.items.forEach(function (x) { if (!x.exp) return; var d = Math.round((Date.parse(x.exp) - t) / 864e5); if (d <= L.soon) soon.push({ n: x.name, d: d }); });
   soon.sort(function (a, b) { return a.d - b.d; });
   var dow = (new Date(t).getUTCDay() + 6) % 7, mon = frPlus(L.today, -dow), toss = 0;   // 이번 주 월요일부터
-  frRead('기록').forEach(function (r) { var d = r['일시'] instanceof Date ? Utilities.formatDate(r['일시'], 'Asia/Seoul', 'yyyy-MM-dd') : String(r['일시']).slice(0, 10); if (r['동작'] === '버림' && d >= mon) toss++; });
+  frLogs().forEach(function (r) { if (r.act === '버림' && r.d >= mon) toss++; });
   var out = { soon: soon.slice(0, 5), more: Math.max(0, soon.length - 5), toss: toss, at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm') };
   c.put('fr_ipad', JSON.stringify(out), 300);
   return out;
