@@ -556,7 +556,7 @@ async function bcGot(code) {
   try { r = await call('type=fridge&act=barcode&' + qs({ code })); } catch (e) {}
   if (run !== bcRun) return;   // 찾는 사이 창을 닫음
   if (r && r.name) return bcReview(code, r.name, r.raw);
-  sheet(`<h3>처음 보는 바코드예요</h3><p style="margin:0;color:var(--sub);font-size:14px">${code} · ${!r || r.error || r.why === 'fail' ? '상품 정보를 불러오지 못했어요.' : r.why === 'none' ? '공공 상품 정보에 없어요.' : ''} 이름을 한 번만 알려 주면 다음엔 바로 나와요</p>
+  sheet(`<h3>처음 보는 바코드예요</h3><p style="margin:0;color:var(--sub);font-size:14px">${code} · ${!r || r.error || r.why === 'fail' ? '상품 정보를 불러오지 못했어요.' : r.why === 'none' ? '상품 정보에 없어요.' : ''} 이름을 한 번만 알려 주면 다음엔 바로 나와요</p>
     <label for="bc-t">이름 직접 적기</label><input id="bc-t" type="text" maxlength="30" placeholder="예: 우유" list="dl-b"><datalist id="dl-b">${D.dict.map((x) => `<option value="${esc(x.n)}">`).join('')}</datalist>
     <div class="btns">${D.ai ? '<button class="g" data-a="aipick" data-v="pack">포장 사진으로 읽기</button>' : '<button data-a="close">닫기</button>'}<button class="p" data-a="bcname">이 이름으로</button></div>`);
 }

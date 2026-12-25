@@ -9,7 +9,7 @@
  *   eat     id, base, shop=1이면 장보기에 넣음 / toss id, base / oops id, base (잘못 넣음: 상태 '취소', 통계·주기에서 빠짐)
  *   inin    ids=… (장 본 것 → 재고) / inskip ids=… (재고 아님)
  *   say     (fmt=text) 시리가 읽을 냉장고 요약 · regular n, d=1,4, old  매주 사는 것 (d 비우면 지움)
- *   barcode code=숫자 → {code, name, raw, from:'사전'|'공공'|'', why}  (아래 2-12·2-13)
+ *   barcode code=숫자 → {code, name, raw, from:'사전'|'공공'|'OFF'|'', why}  (아래 2-12·2-13)
  *   stats   통계 (아래 8-2~8-5)
  *   backup  지금 백업 (자동은 주 1회 새벽 4시, frWeeklyBackup)
  *   undolist / undo id   최근 동작 10개 되돌리기 · dict n, f   품목사전 고치기 · set k, v   설정 (아래 P0.5)
@@ -392,8 +392,8 @@ function frLearn(raw, name, loc) {   // AI가 읽은 이름을 사람이 고치�
   CacheService.getScriptCache().remove('fr_dict');
 }
 /* ---------- 2-12 바코드 스캔 · 2-13 바코드 기억 ----------
- * 품목사전 '바코드' 열에 쉼표로 여러 개. 처음 보는 번호는 식품안전나라 C005(바코드연계제품정보)에서 이름만 찾음.
- * 스크립트 속성 FOOD_KEY가 없거나 못 찾으면 화면이 포장 사진·직접 입력으로 넘어감. 서버로 오는 건 번호뿐 */
+ * 품목사전 '바코드' 열에 쉼표로 여러 개. 처음 보는 번호는 식품안전나라 C005(바코드연계제품정보), 거기 없으면 Open Food Facts(무료, 키 없음)에서 이름만 찾음.
+ * 스크립트 속성 FOOD_KEY가 없으면 뒤엣것만 봄. 둘 다 못 찾으면 화면이 포장 사진·직접 입력으로 넘어감. 서버로 오는 건 번호뿐 */
 function frCode(v) {   // 숫자 8·13자리(12자리 UPC-A는 앞에 0), 확인 숫자까지 맞아야 함. 아니면 ''
   v = String(v == null ? '' : v).replace(/[\s-]/g, ''); if (/^\d{12}$/.test(v)) v = '0' + v;
   if (!/^(\d{8}|\d{13})$/.test(v)) return '';
@@ -405,16 +405,20 @@ function frBarcode(code) {
   code = frCode(code); if (!code) throw new Error('바코드 번호가 맞지 않아요');
   var dict = frDict(), hit = dict.filter(function (d) { return (d.b || '').split(',').indexOf(code) > -1; })[0];
   if (hit) return { code: code, name: hit.n, raw: '', from: '사전' };
-  var key = PropertiesService.getScriptProperties().getProperty('FOOD_KEY'), none = { code: code, name: '', raw: '', from: '', why: '' };
-  if (!key) { none.why = 'nokey'; return none; }
-  try {   // 이 서비스는 http만 됨
+  var key = PropertiesService.getScriptProperties().getProperty('FOOD_KEY'), why = key ? 'fail' : 'nokey';
+  var found = function (nm, from) { var raw = String(nm).replace(/\s+/g, ' ').trim().slice(0, 40), m = frExact(raw, dict) || frMatch(raw, dict); return { code: code, name: m ? m.n : raw.slice(0, 30), raw: raw, from: from }; };
+  if (key) try {   // 이 서비스는 http만 됨
     var j = JSON.parse(UrlFetchApp.fetch('http://openapi.foodsafetykorea.go.kr/api/' + encodeURIComponent(key) + '/C005/json/1/5/BAR_CD=' + code, { muteHttpExceptions: true }).getContentText());
     var rc = ((j.C005 || j).RESULT || {}).CODE, L = (j.C005 || {}).row || [];
     var x = L.filter(function (r) { return r.PRDLST_NM && !r.END_DT; })[0] || L.filter(function (r) { return r.PRDLST_NM; })[0];   // 생산 중단 안 된 것 먼저
-    if (!x) { none.why = rc === 'INFO-200' ? 'none' : 'fail'; return none; }
-    var raw = String(x.PRDLST_NM).replace(/\s+/g, ' ').trim().slice(0, 40), m = frExact(raw, dict) || frMatch(raw, dict);
-    return { code: code, name: m ? m.n : raw.slice(0, 30), raw: raw, from: '공공' };
-  } catch (e) { none.why = 'fail'; return none; }   // 주소에 키가 있어 오류 글은 내보내지 않음
+    if (x) return found(x.PRDLST_NM, '공공');
+    if (rc === 'INFO-200') why = 'none';
+  } catch (e) {}   // 주소에 키가 있어 오류 글은 내보내지 않음
+  try {
+    var o = JSON.parse(UrlFetchApp.fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=product_name,product_name_ko', { muteHttpExceptions: true }).getContentText()).product || {};
+    var nm = String(o.product_name_ko || o.product_name || '').trim(); if (nm) return found(nm, 'OFF');
+  } catch (e) {}
+  return { code: code, name: '', raw: '', from: '', why: why };
 }
 function frBarLearn(code, name, loc) {   // 저장한 이름의 사전 행에 바코드를 남김. 다른 행에 있던 같은 번호는 옮김
   code = frCode(code); if (!code) return;
