@@ -73,6 +73,7 @@ function doGet(e) {
     if (p.type === 'vapid') return out(cb, { pub: vapidKeys().pub, n: pushSubs().length });
     if (p.type === 'pushmsg') return out(cb, pushMsg());
     if (p.type === 'pushtest') return out(cb, sendPush(p.ep));
+    if (p.type === 'pushhour') return out(cb, pushHour(p.ep, p.h));   // 이 휴대폰의 아침 알림 시간 (6-5)
     if (p.type === 'setaway') return out(cb, { notices: noticeList(), away: setAway(p) });
     if (p.type === 'addnotice') { var nl = addNotice(p.token, p.text, p.who, +p.days || 0, +p.ring || 0), pr = null;
       if (p.push === '1') { try { pr = pushNotice(p.token, nl[0].id, p.ep); } catch (e) { pr = { error: String(e) }; } }
@@ -1082,11 +1083,12 @@ function shopDo_(act, p) {
   return shopSave(L);
 }
 
-/* ---------------- 아침 8시 알림 (웹 푸시) ----------------
+/* ---------------- 아침 알림 (웹 푸시, 기본 8시) ----------------
  * 휴대폰 홈 화면에 추가한 '공지 보내기' 앱에서 알림을 켜면 구독 주소가 저장됨.
- * 매일 8시(learnTick이 1분마다 확인)에 내용 없는 푸시를 보내면, 휴대폰이 type=pushmsg로 오늘 공지·일정·준비물을 받아 알림으로 띄움.
+ * 매일 그 휴대폰이 고른 시각(learnTick이 1분마다 확인)에 내용 없는 푸시를 보내면, 휴대폰이 type=pushmsg로 오늘 공지·일정·준비물을 받아 알림으로 띄움.
  * VAPID 서명(ES256, P-256)은 Apps Script에 없어서 아래에서 직접 계산. 키는 처음 한 번 만들어 스크립트 속성에 저장. */
-var PUSH_HOUR = 8, PUSH_SUB = 'mailto:hs87lee@gmail.com';
+var PUSH_HOUR = 8, PUSH_HOURS = [0, 6, 7, 8, 9, 10],   // 0 = 아침 알림 안 받기 (공지·장보기 알림은 그대로)
+    PUSH_SUB = 'mailto:hs87lee@gmail.com';
 var EC = (function () {
   var B = BigInt, p = B('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
       n = B('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'), Z = B(0), O = B(1), T = B(2), TH = B(3),
@@ -1138,17 +1140,27 @@ function pushSubs() { var raw = PropertiesService.getScriptProperties().getPrope
 function savePushSubs(l) { PropertiesService.getScriptProperties().setProperty('pushsubs', JSON.stringify(l.slice(-20))); }
 function addPushSub(endpoint, who) {
   if (!/^https:\/\//.test(endpoint || '')) throw new Error('구독 주소가 올바르지 않아요');
-  var l = pushSubs().filter(function (s) { return s.endpoint !== endpoint; });
-  l.push({ endpoint: endpoint, who: String(who || '').slice(0, 10), at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm') });
+  var old = pushSubs().filter(function (s) { return s.endpoint === endpoint; })[0], l = pushSubs().filter(function (s) { return s.endpoint !== endpoint; });
+  l.push({ endpoint: endpoint, who: String(who || '').slice(0, 10), at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm'), h: subHour_(old || {}) });
   savePushSubs(l);
   return { n: l.length };
 }
 function delPushSub(endpoint) { var l = pushSubs().filter(function (s) { return s.endpoint !== endpoint; }); savePushSubs(l); return { n: l.length }; }
+function subHour_(s) { return s.h == null ? PUSH_HOUR : s.h; }
+function pushHour(endpoint, h) {   // h가 없으면 지금 값만 알려 줌
+  var l = pushSubs(), s = l.filter(function (x) { return x.endpoint === endpoint; })[0];
+  if (!s) throw new Error('이 휴대폰의 알림이 끊겼어요. 끄고 다시 켜 주세요');
+  if (h !== undefined) {
+    if (PUSH_HOURS.map(String).indexOf(h) < 0) throw new Error('고를 수 없는 시간이에요');
+    s.h = +h; savePushSubs(l);
+  }
+  return { h: subHour_(s) };
+}
 // 내용 없는 푸시 보내기 (only: 이 주소에만). 없어진 구독(404·410)은 지움
 function sendPush(only) {
-  var l = pushSubs(), keep = [], res = [], why = [];
+  var l = pushSubs(), dead = [], res = [], why = [];
   for (var i = 0; i < l.length; i++) {
-    if (only && l[i].endpoint !== only) { keep.push(l[i]); continue; }
+    if (only && l[i].endpoint !== only) continue;
     var code = 0, rs;
     try {
       rs = UrlFetchApp.fetch(l[i].endpoint, { method: 'post', payload: '', contentType: 'application/octet-stream', muteHttpExceptions: true,
@@ -1157,9 +1169,9 @@ function sendPush(only) {
       if (code >= 300) why.push(rs.getContentText().slice(0, 120));
     } catch (e) { code = -1; why.push(String(e).slice(0, 120)); }
     res.push(code);
-    if (code !== 404 && code !== 410) keep.push(l[i]);
+    if (code === 404 || code === 410) dead.push(l[i].endpoint);
   }
-  savePushSubs(keep);
+  if (dead.length) savePushSubs(pushSubs().filter(function (s) { return dead.indexOf(s.endpoint) < 0; }));   // 보내는 동안 바뀐 설정을 덮어쓰지 않게 다시 읽음
   return { sent: res, why: why };
 }
 // 휴대폰이 알림을 받으면 불러가는 내용: 공지 + 오늘 일정 + 지안이 준비물
@@ -1187,15 +1199,17 @@ function pushMsg() {
   var wd = ['일', '월', '화', '수', '목', '금', '토'][+Utilities.formatDate(now, tz, 'u') % 7];
   return { title: Utilities.formatDate(now, tz, 'M월 d일') + ' ' + wd + '요일 아침 알림', body: L.join('\n') };
 }
-// learnTick에서 1분마다: 8시 정각(8:00~8:09 사이 첫 실행)에 하루 한 번
+// learnTick에서 1분마다: 정각(0~9분 사이 첫 실행)에 그 시각을 고른 휴대폰에만, 시각마다 하루 한 번
 function morningPush() {
   var tz = 'Asia/Seoul', now = new Date(), h = +Utilities.formatDate(now, tz, 'H'), m = +Utilities.formatDate(now, tz, 'm');
-  if (h !== PUSH_HOUR || m > 9) return;
-  var props = PropertiesService.getScriptProperties(), day = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  if (m > 9) return;
+  var l = pushSubs().filter(function (s) { return h && subHour_(s) === h; });
+  if (!l.length) return;
+  var props = PropertiesService.getScriptProperties(), day = Utilities.formatDate(now, tz, 'yyyy-MM-dd') + ' ' + h;
   if (props.getProperty('pushday') === day) return;
   props.setProperty('pushday', day);
   props.deleteProperty('pushnow');   // 아침 알림은 공지 알림 내용이 아니라 아침 요약으로
-  if (pushSubs().length) sendPush();
+  l.forEach(function (s) { sendPush(s.endpoint); });
 }
 
 /* ---------------- 공지 알림 소리 ('공지를 확인해 주세요') ----------------

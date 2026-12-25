@@ -44,6 +44,8 @@
   .now button { min-height: 44px; }
   .aw-st { font-size: 18px; font-weight: 700; }
   .aw-st small { display: block; font-size: 13px; font-weight: 400; color: var(--mist); margin-top: 2px; }
+  .pu-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 15px; font-weight: 600; }
+  .pu-h select { min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--ink); color: var(--foam); font: 600 16px/1 inherit; }
   .aw-b { display: flex; gap: 8px; margin-top: 12px; }
   .aw-b button { flex: 1; border: 0; border-radius: 12px; min-height: 46px; background: var(--ink); color: var(--foam); font: 600 15px/1 inherit; }
   .aw-b button.on { background: var(--foam); color: #fff; }
@@ -320,7 +322,7 @@
     <div class="qa-pk" id="qa-pk"></div>
   </div>
   <div class="card" data-tab="set">
-    <div class="now-h">아침 8시 알림 <span style="font-size:12px">(공지 · 오늘 가족 일정 · 지안이 준비물 · 냉장고 오늘까지 먹을 것 · 인스타 반응할 글(전날 저녁 7시 반에 고른 것))</span></div>
+    <div class="now-h">아침 알림 <span style="font-size:12px">(공지 · 오늘 가족 일정 · 지안이 준비물 · 냉장고 오늘까지 먹을 것 · 인스타 반응할 글(전날 저녁 7시 반에 고른 것))</span></div>
     <div class="aw-st" id="pu"><span class="none">확인하는 중…</span></div>
     <div class="aw-b" id="pu-b"></div>
   </div>
@@ -852,7 +854,7 @@ if (!API || !TOKEN) {
       else $("aw").innerHTML = "<span class='none'>바꾸지 못했어요. 다시 눌러 주세요.</span>";
     });
   };
-  /* ---------- 아침 8시 알림: 홈 화면에 추가한 앱에서만 (아이폰 iOS 16.4 이상) ---------- */
+  /* ---------- 아침 알림: 홈 화면에 추가한 앱에서만 (아이폰 iOS 16.4 이상) ---------- */
   var PUB = "", SUB = null;
   function b64ToU8(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var r = atob(s), u = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u; }
   function puShow(st, btns) {
@@ -893,6 +895,15 @@ if (!API || !TOKEN) {
     body.token = TOKEN;
     return fetch(API, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain;charset=utf-8" } }).then(function (r) { return r.json(); });
   }
+  function puHour(extra, set) {   // 켜져 있을 때: 이 휴대폰의 아침 알림 시간 (서버 구독 정보에 저장)
+    var B = "<button data-a='test'>테스트 알림</button><button data-a='off'>끄기</button>";
+    call("type=pushhour&ep=" + encodeURIComponent(SUB.endpoint) + (set === undefined ? "" : "&h=" + set), function (d) {
+      if (!d || d.h === undefined) { puShow("<span style='color:var(--red)'>" + esc(d && d.error ? d.error.replace(/^Error: /, "") : "알림 시간을 불러오지 못했어요") + "</span>", B); return; }
+      puShow("켜져 있어요<small>" + esc(extra || (d.h ? "매일 아침 " + d.h + "시에 공지와 오늘 일정, 지안이 준비물을 알려 줘요" : "아침 알림은 안 와요. 공지·장보기 같은 다른 알림은 와요")) + "</small>" +
+        "<label class='pu-h'>이 휴대폰의 아침 알림 <select id='pu-h'>" + [6, 7, 8, 9, 10, 0].map(function (h) { return "<option value='" + h + "'" + (h === d.h ? " selected" : "") + ">" + (h ? "아침 " + h + "시" : "안 받기") + "</option>"; }).join("") + "</select></label>", B);
+      $("pu-h").onchange = function () { this.disabled = true; puHour("", this.value); };
+    });
+  }
   function puState(extra) {
     var app = window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !window.Notification) {
@@ -902,8 +913,8 @@ if (!API || !TOKEN) {
     }
     navigator.serviceWorker.getRegistration().then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; }).then(function (sub) {
       SUB = sub;
-      if (sub && Notification.permission === "granted") puShow("켜져 있어요 · 매일 아침 8시<small>" + esc(extra || "공지와 오늘 일정, 지안이 준비물을 알려 줘요") + "</small>", "<button data-a='test'>테스트 알림</button><button data-a='off'>끄기</button>");
-      else puShow("꺼져 있어요<small>" + esc(extra || "켜면 매일 아침 8시에 공지·오늘 일정·준비물이 와요") + "</small>", PUB ? "<button data-a='on' class='on'>알림 켜기</button>" : "");
+      if (sub && Notification.permission === "granted") puHour(extra);
+      else puShow("꺼져 있어요<small>" + esc(extra || "켜면 매일 아침 8시에 공지·오늘 일정·준비물이 와요. 시간은 켠 뒤에 바꿀 수 있어요") + "</small>", PUB ? "<button data-a='on' class='on'>알림 켜기</button>" : "");
     }).catch(function () { puShow("이 화면에서는 알림을 켤 수 없어요<small>홈 화면에 추가한 아이콘으로 열어 주세요</small>"); });
   }
   call("type=vapid", function (d) {
