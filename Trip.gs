@@ -9,8 +9,9 @@ function tripRoute(p) {
   if (p.ask) return tripAsk(p.ask);                 // 휴대폰: ✨ 추천 받기 요청
   if (p.seen) return tripSeen(p.seen);              // 휴대폰: 받은 추천을 여행에 넣고 저장했어요
   if (p.asks) return { asks: tripAsks() };          // 맥 스튜디오: 남은 요청
+  if (p.spot) return spotSet(p.spot, p.st);         // 휴대폰: 🪴 가 볼 곳 하나의 상태 바꾸기
   var trips = tripPropLoad('trips');
-  if (trips) return { trips: trips, asks: tripAsks(), found: tripPropLoad('trip_found') || [] };
+  if (trips) return { trips: trips, asks: tripAsks(), found: tripPropLoad('trip_found') || [], spots: tripPropLoad('spots') };
   var legacy = tripPropLoad('trip') || (typeof TRIP_DATA !== 'undefined' ? TRIP_DATA : null);
   return legacy ? { legacy: legacy } : { trips: [] };
 }
@@ -78,6 +79,55 @@ function tripSeen(ids) {
   var drop = String(ids).split(','), l = (tripPropLoad('trip_found') || []).filter(function (x) { return drop.indexOf(x.cand.id) < 0; });
   tripPropSave('trip_found', l);
   return { ok: 1, left: l.length };
+}
+
+/* 🪴 가 볼 곳: 여행 날짜와 상관없는 가게·행사·이야기 목록 (속성 spots_*). 내용은 공개 저장소에 올리지 않아요.
+ * 넣기 doPost {type:'spotsave', spots: [...]} — id로 합치고, 이미 누른 상태(st)는 그대로 둠.
+ * 상태 ?type=trip&spot=id&st=went|out|(빈칸=되돌리기) — 잠그고 그 id 하나만 바꿈 */
+var SPOT_KINDS = ['가게', '행사', '이야기'];
+function spotLocked_(fn) {
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); } catch (e) { throw new Error('잠시 뒤 다시 해 주세요'); }
+  try {
+    var l = tripPropLoad('spots');
+    if (!l && PropertiesService.getScriptProperties().getProperty('spots_n')) throw new Error('가 볼 곳을 읽지 못했어요');   // 못 읽은 채 덮어써서 상태를 잃지 않게
+    l = fn(l || []);
+    tripPropSave('spots', l);
+    return l;
+  } finally { lock.releaseLock(); }
+}
+function spotClean_(x) {
+  var s = function (v, n) { return String(v == null ? '' : v).trim().slice(0, n); };
+  var o = { id: s(x.id, 41), kind: s(x.kind, 10), area: s(x.area, 10), name: s(x.name, 60), addr: s(x.addr, 120), q: s(x.q, 60), hours: s(x.hours, 80), ig: s(x.ig, 30),
+    src: s(x.src, 300), why: s(x.why, 300), angle: s(x.angle, 300), limit: s(x.limit, 60), check: s(x.check, 200) };
+  if (!/^[\w-]{1,40}$/.test(o.id) || !o.name || SPOT_KINDS.indexOf(o.kind) < 0) throw new Error('가 볼 곳 모양이 아니에요: ' + (o.name || o.id));
+  if (o.src && !/^https:\/\//.test(o.src)) throw new Error('링크는 https만 돼요: ' + o.name);
+  if (!/^[A-Za-z0-9_.]*$/.test(o.ig)) throw new Error('인스타 아이디를 확인해 주세요: ' + o.name);
+  if ([1, 2, 3].indexOf(x.top) >= 0) o.top = x.top;
+  for (var k in o) if (o[k] === '') delete o[k];
+  return o;
+}
+function spotSave(items) {
+  if (Object.prototype.toString.call(items) !== '[object Array]' || !items.length) throw new Error('가 볼 곳 목록이 아니에요');
+  var add = items.map(spotClean_);   // 하나라도 이상하면 아무것도 넣지 않음
+  var l = spotLocked_(function (l) {
+    add.forEach(function (o) {
+      for (var i = 0; i < l.length && l[i].id !== o.id; i++);
+      if (l[i] && l[i].st) o.st = l[i].st;
+      l[i] = o;
+    });
+    return l;
+  });
+  return { ok: 1, n: l.length };
+}
+function spotSet(id, st) {
+  if (['', 'went', 'out'].indexOf(st || '') < 0) throw new Error('모르는 상태예요');
+  return { ok: 1, spots: spotLocked_(function (l) {
+    var x = l.filter(function (s) { return s.id === id; })[0];
+    if (!x) throw new Error('없는 곳이에요');
+    if (st) x.st = st; else delete x.st;
+    return l;
+  }) };
 }
 
 /* ---------------- 여행 출발 알림 (휴대폰 푸시) ----------------
