@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="우리집 냉장고">
 <meta name="theme-color" content="#F2F3F5">
 <title>우리집 냉장고</title>
-<link rel="apple-touch-icon" href="notice-icon.png">
-<link rel="icon" href="notice-icon.png">
+<link rel="apple-touch-icon" href="fridge-icon.png">
+<link rel="icon" href="fridge-icon.png">
 <style>
   :root { --bg:#F2F3F5; --card:#FFFFFF; --ink:#1B1D21; --sub:#5C626B; --line:#E4E6EA; --line2:#EEF0F2; --blue:#2457C5; --blue2:#E3ECFF; --navy:#1A3F8F;
           --over:#C62828; --overb:#FDE7E7; --soon:#A84B00; --soonb:#FFF0DC; --ok:#1E6B3A; --okb:#E3F4E8; --none:#4A4F57; --noneb:#EEF0F2; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  body { word-break: keep-all; overflow-wrap: anywhere; margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
          padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 96px); }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
@@ -45,7 +45,7 @@
   .hint { margin: 12px 4px 6px; font-size: 12px; color: var(--sub); }
   .grp { margin: 14px 4px 6px; font-size: 13px; font-weight: 700; color: var(--sub); }
   .row { position: relative; height: 62px; margin-bottom: 6px; border-radius: 14px; overflow: hidden; background: var(--card); }
-  .row .acts { position: absolute; top: 0; right: 0; bottom: 0; display: flex; }
+  .row .acts { position: absolute; top: 1px; right: 1px; bottom: 1px; display: flex; border-radius: 0 13px 13px 0; overflow: hidden; }   /* 1px 안쪽: 둥근 모서리로 색이 비치지 않게 */
   .row .acts button { width: 72px; border: 0; color: #fff; font-size: 14px; font-weight: 700; }
   .row .fg { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: var(--card); transition: transform .18s; touch-action: pan-y; }
   .row .fg.drag { transition: none; }
@@ -137,12 +137,15 @@
   .li button { min-width: 44px; min-height: 40px; border: 0; border-radius: 10px; background: var(--bg); font-size: 14px; }
   .li button.u { padding: 0 12px; background: var(--blue2); color: var(--navy); font-weight: 700; }
   .li button:disabled { opacity: .35; }
-  button.li { width: 100%; border: 0; background: none; text-align: left; }
+  button.li { width: 100%; border-width: 1px 0 0; background: none; text-align: left; }
   .sheet input[type=number] { width: 120px; height: 48px; border: 0; border-radius: 12px; background: var(--bg); padding: 0 12px; font-size: 16px; }
   .ck2 { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 15px; } .ck2 input { width: 24px; height: 24px; }
   [hidden] { display: none !important; }
   .li.st b { flex: none; min-width: 44px; padding-right: 6px; text-align: right; font-variant-numeric: tabular-nums; } .li.st .mo { flex: none; width: 56px; } .li.st .mo ~ b { width: 96px; }   /* 금액 칸 너비를 같게 = 막대 길이를 달끼리 비교할 수 있게 */
   .hb { flex: 1; min-width: 0; height: 12px; } .hb u { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sheet:focus { outline: 0; } .dim.still, .dim.still .sheet { animation: none; }
+  .info.go { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px; } .info.go button { min-height: 44px; padding: 0 10px; border: 0; background: none; font-size: 15px; } .info.go button:first-child { flex: 1; text-align: left; font-weight: 700; }
   .oops { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: 12px; background: none; color: var(--sub); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
   .cam { position: relative; height: 240px; border-radius: 14px; overflow: hidden; background: #14181E; }
   .cam video { width: 100%; height: 100%; object-fit: cover; }
@@ -191,16 +194,17 @@
 <div id="modal"></div>
 <input type="file" id="pick" accept="image/*" hidden>
 <div id="toast" class="toast" hidden></div>
+<div id="say" class="sr" role="status"></div>
 <script>
 /* 우리집 냉장고 — 재고는 구글 시트(Fridge.gs), 장보기는 대시보드 shop 목록을 같이 씀.
- * 서버 주소·토큰은 공지 보내기(notice.html)와 같은 저장값(n_api, n_token)을 씀. */
+ * 서버 주소·토큰은 가족앱(notice.html)와 같은 저장값(n_api, n_token)을 씀. */
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
 const START_V = new URLSearchParams(location.search).get('v');   // 가족앱 바로가기로 열 화면 (아래에서 주소를 지우기 전에 읽음)
-(() => {   // 주소 뒤 #api=…&token=… 로 열면 저장 (공지 보내기와 같은 자리)
+(() => {   // 주소 뒤 #api=…&token=… 로 열면 저장 (가족앱과 같은 자리)
   const q = Object.fromEntries(location.hash.replace(/^#/, '').split('&').filter(Boolean).map((kv) => { const [k, v = ''] = kv.split('='); return [k, decodeURIComponent(v)]; }));
   if (q.api && q.token) { localStorage.setItem('n_api', q.api); localStorage.setItem('n_token', q.token); history.replaceState(null, '', location.pathname); }
 })();
@@ -223,15 +227,17 @@ function call(params) {
   });
 }
 const qs = (o) => Object.entries(o).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+const josa = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) - 44032; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };   // 받침 있으면 a, 없으면 b
 let toastT = 0;
 function toast(m, btn) {   // btn = {label, fn}: 저장 실패 때 '다시 시도'
-  const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT);
+  const t = $('#toast'); $('#say').textContent = ''; setTimeout(() => { $('#say').textContent = m; }, 60); t.textContent = m; t.hidden = false; clearTimeout(toastT);
   t.classList.toggle('top', !!$('#modal').innerHTML);   // 아래 창이 열려 있으면 그 버튼을 가리지 않게 위로
   if (btn) { const b = document.createElement('button'); b.textContent = btn.label; b.onclick = () => { t.hidden = true; btn.fn(); }; t.appendChild(b); }
   toastT = setTimeout(() => { t.hidden = true; }, btn ? 8000 : 3200);
 }
 
 /* ---------- 날짜 ---------- */
+const kst = () => new Date(Date.now() + 324e5).toISOString().slice(0, 10);
 const dleft = (exp) => exp && D ? Math.round((Date.parse(exp) - Date.parse(D.today)) / 864e5) : null;
 const stage = (n) => n == null ? 'none' : n < 0 ? 'over' : n <= D.soon ? 'soon' : 'ok';
 const dtext = (n) => n == null ? '기한 없음' : n < 0 ? (-n) + '일 지남' : n === 0 ? '오늘까지' : 'D-' + n;
@@ -265,8 +271,8 @@ async function flush() {
       if (String(p.id || '').startsWith('tmp')) { Q.shift(); continue; }                     // 넣기가 실패한 임시 품목
       let r;
       try { r = await call('type=' + j.k + '&act=' + j.act + '&' + qs({ ...p, by: WHO })); }
-      catch (e) { render(); return; }                                                       // 연결 끊김: 대기열 그대로, online 때 다시
-      Q.shift();
+      catch (e) { offline(); return; }                                                       // 연결 끊김: 대기열 그대로, online 때 다시
+      Q.shift(); UI.off = 0;
       if (!r || r.error) toast('저장하지 못했어요 · ' + (r && r.error || '') + ' · 화면은 되돌렸어요', { label: '다시 시도', fn: () => enqueue({ ...j, tmp: [] }) });   // 대기열이 비면 load()가 서버 값으로 되돌림
       else handle(j, r);
       saveLocal();
@@ -279,7 +285,7 @@ function handle(j, r) {
   if (r.conflict) {
     D.items = D.items.filter((x) => x.id !== r.row.id);
     if (!r.gone) D.items.push(r.row);
-    toast((r.row.by || '누군가') + '가 방금 고쳤어요 · 최신 내용으로 바꿨어요');
+    toast(josa(r.row.by || '누군가', '이', '가') + ' 방금 고쳤어요 · 최신 내용으로 바꿨어요');
     return;
   }
   if (r.added) {   // 임시 품목 → 서버가 만든 품목. 대기 중인 수정도 진짜 id로 (이름으로, 없으면 순서대로 짝지음)
@@ -300,14 +306,16 @@ function handle(j, r) {
   }
   if (r.shop) toast(r.have && r.have.length ? '장보기에 넣었어요 · 재고에 있어요: ' + r.have.map((h) => h.msg).join(', ') : '장보기에 넣었어요 · 거실 아이패드에 1분 안에 보여요');
 }
+function offline() { UI.off = 1; if (D) D.today = kst(); render(); }   // 남은 날은 휴대폰 날짜로 (마지막에 받은 날짜에 멈추지 않게)
 async function load() {
   if (Q.length || flushing) return;
+  const t0 = Date.now();
   try {
-    const r = await call('type=fridge');
+    const r = await call('type=fridge'); UI.off = 0;
     if (!r || r.error) { toast('불러오지 못했어요 · ' + (r && r.error || '')); return; }
     if (Q.length) return;   // 불러오는 사이 새로 고친 것이 있으면 다음 번에
-    D = r; saveLocal(); render();
-  } catch (e) { render(); }
+    D = r; D.at = Date.now(); saveLocal(); render();
+  } catch (e) { if (!(D && D.at > t0)) offline(); }   // 늦게 실패한 옛 요청은 무시: 그사이 새로 받았으면 연결된 것
 }
 function tmpItem(name, dt) {   // dt = {u 소비기한, s 유통기한}: 포장 날짜가 있으면 사전 어림 대신 (서버 frNew와 같은 규칙)
   const d = match(name), u = dt && dt.u || '', s = dt && dt.s || '', guess = !u && !s && d && d.days ? plusDays(D.today, d.days) : '';
@@ -338,7 +346,7 @@ function topHtml() {
   const ns = D.items.map((x) => dleft(x.exp));
   const over = ns.filter((n) => n != null && n < 0).length, today = ns.filter((n) => n === 0).length, soon = ns.filter((n) => n > 0 && n <= D.soon).length;
   const ib = D.inbox;
-  return `<div class="sum"><div><span>지남</span><b style="color:var(--over)">${over}</b></div><div><span>오늘까지</span><b style="color:var(--soon)">${today}</b></div><div><span>${D.soon}일 안</span><b style="color:var(--soon)">${soon}</b></div></div>
+  return `<div class="sum">${[['지남', over, 'over'], ['오늘까지', today, 'soon'], [D.soon + '일 안', soon, 'soon']].map(([t, n, c]) => `<div><span>${t}</span><b style="color:var(--${n ? c : 'sub'})">${n}</b></div>`).join('')}</div>
   ${ib.length ? `<section class="inbox"><h2>장 본 것 ${ib.length}개${ib[0].by ? ' · ' + esc(ib[0].by) : ''}</h2>
     <div class="chips">${ib.map((x) => `<button class="chip" data-a="inone" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>
     <button class="main-b" data-a="inall">재고로 넣기</button></section>` : ''}
@@ -346,12 +354,12 @@ function topHtml() {
     <div class="chips">${D.due.map((x) => `<button class="chip" data-a="dueadd" data-v="${esc(x.n)}">＋ ${esc(x.n)} <small>${x.every}일마다</small></button>`).join('')}</div></section>` : ''}`;
 }
 function tabsHtml() {
-  return `<div class="seg" role="tablist">${['전체', '냉장', '냉동', '실온'].map((t) => `<button role="tab" data-a="tab" data-v="${t}" class="${UI.tab === t ? 'on' : ''}">${t}</button>`).join('')}</div>
+  return `<div class="seg" role="group" aria-label="위치">${['전체', '냉장', '냉동', '실온'].map((t) => `<button data-a="tab" data-v="${t}" class="${UI.tab === t ? 'on' : ''}">${t}</button>`).join('')}</div>
     <button class="sortb" data-a="sort">${UI.sort === 'cat' ? '카테고리별' : '임박순'}</button>`;
 }
 function listHtml() {
   const q = UI.q.replace(/\s+/g, '');
-  const L = D.items.filter((x) => (UI.tab === '전체' || x.loc === UI.tab) && (!q || x.name.replace(/\s+/g, '').includes(q) || (match(x.name)?.a || '').includes(q)));
+  const L = D.items.filter((x) => (UI.tab === '전체' || x.loc === UI.tab) && (!q || x.name.replace(/\s+/g, '').includes(q) || [match(x.name)].some((d) => d && (d.n + ',' + d.a).replace(/\s+/g, '').includes(q))));
   const key = (x) => { const n = dleft(x.exp); return n == null ? 1e9 : n; };
   L.sort((a, b) => key(a) - key(b) || a.name.localeCompare(b.name, 'ko'));
   if (!L.length) return `<div class="empty">${D.items.length ? '찾는 품목이 없어요' : '아직 재고가 없어요. 아래 ‘추가’에서 넣어 주세요'}</div>`;
@@ -388,7 +396,7 @@ const SKEL = {
   <div class="bar" id="tabs"></div>
   <div class="hint">왼쪽으로 밀면 다 먹음·버림 · 누르면 고치기</div>
   <div id="list"></div>`,
-  add: () => `<h2 class="sec">AI로 한 번에</h2>
+  add: () => `<div id="rvgo"></div><h2 class="sec">AI로 한 번에</h2>
   <div class="ai" id="aib"></div>
   <h2 class="sec">직접 입력 · 쉼표로 여러 개</h2>
   <div class="box"><input id="addin" type="text" aria-label="넣을 품목" placeholder="우유, 계란, 두부" value="${esc(UI.addv || '')}" autocomplete="off" enterkeyhint="done"><div id="sugs"></div></div>
@@ -399,16 +407,23 @@ const SKEL = {
 };
 const TITLE = { stock: '우리집 냉장고', add: '재고에 넣기', review: '<span id="rvt">읽는 중</span>', menu: '오늘 뭐 먹지', set: '설정', stats: '냉장고 통계' };
 let built = '';
-function render() {
-  if (!API || !TOKEN) { $('#app').innerHTML = `<div class="setup">먼저 휴대폰 ‘공지 보내기’를 연결해 주세요.<br>같은 휴대폰이면 따로 할 일 없이 바로 열려요.</div>`; return; }
+function a11y() {   // 눈으로 보이는 선택(on)을 읽어 주기에도 알림
+  document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', b.classList.contains('on')));
+  document.querySelectorAll('nav [data-a=view]').forEach((b) => b.classList.contains('on') ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+}
+function render() { draw(); a11y(); }
+function draw() {
+  if (!API || !TOKEN) { $('#app').innerHTML = `<div class="setup">먼저 휴대폰 ‘가족앱’을 연결해 주세요.<br>같은 휴대폰이면 따로 할 일 없이 바로 열려요.</div>`; return; }
   $('#nav').hidden = false;
   document.querySelectorAll('nav [data-a=view]').forEach((b) => b.classList.toggle('on', b.dataset.v === ({ review: 'add', stats: 'stock' }[UI.view] || UI.view)));
   const want = UI.view + (D ? '1' : '0');
   if (built !== want) {   // 화면을 바꿀 때만 통째로 그림 (입력칸은 다시 그리지 않아야 한글 입력이 안 끊김)
     built = want;
     $('#app').innerHTML = `${UI.view === 'review' || UI.view === 'stats' ? '' : '<a class="back" href="notice.html">‹ 가족앱으로</a>'}<header><h1>${UI.view === 'review' || UI.view === 'stats' ? `<button class="rvback" data-a="view" data-v="${UI.view === 'stats' ? 'stock' : 'add'}" aria-label="뒤로">‹</button>` : ''}${TITLE[UI.view]}</h1><div style="display:flex;gap:8px;align-items:center">
-      <span class="pend" id="pend"></span>${UI.view === 'stock' ? '<button class="pill" data-a="stats">통계</button>' : ''}<button class="pill" data-a="who" id="whob"></button></div></header>` + (D ? SKEL[UI.view]() : '<div class="empty">불러오는 중…</div>');
+      <span class="pend" id="pend"></span>${UI.view === 'stock' ? '<button class="pill" data-a="stats">통계</button>' : ''}<button class="pill" data-a="who" id="whob"></button></div></header><div id="off" class="info" role="status" hidden></div>` + (D ? SKEL[UI.view]() : '<div class="empty">불러오는 중…</div>');
   }
+  const at = D && D.at && new Date(D.at), off = $('#off'); off.hidden = !UI.off;
+  if (UI.off) off.textContent = '연결이 안 돼요 · ' + (at ? `${at.getMonth() + 1}/${at.getDate()} ${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}에 받은 내용이에요` : '연결되면 다시 불러와요');
   $('#pend').textContent = Q.length ? '저장 대기 ' + Q.length : '';
   $('#whob').textContent = WHO || '이름 고르기';
   if (!D) return;
@@ -417,7 +432,8 @@ function render() {
   else if (UI.view === 'menu') menuFill();
   else if (UI.view === 'set') setFill();
   else if (UI.view === 'stats') statsFill();
-  else { $('#aib').innerHTML = aiBtnsHtml(); $('#sugs').innerHTML = addDynHtml(); $('#addbtn').innerHTML = addBtnHtml();
+  else { const R = UI.rv; $('#rvgo').innerHTML = R && (R.busy || R.items.length) ? `<div class="info go"><button data-a="view" data-v="review">${R.busy ? '사진을 읽는 중' : `확인하던 ${R.items.length}개`} · 이어서 보기</button><button data-a="rvdrop">지우기</button></div>` : '';
+    $('#aib').innerHTML = aiBtnsHtml(); $('#sugs').innerHTML = addDynHtml(); $('#addbtn').innerHTML = addBtnHtml();
     const nk = addNames().join(',');   // 날짜 칸은 이름이 바뀔 때만 다시 그림 (고르는 중인 날짜가 안 날아가게)
     if ($('#adddt').dataset.k !== nk) { $('#adddt').dataset.k = nk; $('#adddt').innerHTML = nk ? addDtHtml(addNames()) : ''; } $('#freq').innerHTML = D.dict.filter((d) => d.f).map((d) => `<button class="chip" data-a="quick" data-v="${esc(d.n)}">${esc(d.n)}</button>`).join(''); }
 }
@@ -430,7 +446,7 @@ function aiBtnsHtml() {
     `<button data-a="bcopen"><b>바코드</b><span>상품 하나씩 찍기</span></button>`;
 }
 function aiPick(kind) { const f = $('#pick'); f.multiple = kind === 'order'; f.dataset.k = kind; f.value = ''; f.click(); }
-function shrink(file) {   // 긴 변 1600px JPEG (공지 보내기의 가정통신문 읽기와 같은 크기)
+function shrink(file) {   // 긴 변 1600px JPEG (가족앱의 가정통신문 읽기와 같은 크기)
   return new Promise((ok) => {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
@@ -448,16 +464,16 @@ $('#pick').addEventListener('change', async (e) => {
   const kind = e.target.dataset.k, files = [...e.target.files].slice(0, 4);
   if (!files.length) return;
   close();
-  UI.rv = { kind, code: kind === 'pack' ? UI.bc : '', n: files.length, busy: '사진을 읽는 중… (10~20초)', items: [] }; UI.view = 'review'; window.scrollTo(0, 0); render();
+  const R = UI.rv = { kind, code: kind === 'pack' ? UI.bc : '', n: files.length, busy: '사진을 읽는 중… (10~20초)', items: [] }; UI.view = 'review'; window.scrollTo(0, 0); render();
   const imgs = (await Promise.all(files.map(shrink))).filter(Boolean);
-  if (!imgs.length) { UI.rv.busy = ''; UI.rv.err = '사진을 열지 못했어요'; return render(); }
+  if (!imgs.length) { R.busy = ''; R.err = '사진을 열지 못했어요'; return render(); }
   try {
     const r = await post({ type: 'fridgeread', kind, images: imgs });
     if (!r || r.error) throw new Error(r && r.error || '');
-    UI.rv.items = r.items.map((x) => ({ ...x, on: !x.no }));
-    if (kind === 'pack') UI.rv.items = [{ ...(UI.rv.items[0] || bcItem(UI.rv.code, '')), code: UI.rv.code, on: true }];   // 못 읽으면 빈 칸에 이름을 적게
-  } catch (err) { UI.rv.err = '읽지 못했어요 · ' + (err.message || '연결을 확인해 주세요'); }
-  UI.rv.busy = ''; render();
+    R.items = r.items.map((x) => ({ ...x, on: !x.no }));
+    if (kind === 'pack') R.items = [{ ...(R.items[0] || bcItem(R.code, '')), code: R.code, on: true }];   // 못 읽으면 빈 칸에 이름을 적게
+  } catch (err) { R.err = '읽지 못했어요 · ' + (err.message || '연결을 확인해 주세요'); }
+  R.busy = ''; render();
 });
 const SKEL_RV = () => `<p class="note"><span id="rvn"></span></p><div id="rvb"></div>`;
 function reviewFill() {
@@ -468,16 +484,16 @@ function reviewFill() {
   $('#rvn').textContent = bar ? `바코드 ${R.code} · 저장하면 다음엔 바로 나와요 · 기한은 포장을 보고 적어 주세요` : `${KIND[R.kind].t} ${R.n}장 · 이름·주소·전화번호는 읽지 않아요 · 사진은 저장하지 않아요`;
   if (R.busy) { $('#rvb').innerHTML = `<div class="empty">${esc(R.busy)}</div>`; return; }
   $('#rvb').innerHTML = (R.err ? `<div class="err">${esc(R.err)}</div>` : '') +
-    (sh.length ? `<div class="info">장보기에 있던 <b>${sh.map((x) => esc(x.name)).join('·')}</b>은 넣으면 자동으로 체크돼요. ‘장 본 것’에는 다시 들어가지 않아요.</div>` : '') +
-    R.items.map((x, i) => `<div class="rv${x.on ? '' : ' off'}" data-i="${i}">
+    (sh.length ? `<div class="info">장보기에 있던 <b>${sh.map((x) => esc(x.name)).join('·')}</b>${josa(sh[sh.length - 1].name, '은', '는').slice(sh[sh.length - 1].name.length)} 넣으면 자동으로 체크돼요. ‘장 본 것’에는 다시 들어가지 않아요.</div>` : '') +
+    R.items.map((x, i) => { const u = x.use ?? x.exp ?? '', ds = x.exp ? `<span class="src ds ${x.src === '포장' ? 'pk' : 'es'}">${SRC[x.src] || ''}</span>` : ''; return `<div class="rv${x.on ? '' : ' off'}" data-i="${i}">
       <div class="l1"><input type="checkbox" data-a="rvon" ${x.on ? 'checked' : ''} aria-label="${esc(x.name)} 넣기"><input type="text" data-f="name" value="${esc(x.name)}" maxlength="30" aria-label="이름"></div>
       ${x.raw && x.raw !== x.name ? `<div class="raw">${bar ? '찾은 상품명' : '읽은 이름'}: ${esc(x.raw)}</div>` : ''}
       ${x.no && !x.on ? `<div class="raw">재고 아님 (생활용품) · 체크하면 넣어요</div>` : ''}
       <div class="l2"><div class="qty"><button data-a="rvq" data-v="-1" aria-label="하나 빼기">−</button><b>${x.qty}${esc(x.unit || '개')}</b><button data-a="rvq" data-v="1" aria-label="하나 더하기">+</button></div>
         <div class="seg">${['냉장', '냉동', '실온'].map((l) => `<button data-a="rvloc" data-v="${l}" class="${x.loc === l ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <label class="d2">소비<input type="date" data-f="use" value="${esc(x.use ?? x.exp ?? '')}" aria-label="${esc(x.name)} 소비기한"></label>
-        <label class="d2">유통<input type="date" data-f="sell" value="${esc(x.sell || '')}" aria-label="${esc(x.name)} 유통기한"></label>${x.exp ? `<span class="src ${x.src === '포장' ? 'pk' : 'es'}">${SRC[x.src] || ''}</span>` : ''}
-        ${x.shop ? '<span class="tag">장보기 체크</span>' : ''}${x.price ? `<span class="src">${x.price.toLocaleString()}원</span>` : ''}</div></div>`).join('') +
+        <label class="d2">소비<input type="date" data-f="use" value="${esc(u)}" aria-label="${esc(x.name)} 소비기한"></label>${u ? ds : ''}
+        <label class="d2">유통<input type="date" data-f="sell" value="${esc(x.sell || '')}" aria-label="${esc(x.name)} 유통기한"></label>${u ? '' : ds}
+        ${x.shop ? '<span class="tag">장보기 체크</span>' : ''}${x.price ? `<span class="src">${x.price.toLocaleString()}원</span>` : ''}</div></div>`; }).join('') +
     `<div class="foot"><button class="s" ${bar ? 'data-a="bcopen">다시 찍기' : `data-a="aipick" data-v="${R.kind}">다시 읽기`}</button>${R.items.length ? `<button class="p" data-a="rvsave" ${on.length && !R.saving ? '' : 'disabled'}>${R.saving ? '넣는 중…' : on.length + '개 재고에 넣기'}</button>` : ''}</div>` +
     (EST.some((k) => R.items.some((x) => x.src === k)) ? `<p class="note">‘추정’은 ${bar ? '바코드에 기한이 없어 품목사전으로' : '포장 표시를 못 읽어 품목사전·AI로'} 정한 기한이에요. 날짜를 눌러 고칠 수 있어요.</p>` : '');
 }
@@ -620,7 +636,8 @@ function menuFill() {
     $('#mlist').innerHTML = L.length ? L.map(rowHtml).join('') : '<div class="empty">기한이 가까운 재료가 없어요</div>'; return;
   }
   const M = UI.menu; if (!M) return menuLoad();
-  $('#mnote').textContent = soon.length ? `곧 먹어야 할 ${soon.join('·')}을 먼저 썼어요. 기한 지난 재료는 빼요` : '있는 재료로 골랐어요. 기한 지난 재료는 빼요';
+  const used = soon.filter((n) => M.list.some((m) => m.use.includes(n)));
+  $('#mnote').textContent = M.busy || M.err ? '' : used.length ? `곧 먹어야 할 ${josa(used.join('·'), '을', '를')} 먼저 썼어요. 기한 지난 재료는 빼요` : '있는 재료로 골랐어요. 기한 지난 재료는 빼요';
   $('#mopt').innerHTML = `<button data-a="mopt" data-v="only" aria-pressed="${M.only}">있는 재료로만</button><button data-a="mopt" data-v="kid" aria-pressed="${M.kid}">아이도 먹게</button>` +
     `<button data-a="mre" ${M.busy ? 'disabled' : ''}>다시 추천</button>`;
   if (M.busy) { $('#mlist').innerHTML = '<div class="empty">메뉴를 고르는 중… (10초쯤)</div>'; return; }
@@ -712,7 +729,7 @@ async function setCall(k, v, msg) {   // 집 전체 설정 바꾸기 (화면은 
   try { const r = await call('type=fridge&act=set&' + qs({ k, v })); if (!r || r.error) throw new Error(r && r.error || ''); if (msg) toast(msg); }
   catch (e) { toast('바꾸지 못했어요 · ' + (e.message === 'timeout' || e.message === 'network' ? '연결을 확인해 주세요' : e.message)); load(); }
 }
-const regDays = () => { $('#r-d').innerHTML = `<div class="seg" style="grid-template-columns:repeat(7,minmax(0,1fr))">${[...'일월화수목금토'].map((w, i) => `<button data-a="regday" data-v="${i}" class="${UI.reg.d.includes(i) ? 'on' : ''}">${w}</button>`).join('')}</div>`; };
+const regDays = () => { $('#r-d').innerHTML = `<div class="seg" style="grid-template-columns:repeat(7,minmax(0,1fr))">${[...'일월화수목금토'].map((w, i) => `<button data-a="regday" data-v="${i}" class="${UI.reg.d.includes(i) ? 'on' : ''}">${w}</button>`).join('')}</div>`; a11y(); };
 function dictSheet(d) {
   d = d || { n: UI.dq || '', a: '', c: '', l: '냉장', days: 0, z: '', no: false, f: false };
   UI.dopen = { old: D.dict.includes(d) ? d.n : '', l: d.l };
@@ -740,8 +757,16 @@ async function dictSave(b) {
 }
 
 /* ---------- 아래에서 올라오는 창 ---------- */
-function sheet(html) { $('#modal').innerHTML = `<div class="dim" data-a="close"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`; }
-function close() { bcStop(); $('#modal').innerHTML = ''; UI.open = null; }
+function sheet(html) {   // 열린 동안 뒤 화면은 눌리지도 읽히지도 않게(inert)
+  const was = !!$('#modal').innerHTML; if (!was) UI.from = document.activeElement;
+  $('#modal').innerHTML = `<div class="dim${was ? ' still' : ''}" data-a="close"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
+  const s = $('.sheet'); s.setAttribute('aria-label', s.querySelector('h3').textContent);
+  $('#app').inert = $('#nav').inert = true; s.focus({ preventScroll: true }); a11y();
+}
+function close() {
+  const was = !!$('#modal').innerHTML; bcStop(); $('#modal').innerHTML = ''; UI.open = null; $('#app').inert = $('#nav').inert = false;
+  if (was && UI.from && UI.from.isConnected && UI.from.tagName === 'BUTTON') UI.from.focus({ preventScroll: true });
+}
 function whoSheet() { sheet(`<h3>누구세요?</h3><p style="margin:0 0 14px;color:var(--sub);font-size:14px">기록과 장보기에 이름이 남아요</p>
   <div class="who"><button data-a="setwho" data-v="상석">상석</button><button data-a="setwho" data-v="현주">현주</button></div>`); }
 function editSheet(x) {
@@ -797,9 +822,19 @@ function gone(id, act, shop) {
   const job = { k: 'fridge', act, p: { id, shop: shop ? 1 : '', base: x.up } };
   D.items = D.items.filter((y) => y.id !== id);
   enqueue(job);
-  if (act === 'toss') toast(x.name + ' 버렸어요');
-  else if (act === 'oops') toast(x.name + ' 뺐어요 · 설정의 최근 한 일에서 되돌릴 수 있어요');
-  else if (!shop) toast(x.name + ' 다 먹었어요');
+  if (!shop) toast(x.name + (act === 'toss' ? ' 버렸어요' : act === 'oops' ? ' 뺐어요' : ' 다 먹었어요'), { label: '되돌리기', fn: () => goneBack(job, x) });
+}
+async function goneBack(job, x) {   // 방금 뺀 것 되돌리기: 아직 안 보냈으면 대기열에서 빼고, 보냈으면 서버의 '최근 한 일'로
+  const i = Q.indexOf(job);
+  if (i > -1 && !(flushing && i === 0)) { Q.splice(i, 1); D.items.push(x); saveLocal(); render(); return toast(x.name + ' 되돌렸어요'); }
+  try {
+    for (let k = 0; k < 80 && Q.includes(job); k++) await new Promise((ok) => setTimeout(ok, 250));
+    if (Q.includes(job)) throw new Error('연결을 확인해 주세요');
+    const l = await call('type=fridge&act=undolist'), u = l && l.undo && l.undo.find((y) => y.by === WHO && y.label.startsWith(x.name + ' '));
+    const r = u ? await call('type=fridge&act=undo&' + qs({ id: u.id, by: WHO })) : l;
+    if (!u || !r || r.error) throw new Error(r && r.error || '설정의 최근 한 일을 확인해 주세요');
+    toast(x.name + ' 되돌렸어요'); load();
+  } catch (e) { toast('되돌리지 못했어요 · ' + (e.message === 'timeout' || e.message === 'network' ? '연결을 확인해 주세요' : e.message)); }
 }
 
 /* ---------- 누르기 ---------- */
@@ -827,7 +862,7 @@ document.addEventListener('click', (e) => {
     }).catch(() => { toast('연결을 확인해 주세요'); UI.undo.busy = 0; render(); });
   }
   if (a === 'dedit') return dictSheet(D.dict.find((d) => d.n === b.dataset.v));
-  if (a === 'dloc') { UI.dopen.l = b.dataset.v; b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); return; }
+  if (a === 'dloc') { UI.dopen.l = b.dataset.v; b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); return a11y(); }
   if (a === 'dsave') return dictSave(b);
   if (a === 'tab') { UI.tab = b.dataset.v; return render(); }
   if (a === 'sort') { UI.sort = UI.sort === 'cat' ? 'exp' : 'cat'; ls.set('f_sort', UI.sort); return render(); }
@@ -836,7 +871,7 @@ document.addEventListener('click', (e) => {
   if (a === 'toss' && it) { close(); return gone(it.id, 'toss'); }
   if (a === 'oops' && it) { close(); return gone(it.id, 'oops'); }
   if (a === 'eatonly' || a === 'eatshop') { close(); return gone(b.dataset.id, 'eat', a === 'eatshop'); }
-  if (a === 'eloc') { UI.open.loc = b.dataset.v; b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); return moveHint(); }
+  if (a === 'eloc') { UI.open.loc = b.dataset.v; b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); a11y(); return moveHint(); }
   if (a === 'eqty' && it) {
     const d = +b.dataset.v; if (it.qty + d < 0) return;
     it.qty += d; $('#e-q').textContent = it.qty;
@@ -869,6 +904,7 @@ document.addEventListener('click', (e) => {
   if (a === 'bcnum') return bcNum();
   if (a === 'bcname') return bcName();
   if (a === 'rvsave') return reviewSave();
+  if (a === 'rvdrop') { UI.rv = null; return render(); }
   const rv = b.closest('.rv'), rx = rv && UI.rv && UI.rv.items[+rv.dataset.i];
   if (a === 'rvon' && rx) { rx.on = b.checked; return render(); }
   if (a === 'rvq' && rx) { rx.qty = Math.max(1, rx.qty + +b.dataset.v); return render(); }
@@ -955,7 +991,7 @@ document.addEventListener('input', (e) => {
     if (e.target.dataset.f === 'name') x.name = e.target.value;
     if (e.target.dataset.f === 'use' || e.target.dataset.f === 'sell') {
       if (e.target.dataset.f === 'sell' && EST.includes(x.src)) { x.use = ''; rv.querySelector('[data-f=use]').value = ''; }   // 포장 날짜를 적으면 어림한 소비기한은 지움
-      x[e.target.dataset.f] = e.target.value; x.exp = (x.use ?? '') || x.sell || ''; x.src = '직접'; } }
+      x[e.target.dataset.f] = e.target.value; x.exp = (x.use ?? '') || x.sell || ''; x.src = '직접'; rv.querySelector('.ds')?.remove(); } }
   if (e.target.dataset.dn) { const A = UI.addd = UI.addd || {}, n = e.target.dataset.dn; (A[n] = A[n] || {})[e.target.dataset.k] = e.target.value;
     const sm = e.target.closest('.dt').querySelector('small'); if (sm) sm.hidden = !!(A[n].u || A[n].s); }
 });
@@ -964,7 +1000,8 @@ function addGo() {
   UI.addv = ''; UI.addd = {}; $('#addin').value = '';
   addItems(names, names.map((n) => A[n] || {}));
 }
-document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && (e.target.id === 'bc-n' || e.target.id === 'bc-t')) { e.preventDefault(); return e.target.id === 'bc-n' ? bcNum() : bcName(); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#modal').innerHTML) return close();
+  if (e.key === 'Enter' && !e.isComposing && (e.target.id === 'bc-n' || e.target.id === 'bc-t')) { e.preventDefault(); return e.target.id === 'bc-n' ? bcNum() : bcName(); }
   if (e.target.id === 'addin' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addGo(); } });
 
 /* ---------- 왼쪽으로 밀기 → 다 먹음·버림 ---------- */
@@ -986,14 +1023,15 @@ document.addEventListener('touchend', () => {
 });
 
 /* ---------- 시작 ---------- */
+if (D) D.today = kst();   // 저장해 둔 내용을 먼저 보일 때도 남은 날은 오늘 기준
 render();
 if (API && TOKEN) {
   if (!WHO) whoSheet();
   if (Q.length) flush(); else load();
-  setInterval(() => { if (document.visibilityState === 'visible' && !$('#modal').innerHTML && !sw && document.activeElement?.tagName !== 'INPUT') { if (Q.length) flush(); else load(); } }, 25000);
+  setInterval(() => { if (document.visibilityState === 'visible' && !$('#modal').innerHTML && !sw && ![...document.querySelectorAll('.row .fg')].some((f) => f.style.transform) && document.activeElement?.tagName !== 'INPUT') { if (Q.length) flush(); else load(); } }, 25000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (Q.length) flush(); else load(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden && bcCam) close(); });   // 다른 앱으로 가면 카메라 끔
-  addEventListener('online', flush);
+  addEventListener('online', () => Q.length ? flush() : load());
 }
 </script>
 </body>

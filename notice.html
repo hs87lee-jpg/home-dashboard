@@ -866,7 +866,7 @@ if (!API || !TOKEN) {
     on: function () {
       puShow("<span class='none'>알림을 켜는 중…</span>");
       Notification.requestPermission().then(function (perm) {
-        if (perm !== "granted") throw new Error("알림을 허용하지 않았어요. 설정 → 알림에서 '공지 보내기'를 켜 주세요");
+        if (perm !== "granted") throw new Error("알림을 허용하지 않았어요. 설정 → 알림에서 '가족앱'(예전에 추가했다면 '공지 보내기')을 켜 주세요");
         return navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; });
       }).then(function (reg) {
         return caches.open("hd-cfg").then(function (c) { return c.put("cfg", new Response(JSON.stringify({ api: API, token: TOKEN }))); })

@@ -525,13 +525,14 @@ function frUndoPush(kind, label, by, rows, inbox) {
 function frUndoAdded(added, by, inbox) {
   if (added.length) frUndoPush('add', added.map(function (x) { return x.name; }).join(', ') + ' 넣음', by, added.map(function (x) { return { id: x.id, before: null, up: x.up }; }), inbox);
 }
+function frGa(w) { var c = w.charCodeAt(w.length - 1) - 44032; return w + (c >= 0 && c < 11172 && c % 28 ? '이' : '가'); }   // 상석이 · 현주가
 function frUndo(id, by) {
   var L = frUndoGet(), e = L.filter(function (x) { return x.id === String(id); })[0];
   if (!e) throw new Error('이미 되돌렸거나 오래된 동작이에요');
   var all = frRead('재고'), now = Date.now();
   var pairs = e.rows.map(function (u) {
     var r = all.filter(function (x) { return String(x.id) === u.id; })[0];
-    if (!r || String(+r.updatedAt || 0) !== String(u.up)) throw new Error('그 뒤에 ' + (r && r.updatedBy || '누군가') + '가 또 고쳐서 되돌릴 수 없어요');
+    if (!r || String(+r.updatedAt || 0) !== String(u.up)) throw new Error('그 뒤에 ' + frGa(r && r.updatedBy || '누군가') + ' 또 고쳐서 되돌릴 수 없어요');
     return [u, r];
   });
   pairs.forEach(function (x) {
