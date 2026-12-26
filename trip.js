@@ -91,7 +91,7 @@
   ".tr-tags { margin-top: 6px; } .tr-tags i { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; color: #4E5968; background: #E9EEF5; border-radius: 6px; padding: 2px 7px; margin: 0 4px 4px 0; }",
   ".tr-tags i.bad { color: #B42318; background: #FDECEA; }",
   ".tr-lim { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 800; color: #fff; background: var(--amber); border-radius: 8px; padding: 3px 8px; }",
-  ".tr-lim.old { background: var(--mist); } .tr-chk { font-size: 14px; color: #B42318; margin-top: 8px; }",
+  ".tr-lim.old { background: var(--mist); } .tr-km { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 14px; font-weight: 600; color: var(--city); text-decoration: none; } .tr-km b { font-size: 17px; color: var(--foam); } .tr-by-m { font-size: 13px; color: var(--mist); margin: -4px 2px 12px; line-height: 1.5; } .tr-chk { font-size: 14px; color: #B42318; margin-top: 8px; }",
   ".tr-lodge { margin-top: 10px; background: #F3F8F5; border-radius: 12px; padding: 10px 12px; }",
   ".tr-lodge b { font-size: 16px; } .tr-lodge .tr-ln { font-size: 13px; }",
   ".tr-ok { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 6px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; background: #1C9467; color: #fff; } .tr-ok.no { background: #B42318; }",
@@ -210,9 +210,9 @@ function trDetail(it) {
     "<div class='aw-b'><button data-e='dtclose'>닫기</button><button data-e='dtmemo' class='on'>메모 저장</button></div>" +
     "<div class='tr-cat'>이 여행지 빼기</div><div class='aw-b'><button data-e='dtback'>↩ 후보로 옮기기</button><button data-e='dtdel'>🗑 아주 지우기</button></div></div>";
 }
-function trInfo(it, map) {   // 주소 · 영업시간 · 전화 · 인스타 · 출처 (글자 그대로, 누르면 열림)
+function trInfo(it, map) {   // map: 주소를 누르면 열 지도 링크 (없으면 주소 복사)   // 주소 · 영업시간 · 전화 · 인스타 · 출처 (글자 그대로, 누르면 열림)
   var q = it.addr || it.q, info = "";
-  if (q) info += map ? "<a class='tr-ln' href='https://map.naver.com/p/search/" + encodeURIComponent(q) + "' target='_blank'>📍 " + (it.addr ? "" : "찾을 이름 ") + esc(q) + "</a>" : trAddrH(q, it.addr ? "" : "찾을 이름 ");
+  if (q) info += map ? "<a class='tr-ln' href='" + map + "' target='_blank'>📍 " + (it.addr ? "" : "찾을 이름 ") + esc(q) + "</a>" : trAddrH(q, it.addr ? "" : "찾을 이름 ");
   if (it.hours) info += "<div class='tr-ln'>🕘 " + esc(it.hours) + "</div>";
   if (it.tel) info += "<a class='tr-ln' href='tel:" + it.tel.replace(/[^0-9]/g, "") + "'>📞 " + esc(it.tel) + "</a>";
   if (it.ig) info += "<a class='tr-ln' href='https://www.instagram.com/" + encodeURIComponent(it.ig) + "/' target='_blank'>💬 @" + esc(it.ig) + "</a>";
@@ -645,12 +645,31 @@ function trRenderCand() {
 }
 /* ----- 🪴 가 볼 곳: 여행과 따로 모아 둔 가게·행사·이야기 (서버 속성 spots) ----- */
 var SPOTS = [], SP_K = "가게", SP_A = "", SP_OPEN = false, SP_BUSY = 0;
+var SP_XY = null, SP_NEAR = false, SP_MSG = "";   // 내 위치 [위도, 경도] — 이 휴대폰에서 거리 계산에만 쓰고 서버로 보내거나 저장하지 않음
+function trSpotKm(s) {   // 직선거리(km), 모르면 null
+  if (!SP_XY || !s.ll) return null;
+  var r = Math.PI / 180, a = Math.pow(Math.sin((s.ll[0] - SP_XY[0]) * r / 2), 2) + Math.cos(SP_XY[0] * r) * Math.cos(s.ll[0] * r) * Math.pow(Math.sin((s.ll[1] - SP_XY[1]) * r / 2), 2);
+  return 12742 * Math.asin(Math.sqrt(a));
+}
+function trSpotMap(s) {   // 카카오맵: 위치를 정확히 알면 그 자리, 아니면 검색
+  return "https://map.kakao.com/link/" + (s.ll && !s.near ? "map/" + trQ(encodeURIComponent(s.name.replace(/,/g, " "))) + "," + (+s.ll[0]) + "," + (+s.ll[1]) : "search/" + trQ(encodeURIComponent(s.addr || s.q || s.name)));
+}
+function trSpotLocate() {
+  var fail = function (m) { SP_NEAR = false; SP_MSG = m; if (TR_VIEW === "spots") trRender(); };
+  if (!navigator.geolocation) { fail("이 휴대폰에서는 위치를 쓸 수 없어요"); return; }
+  SP_MSG = "내 위치를 찾는 중…"; trRender();
+  navigator.geolocation.getCurrentPosition(function (p) { SP_XY = [p.coords.latitude, p.coords.longitude]; SP_NEAR = true; SP_MSG = ""; if (TR_VIEW === "spots") trRender(); },
+    function (e) { fail(e.code === 1 ? "위치를 허용해야 거리가 보여요. 아이폰 설정 → 개인정보 보호 및 보안 → 위치 서비스에서 Safari를 켜 주세요" : "내 위치를 찾지 못했어요. 잠시 뒤 다시 눌러 주세요"); },
+    { timeout: 15000, maximumAge: 60000 });
+}
 function trSpotPast(s) { var m = /~\s*(\d{4}-\d{2}-\d{2})\s*$/.exec(s.limit || ""); return !!m && m[1] < ymd(new Date()); }   // '~날짜'로 끝나는 기한만 (개업일 같은 건 기한이 아님)
 function trSpotH(s) {
+  var km = trSpotKm(s);
   var b = function (st, lab, c) { return "<button data-e='spst' data-id='" + trQ(s.id) + "' data-v='" + st + "'" + (c || "") + ">" + lab + "</button>"; };
-  return "<div class='tr-cc'><div class='tr-nm'>" + (s.area ? "<span class='tr-tag'>" + esc(s.area) + "</span>" : "") + esc(s.name) + "</div>" +
+  return "<div class='tr-cc'><div class='tr-nm'>" + (s.area ? "<span class='tr-tag'>" + esc(s.area) + "</span>" : "") + (s.top && SP_NEAR ? "⭐ " : "") + esc(s.name) + "</div>" +
+    (s.kind !== "이야기" ? "<a class='tr-km' href='" + trSpotMap(s) + "' target='_blank'>" + (km === null ? "" : "<b>" + (s.near ? "약 " : "") + (km < 1 ? Math.round(km * 100) * 10 + "m" : km.toFixed(km < 10 ? 1 : 0) + "km") + "</b> ") + "카카오맵으로 보기 ›</a>" : "") +
     (s.why ? "<div class='tr-why'>💡 " + esc(s.why) + "</div>" : "") + (s.angle ? "<div class='tr-why'>🎬 " + esc(s.angle) + "</div>" : "") +
-    (s.limit ? "<span class='tr-lim" + (trSpotPast(s) ? " old" : "") + "'>⏰ " + (trSpotPast(s) ? "지남 · " : "") + esc(s.limit) + "</span>" : "") + trInfo(s, true) + trTags(s.tags) +
+    (s.limit ? "<span class='tr-lim" + (trSpotPast(s) ? " old" : "") + "'>⏰ " + (trSpotPast(s) ? "지남 · " : "") + esc(s.limit) + "</span>" : "") + trInfo(s, trSpotMap(s)) + trTags(s.tags) +
     (s.check ? "<div class='tr-chk'>❗ 확인할 점: " + esc(s.check) + "</div>" : "") +
     "<div class='tr-ed'>" + (s.st ? b("", "↩ 되돌리기") : b("went", "✅ 다녀왔어요", " class='pri'") + b("out", "❌ 빼기")) + "</div></div>";
 }
@@ -658,14 +677,20 @@ function trRenderSpots() {
   var K = SPOTS.filter(function (s) { return s.kind === SP_K; }), L = K.filter(function (s) { return !SP_A || SP_K === "이야기" || s.area === SP_A; }), h;
   var live = L.filter(function (s) { return !s.st; }), top = live.filter(function (s) { return s.top && !trSpotPast(s); }).sort(function (a, b) { return a.top - b.top; });
   var rest = live.filter(function (s) { return top.indexOf(s) < 0; }), sec = function (t, l, btn) { return "<div class='card'><div class='tr-sh'><b>" + t + "</b><span>" + l.length + "</span>" + (btn || "") + "</div>"; };
+  var near = SP_NEAR && SP_K !== "이야기";
+  if (near) {   // 가까운 순: 추천도 한 목록에 섞고(⭐), 위치를 모르는 곳은 뒤로
+    top = []; rest = live.slice().sort(function (a, b) { var x = trSpotKm(a), y = trSpotKm(b); return (x === null ? 1e6 : x) - (y === null ? 1e6 : y); });
+  }
   rest = rest.filter(function (s) { return !trSpotPast(s); }).concat(rest.filter(trSpotPast));
   if (!document.querySelector("[data-tab=trip].off")) $("ttl").textContent = "가 볼 곳";
   h = "<button class='tr-back' data-e='back'>‹ 여행 목록</button><div class='seg tr-seg'>" + ["가게", "행사", "이야기"].map(function (k) {
     return "<button data-e='spk' data-v='" + k + "' class='" + (SP_K === k ? "on" : "") + "'>" + k + " <small>" + SPOTS.filter(function (s) { return s.kind === k; }).length + "</small></button>"; }).join("") + "</div>";
   if (SP_K !== "이야기") h += "<div class='tr-chips'>" + ["", "부산", "김해", "경남", "서울"].map(function (a) {
     return "<button data-e='spa' data-v='" + a + "' class='" + (SP_A === a ? "on" : "") + "'>" + (a || "전체") + " " + K.filter(function (s) { return !a || s.area === a; }).length + "</button>"; }).join("") + "</div>";
+  if (SP_K !== "이야기") h += "<div class='tr-chips tr-by'><button data-e='sprec' class='" + (near ? "" : "on") + "'>추천순</button><button data-e='spnear' class='" + (near ? "on" : "") + "'>📍 내 위치에서 가까운 순</button></div>" +
+    (SP_MSG || near ? "<div class='tr-by-m'>" + esc(SP_MSG || "직선거리예요. 실제 길은 더 멀어요. 다시 누르면 위치를 새로 찾아요") + "</div>" : "");
   if (top.length) h += sec("⭐ 먼저 추천", top) + top.map(trSpotH).join("") + "</div>";
-  if (rest.length || !top.length) h += sec(SP_K, rest) + (rest.map(trSpotH).join("") || "<div class='none'>남은 곳이 없어요</div>") + "</div>";
+  if (rest.length || !top.length) h += sec(near ? "가까운 순" : SP_K, rest) + (rest.map(trSpotH).join("") || "<div class='none'>남은 곳이 없어요</div>") + "</div>";
   var done = L.filter(function (s) { return s.st === "went"; }), out = L.filter(function (s) { return s.st === "out"; });
   if (done.length || out.length) {
     h += "<div class='card'><div class='tr-sh'><b>다녀온 곳 " + done.length + " · 뺀 곳 " + out.length + "</b><button data-e='spfold'>" + (SP_OPEN ? "접기" : "펼치기") + "</button></div>";
@@ -686,6 +711,8 @@ $("tr").onclick = function (ev) {
   if (a === "spots") { TR_VIEW = "spots"; TR_NEW = false; trRender(); window.scrollTo(0, 0); return; }
   if (a === "spk") { SP_K = el.getAttribute("data-v"); trRender(); return; }
   if (a === "spa") { SP_A = el.getAttribute("data-v"); trRender(); return; }
+  if (a === "sprec") { SP_NEAR = false; SP_MSG = ""; trRender(); return; }
+  if (a === "spnear") { trSpotLocate(); return; }
   if (a === "spfold") { SP_OPEN = !SP_OPEN; trRender(); return; }
   if (a === "spst") {   // 목록 전체가 아니라 이 id 하나만 서버에서 바꿈
     var lab = el.textContent; el.disabled = true; el.textContent = "저장하는 중…"; SP_BUSY++;

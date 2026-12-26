@@ -107,9 +107,27 @@ function spotClean_(x) {
   for (var k in o) if (o[k] === '') delete o[k];
   return o;
 }
+// 주소(없으면 q) → { ll: [위도, 경도], near: 1이면 동네까지만 맞음, at: 찾은 주소 }. 시·구처럼 너무 넓은 결과(대각선 6km 초과)는 버림
+function spotFind_(x) {
+  if (!x.addr && !x.q) return null;
+  try {
+    var g = Maps.newGeocoder().setLanguage('ko').setRegion('kr').geocode(x.addr || x.q), r = g && g.status === 'OK' && g.results[0];
+    if (!r) return null;
+    var p = r.geometry, v = p.viewport, f = function (n) { return Math.round(n * 1e5) / 1e5; };
+    if (v && Math.sqrt(Math.pow((v.northeast.lat - v.southwest.lat) * 111, 2) + Math.pow((v.northeast.lng - v.southwest.lng) * 90, 2)) > 6) return null;
+    return { ll: [f(p.location.lat), f(p.location.lng)], near: r.partial_match || p.location_type === 'APPROXIMATE' ? 1 : 0, at: r.formatted_address };
+  } catch (e) { return null; }   // 위치를 못 찾아도 목록은 저장
+}
 function spotSave(items) {
   if (Object.prototype.toString.call(items) !== '[object Array]' || !items.length) throw new Error('가 볼 곳 목록이 아니에요');
   var add = items.map(spotClean_);   // 하나라도 이상하면 아무것도 넣지 않음
+  var old = tripPropLoad('spots') || [], found = {};
+  add.forEach(function (o) {   // 주소가 그대로면 찾아 둔 위치를 다시 씀. 구글에 묻는 동안은 잠그지 않음
+    var p = old.filter(function (y) { return y.id === o.id && y.ll && y.addr === o.addr && y.q === o.q; })[0], g = p || spotFind_(o);
+    if (!g) return;
+    o.ll = g.ll; if (g.near) o.near = 1;
+    if (g.at) found[o.id] = g.at + (g.near ? ' (대략)' : '');
+  });
   var l = spotLocked_(function (l) {
     add.forEach(function (o) {
       for (var i = 0; i < l.length && l[i].id !== o.id; i++);
@@ -118,7 +136,7 @@ function spotSave(items) {
     });
     return l;
   });
-  return { ok: 1, n: l.length };
+  return { ok: 1, n: l.length, found: found };
 }
 function spotSet(id, st) {
   if (['', 'went', 'out'].indexOf(st || '') < 0) throw new Error('모르는 상태예요');
