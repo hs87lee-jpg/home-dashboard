@@ -645,7 +645,21 @@ function trRenderCand() {
 }
 /* ----- 🪴 가 볼 곳: 여행과 따로 모아 둔 가게·행사·이야기 (서버 속성 spots) ----- */
 var SPOTS = [], SP_K = "가게", SP_A = "", SP_OPEN = false, SP_BUSY = 0;
+var SP_ASKS = [], SP_FORM = false, SP_AREA = "";   // 🔎 근처 식물 가게 찾기: 남긴 요청들, 양식 열림, 적던 지역
+function trSpotAskH() {
+  var h = "<div class='card tr-ask'><div class='tr-sh'><b>🔎 근처 식물 가게 찾기</b></div>";
+  SP_ASKS.slice(-3).reverse().forEach(function (a) {
+    h += "<div class='tr-aq'>" + (a.error ? "<em class='bad'>못 찾음</em>" : a.done ? "<em class='ok'>" + (a.n ? a.n + "곳 추가" : "새 곳 없음") + "</em>" : "<em class='wait'>찾는 중</em>") + "<span>" + esc(a.area) +
+      (a.error ? "<small>" + esc(a.error) + "</small>" : a.done ? "" : "<small>맥이 켜져 있으면 10~20분</small>") + "</span></div>";
+  });
+  if (!SP_FORM) return h + "<button class='tr-cta' data-e='spfind'>🔎 찾을 지역 고르기</button></div>";
+  return h + "<label class='tr-stp'>어디서<input id='sp-area' maxlength='30' value='" + trQ(SP_AREA) + "' placeholder='예: 부산 전포동 · 양산 물금'></label>" +
+    "<button class='tr-add' data-e='spwhere'>📍 지금 있는 동네로 채우기</button><div class='tr-by-m' style='margin-top:8px'>동네 이름을 알아낼 때만 대략의 위치(1km 정도)를 우리 서버로 보내고, 저장하지 않아요</div>" +
+    "<button class='tr-cta' data-e='spsend'>🌿 이 근처 식물 가게 찾아 줘</button><button class='tr-more' data-e='spclose' style='display:block;margin:4px auto 0;min-height:44px'>닫기</button><div class='msg' id='tr-msg'></div></div>";
+}
+function trSpotMsg(t) { var m = $("tr-msg"); if (m) { m.className = t ? "msg err" : "msg"; m.textContent = t; } }
 var SP_XY = null, SP_NEAR = false, SP_MSG = "";   // 내 위치 [위도, 경도] — 이 휴대폰에서 거리 계산에만 쓰고 서버로 보내거나 저장하지 않음
+function trSpotNew(s) { return !!s.ask && SP_ASKS.some(function (a) { return a.id === s.ask; }); }   // 요청이 남아 있는 3일 동안 새로 찾은 곳
 function trSpotKm(s) {   // 직선거리(km), 모르면 null
   if (!SP_XY || !s.ll) return null;
   var r = Math.PI / 180, a = Math.pow(Math.sin((s.ll[0] - SP_XY[0]) * r / 2), 2) + Math.cos(SP_XY[0] * r) * Math.cos(s.ll[0] * r) * Math.pow(Math.sin((s.ll[1] - SP_XY[1]) * r / 2), 2);
@@ -666,7 +680,7 @@ function trSpotPast(s) { var m = /~\s*(\d{4}-\d{2}-\d{2})\s*$/.exec(s.limit || "
 function trSpotH(s) {
   var km = trSpotKm(s);
   var b = function (st, lab, c) { return "<button data-e='spst' data-id='" + trQ(s.id) + "' data-v='" + st + "'" + (c || "") + ">" + lab + "</button>"; };
-  return "<div class='tr-cc'><div class='tr-nm'>" + (s.area ? "<span class='tr-tag'>" + esc(s.area) + "</span>" : "") + (s.top && SP_NEAR ? "⭐ " : "") + esc(s.name) + "</div>" +
+  return "<div class='tr-cc'><div class='tr-nm'>" + (s.area ? "<span class='tr-tag'>" + esc(s.area) + "</span>" : "") + (s.top && SP_NEAR ? "⭐ " : "") + (trSpotNew(s) ? "✨ " : "") + esc(s.name) + "</div>" +
     (s.kind !== "이야기" ? "<a class='tr-km' href='" + trSpotMap(s) + "' target='_blank'>" + (km === null ? "" : "<b>" + (s.near ? "약 " : "") + (km < 1 ? Math.round(km * 100) * 10 + "m" : km.toFixed(km < 10 ? 1 : 0) + "km") + "</b> ") + "카카오맵으로 보기 ›</a>" : "") +
     (s.why ? "<div class='tr-why'>💡 " + esc(s.why) + "</div>" : "") + (s.angle ? "<div class='tr-why'>🎬 " + esc(s.angle) + "</div>" : "") +
     (s.limit ? "<span class='tr-lim" + (trSpotPast(s) ? " old" : "") + "'>⏰ " + (trSpotPast(s) ? "지남 · " : "") + esc(s.limit) + "</span>" : "") + trInfo(s, trSpotMap(s)) + trTags(s.tags) +
@@ -674,10 +688,13 @@ function trSpotH(s) {
     "<div class='tr-ed'>" + (s.st ? b("", "↩ 되돌리기") : b("went", "✅ 다녀왔어요", " class='pri'") + b("out", "❌ 빼기")) + "</div></div>";
 }
 function trRenderSpots() {
+  if ($("sp-area")) SP_AREA = $("sp-area").value;
   var K = SPOTS.filter(function (s) { return s.kind === SP_K; }), L = K.filter(function (s) { return !SP_A || SP_K === "이야기" || s.area === SP_A; }), h;
   var live = L.filter(function (s) { return !s.st; }), top = live.filter(function (s) { return s.top && !trSpotPast(s); }).sort(function (a, b) { return a.top - b.top; });
   var rest = live.filter(function (s) { return top.indexOf(s) < 0; }), sec = function (t, l, btn) { return "<div class='card'><div class='tr-sh'><b>" + t + "</b><span>" + l.length + "</span>" + (btn || "") + "</div>"; };
+  var fresh = rest.filter(trSpotNew);
   var near = SP_NEAR && SP_K !== "이야기";
+  if (!near) rest = rest.filter(function (s) { return fresh.indexOf(s) < 0; });
   if (near) {   // 가까운 순: 추천도 한 목록에 섞고(⭐), 위치를 모르는 곳은 뒤로
     top = []; rest = live.slice().sort(function (a, b) { var x = trSpotKm(a), y = trSpotKm(b); return (x === null ? 1e6 : x) - (y === null ? 1e6 : y); });
   }
@@ -685,12 +702,14 @@ function trRenderSpots() {
   if (!document.querySelector("[data-tab=trip].off")) $("ttl").textContent = "가 볼 곳";
   h = "<button class='tr-back' data-e='back'>‹ 여행 목록</button><div class='seg tr-seg'>" + ["가게", "행사", "이야기"].map(function (k) {
     return "<button data-e='spk' data-v='" + k + "' class='" + (SP_K === k ? "on" : "") + "'>" + k + " <small>" + SPOTS.filter(function (s) { return s.kind === k; }).length + "</small></button>"; }).join("") + "</div>";
-  if (SP_K !== "이야기") h += "<div class='tr-chips'>" + ["", "부산", "김해", "경남", "서울"].map(function (a) {
+  if (SP_K !== "이야기") h += "<div class='tr-chips'>" + ["", "부산", "김해", "경남", "서울"].concat(K.map(function (s) { return s.area; }).filter(function (a, i, l) { return a && !/^(부산|김해|경남|서울)$/.test(a) && l.indexOf(a) === i; })).map(function (a) {
     return "<button data-e='spa' data-v='" + a + "' class='" + (SP_A === a ? "on" : "") + "'>" + (a || "전체") + " " + K.filter(function (s) { return !a || s.area === a; }).length + "</button>"; }).join("") + "</div>";
   if (SP_K !== "이야기") h += "<div class='tr-chips tr-by'><button data-e='sprec' class='" + (near ? "" : "on") + "'>추천순</button><button data-e='spnear' class='" + (near ? "on" : "") + "'>📍 내 위치에서 가까운 순</button></div>" +
     (SP_MSG || near ? "<div class='tr-by-m'>" + esc(SP_MSG || "직선거리예요. 실제 길은 더 멀어요. 다시 누르면 위치를 새로 찾아요") + "</div>" : "");
+  if (SP_K === "가게") h += trSpotAskH();
+  if (!near && fresh.length) h += sec("✨ 새로 찾은 곳", fresh) + fresh.map(trSpotH).join("") + "</div>";
   if (top.length) h += sec("⭐ 먼저 추천", top) + top.map(trSpotH).join("") + "</div>";
-  if (rest.length || !top.length) h += sec(near ? "가까운 순" : SP_K, rest) + (rest.map(trSpotH).join("") || "<div class='none'>남은 곳이 없어요</div>") + "</div>";
+  if (rest.length || !(top.length || fresh.length)) h += sec(near ? "가까운 순" : SP_K, rest) + (rest.map(trSpotH).join("") || "<div class='none'>남은 곳이 없어요</div>") + "</div>";
   var done = L.filter(function (s) { return s.st === "went"; }), out = L.filter(function (s) { return s.st === "out"; });
   if (done.length || out.length) {
     h += "<div class='card'><div class='tr-sh'><b>다녀온 곳 " + done.length + " · 뺀 곳 " + out.length + "</b><button data-e='spfold'>" + (SP_OPEN ? "접기" : "펼치기") + "</button></div>";
@@ -711,6 +730,28 @@ $("tr").onclick = function (ev) {
   if (a === "spots") { TR_VIEW = "spots"; TR_NEW = false; trRender(); window.scrollTo(0, 0); return; }
   if (a === "spk") { SP_K = el.getAttribute("data-v"); trRender(); return; }
   if (a === "spa") { SP_A = el.getAttribute("data-v"); trRender(); return; }
+  if (a === "spfind" || a === "spclose") { SP_FORM = a === "spfind"; trRender(); return; }
+  if (a === "spwhere") {
+    var wl = el.textContent, wd = function (t) { el.disabled = false; el.textContent = wl; trSpotMsg(t); };
+    if (!navigator.geolocation) { wd("이 휴대폰에서는 위치를 쓸 수 없어요. 직접 적어 주세요"); return; }
+    el.disabled = true; el.textContent = "동네를 찾는 중…";
+    navigator.geolocation.getCurrentPosition(function (p) {
+      call("type=trip&where=" + p.coords.latitude.toFixed(2) + "," + p.coords.longitude.toFixed(2), function (r) {
+        if (r && r.area && $("sp-area")) $("sp-area").value = r.area;
+        wd(r && r.area ? "" : r && r.error ? r.error.replace(/^Error: /, "") : "동네를 찾지 못했어요. 직접 적어 주세요");
+      });
+    }, function () { wd("위치를 쓸 수 없어요. 지역을 직접 적어 주세요"); }, { timeout: 15000, maximumAge: 60000 });
+    return;
+  }
+  if (a === "spsend") {
+    var ar = $("sp-area").value.trim(); if (ar.length < 2) { trSpotMsg("지역을 적어 주세요"); return; }
+    el.disabled = true; el.textContent = "요청하는 중…";
+    call("type=trip&spotask=" + encodeURIComponent(ar), function (r) {
+      if (!r || !r.spotasks) { el.disabled = false; el.textContent = "다시 요청하기"; trSpotMsg("요청하지 못했어요. 연결을 확인해 주세요"); return; }
+      SP_ASKS = r.spotasks; SP_FORM = false; if (TR_VIEW === "spots") trRender();
+    });
+    return;
+  }
   if (a === "sprec") { SP_NEAR = false; SP_MSG = ""; trRender(); return; }
   if (a === "spnear") { trSpotLocate(); return; }
   if (a === "spfold") { SP_OPEN = !SP_OPEN; trRender(); return; }
@@ -878,6 +919,7 @@ function trLoad() {
     else if (d.days) { TRIPS = [trMigrate(d)]; migrated = true; }   // 예전 서버
     else TRIPS = [];
     TR_ASKS = d.asks || [];
+    if (d.spotasks) SP_ASKS = d.spotasks;
     if (d.spots && !SP_BUSY) { SPOTS = d.spots; try { localStorage.setItem("tr_spots", JSON.stringify(SPOTS)); } catch (e) {} }
     else if (TR_OFF && !SPOTS.length) try { SPOTS = JSON.parse(localStorage.getItem("tr_spots") || "[]"); } catch (e) {}
     var seen = [];   // 맥 스튜디오가 찾아 둔 추천 → 그 여행 후보에 넣고 저장한 뒤 서버에서 지움
@@ -900,7 +942,7 @@ if (API && TOKEN) {
   $("tb-trip").style.display = "";
   trLoad();
   setInterval(function () {   // 1분마다: 가족이 고친 내용 받아 오기 (고치는 중·입력 중이면 건너뜀)
-    if (!TRIPS || TR_EDIT || TR_FORM || TR_CF || TR_PL || TR_AQ || TR_NEW || TR_INFO || TR_SAVE_T || SP_BUSY || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
+    if (!TRIPS || TR_EDIT || TR_FORM || TR_CF || TR_PL || TR_AQ || TR_NEW || TR_INFO || TR_SAVE_T || SP_BUSY || SP_FORM || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
     if (document.querySelector("[data-tab=trip].off")) return;
     trLoad();
   }, 60000);

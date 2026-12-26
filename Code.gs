@@ -853,7 +853,7 @@ function doPost(e) {
     if (p.type === 'unsubscribe') return jsonOut(delPushSub(p.endpoint));
     if (p.type === 'saveprep') { var sv = savePrep(p.items || []); return jsonOut({ prep: sv.prep, cal: sv.cal }); }
     if (p.type === 'tripsave') return jsonOut(tripSave(p.trip));   // Trip.gs (휴대폰에서 고친 여행 일정)
-    if (p.type === 'spotsave') return jsonOut(spotSave(p.spots));   // Trip.gs (🪴 가 볼 곳 넣기)
+    if (p.type === 'spotsave') return jsonOut(spotSave(p.spots, p.ask, p.error));   // Trip.gs (🪴 가 볼 곳 넣기)
     if (p.type === 'tripfound') return jsonOut(tripFound(p));     // Trip.gs (맥 스튜디오가 찾은 여행 추천)
     if (p.type === 'insta' || p.picks) return jsonOut(instaPost(p));   // 맥 스튜디오의 인스타 반응할 글 (Insta.gs)
     return jsonOut({ error: '알 수 없는 요청' });

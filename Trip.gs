@@ -8,10 +8,12 @@ function tripRoute(p) {
   p = p || {};
   if (p.ask) return tripAsk(p.ask);                 // 휴대폰: ✨ 추천 받기 요청
   if (p.seen) return tripSeen(p.seen);              // 휴대폰: 받은 추천을 여행에 넣고 저장했어요
-  if (p.asks) return { asks: tripAsks() };          // 맥 스튜디오: 남은 요청
+  if (p.asks) return spotAsksFor_({ asks: tripAsks() });   // 맥 스튜디오: 남은 요청
+  if (p.spotask) return spotAsk(p.spotask);         // 휴대폰: 🔎 근처 식물 가게 찾기
+  if (p.where) return spotWhere(p.where);           // 휴대폰: 내 위치(1km쯤으로 뭉갠 것) → 동네 이름. 저장하지 않음
   if (p.spot) return spotSet(p.spot, p.st);         // 휴대폰: 🪴 가 볼 곳 하나의 상태 바꾸기
   var trips = tripPropLoad('trips');
-  if (trips) return { trips: trips, asks: tripAsks(), found: tripPropLoad('trip_found') || [], spots: tripPropLoad('spots') };
+  if (trips) return { trips: trips, asks: tripAsks(), found: tripPropLoad('trip_found') || [], spots: tripPropLoad('spots'), spotasks: spotAsks_() };
   var legacy = tripPropLoad('trip') || (typeof TRIP_DATA !== 'undefined' ? TRIP_DATA : null);
   return legacy ? { legacy: legacy } : { trips: [] };
 }
@@ -85,17 +87,50 @@ function tripSeen(ids) {
  * 넣기 doPost {type:'spotsave', spots: [...]} — id로 합치고, 이미 누른 상태(st)는 그대로 둠.
  * 상태 ?type=trip&spot=id&st=went|out|(빈칸=되돌리기) — 잠그고 그 id 하나만 바꿈 */
 var SPOT_KINDS = ['가게', '행사', '이야기'];
-function spotLocked_(fn) {
+function spotLock_(fn) {
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (e) { throw new Error('잠시 뒤 다시 해 주세요'); }
-  try {
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+function spotLocked_(fn) {
+  return spotLock_(function () {
     var l = tripPropLoad('spots');
     if (!l && PropertiesService.getScriptProperties().getProperty('spots_n')) throw new Error('가 볼 곳을 읽지 못했어요');   // 못 읽은 채 덮어써서 상태를 잃지 않게
     l = fn(l || []);
     tripPropSave('spots', l);
     return l;
-  } finally { lock.releaseLock(); }
+  });
 }
+/* 🔎 근처 식물 가게 찾기: 휴대폰이 지역을 남기면(spot_ask) → 맥이 5분마다 가져가 웹 검색 + 인스타 계정 조회로 찾아 →
+ * doPost {type:'spotsave', ask, spots | error}. 이미 있는 가게(이름·인스타가 같으면, 뺀 곳도)는 다시 넣지 않음 */
+function spotAsks_() { var old = Date.now() - 3 * 86400000; return (tripPropLoad('spot_ask') || []).filter(function (x) { return x.at > old; }); }
+function spotAsksFor_(o) {
+  var l = spotAsks_().filter(function (x) { return !x.done; });
+  if (l.length) { o.spotasks = l; o.have = (tripPropLoad('spots') || []).filter(function (s) { return s.kind === '가게'; }).map(function (s) { return s.name; }); }
+  return o;
+}
+function spotAsk(area) {
+  area = String(area).replace(/\s+/g, ' ').trim().slice(0, 30);
+  if (area.length < 2) throw new Error('지역을 적어 주세요');
+  return spotLock_(function () {
+    var l = spotAsks_();
+    if (!l.some(function (x) { return !x.done && x.area === area; })) l.push({ id: 'p' + Date.now().toString(36), area: area, at: Date.now() });
+    l = l.slice(-6);
+    tripPropSave('spot_ask', l);
+    return { ok: 1, spotasks: l };
+  });
+}
+function spotWhere(ll) {
+  var m = /^(\d{2}\.\d{1,2}),(\d{3}\.\d{1,2})$/.exec(ll), g = m && Maps.newGeocoder().setLanguage('ko').setRegion('kr').reverseGeocode(+m[1], +m[2]), r = g && g.status === 'OK' && g.results[0];
+  var t = r ? r.formatted_address.split(' ').filter(function (w) { return /[가-힣](시|도|군|구|읍|면|동)$/.test(w); }).slice(0, 3).join(' ') : '';
+  if (!t) throw new Error('동네 이름을 찾지 못했어요. 직접 적어 주세요');
+  return { area: t };
+}
+function spotSame_(a, b) {   // '가게'와 '가게 shop'처럼 한쪽 이름이 다른 쪽에 들어 있어도 같은 곳 (짧은 이름은 똑같을 때만)
+  a = spotKey_(a); b = spotKey_(b);
+  return a === b || (Math.min(a.length, b.length) >= 4 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0));
+}
+function spotKey_(v) { return String(v || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, ''); }
 function spotClean_(x) {
   var s = function (v, n) { return String(v == null ? '' : v).trim().slice(0, n); };
   var o = { id: s(x.id, 41), kind: s(x.kind, 10), area: s(x.area, 10), name: s(x.name, 60), addr: s(x.addr, 120), q: s(x.q, 60), hours: s(x.hours, 80), ig: s(x.ig, 30),
@@ -118,25 +153,42 @@ function spotFind_(x) {
     return { ll: [f(p.location.lat), f(p.location.lng)], near: r.partial_match || p.location_type === 'APPROXIMATE' ? 1 : 0, at: r.formatted_address };
   } catch (e) { return null; }   // 위치를 못 찾아도 목록은 저장
 }
-function spotSave(items) {
-  if (Object.prototype.toString.call(items) !== '[object Array]' || !items.length) throw new Error('가 볼 곳 목록이 아니에요');
+function spotSave(items, ask, error) {   // ask가 있으면 맥이 찾아 보낸 것
+  if (Object.prototype.toString.call(items) !== '[object Array]' || (!items.length && !ask)) throw new Error('가 볼 곳 목록이 아니에요');
+  if (ask && !spotAsks_().some(function (x) { return x.id === ask; })) throw new Error('없는 요청이에요');
+  if (ask && !items.length) return spotAskDone_(ask, 0, error);
   var add = items.map(spotClean_);   // 하나라도 이상하면 아무것도 넣지 않음
   var old = tripPropLoad('spots') || [], found = {};
   add.forEach(function (o) {   // 주소가 그대로면 찾아 둔 위치를 다시 씀. 구글에 묻는 동안은 잠그지 않음
-    var p = old.filter(function (y) { return y.id === o.id && y.ll && y.addr === o.addr && y.q === o.q; })[0], g = p || spotFind_(o);
+    var p = old.filter(function (y) { return y.id === o.id && y.ll && y.addr === o.addr && y.q === o.q; })[0], g = p || (ask && !o.addr ? null : spotFind_(o));   // 맥이 찾았는데 주소를 모르면 엉뚱한 동네로 찍히지 않게 비워 둠
     if (!g) return;
     o.ll = g.ll; if (g.near) o.near = 1;
     if (g.at) found[o.id] = g.at + (g.near ? ' (대략)' : '');
   });
-  var l = spotLocked_(function (l) {
+  var n = 0, l = spotLocked_(function (l) {
     add.forEach(function (o) {
+      if (ask) {
+        if (l.some(function (y) { return y.id === o.id || spotSame_(y.name, o.name) || (o.ig && y.ig && y.ig.toLowerCase() === o.ig.toLowerCase()); })) return;
+        o.ask = ask; n++; delete o.top;
+        var a = /부산|김해|서울|경남|경상남도/.exec(o.addr || o.q || ''); if (a) o.area = a[0] === '경상남도' || a[0] === '경남' ? (/김해/.test(o.addr || o.q) ? '김해' : '경남') : a[0];
+      }
       for (var i = 0; i < l.length && l[i].id !== o.id; i++);
       if (l[i] && l[i].st) o.st = l[i].st;
+      if (l[i] && l[i].ask) o.ask = l[i].ask;
       l[i] = o;
     });
     return l;
   });
+  if (ask) return spotAskDone_(ask, n);
   return { ok: 1, n: l.length, found: found };
+}
+function spotAskDone_(id, n, error) {
+  return spotLock_(function () {
+    var l = spotAsks_();
+    l.forEach(function (x) { if (x.id === id) { x.done = Date.now(); x.n = n; if (error) x.error = String(error).slice(0, 150); } });
+    tripPropSave('spot_ask', l);
+    return { ok: 1, n: n };
+  });
 }
 function spotSet(id, st) {
   if (['', 'went', 'out'].indexOf(st || '') < 0) throw new Error('모르는 상태예요');

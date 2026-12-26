@@ -256,6 +256,8 @@ TripIt, Wanderlog, Google 여행, 트리플, 마이리얼트립, Polarsteps에 �
 - 모양: `{ id, kind: '가게'|'행사'|'이야기', top: 1~3, area, name, addr, q, hours, ig, src, why, angle, limit, check, st: 'went'|'out', ll: [위도, 경도], near }`
 - 넣기: `POST {type:'spotsave', spots:[…]}`. id로 합치고 `st`는 지켜요. 자료는 저장소에 쓰지 않아요.
 - 상태: `?type=trip&spot=id&st=went|out|(빈칸)`. 서버가 잠그고 그 id 하나만 바꿔요.
+- 🔎 근처 식물 가게 찾기: 휴대폰 `?type=trip&spotask=지역` → 서버 속성 `spot_ask`(3일) → 맥(`studio/lib/tripask.ts`, 5분마다 `asks=1`의 `spotasks`)이 웹 검색 + 인스타 계정 조회 → `POST {type:'spotsave', ask, spots | error}`. 이름·인스타가 같은 가게는(뺀 곳도) 다시 넣지 않아요. 3일 동안 '✨ 새로 찾은 곳'으로 보여요.
+- `?type=trip&where=위도,경도`(소수 둘째 자리까지)는 동네 이름만 돌려주고 저장하지 않아요.
 - 위치(`ll`)는 넣을 때 서버가 주소로 찾아 둬요(구글 지오코더, 키 없음). 동네까지만 맞으면 `near: 1`(화면에 '약'), 너무 넓으면 비워요. 주소가 바뀌면 다시 찾아요.
 - 거리는 휴대폰이 직선으로 계산해요. 내 위치는 서버로 보내지 않아요. 누르면 카카오맵이 열려요(정확한 위치가 있으면 그 자리, 아니면 검색).
 - `limit`가 `~YYYY-MM-DD`로 끝나면 그날 다음부터 '지남'으로 아래에 내려가요.
