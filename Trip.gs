@@ -9,7 +9,7 @@ function tripRoute(p) {
   if (p.ask) return tripAsk(p.ask);                 // 휴대폰: ✨ 추천 받기 요청
   if (p.seen) return tripSeen(p.seen);              // 휴대폰: 받은 추천을 여행에 넣고 저장했어요
   if (p.asks) return spotAsksFor_({ asks: tripAsks() });   // 맥 스튜디오: 남은 요청
-  if (p.spotask) return spotAsk(p.spotask);         // 휴대폰: 🔎 근처 식물 가게 찾기
+  if (p.spotask) return spotAsk(p.spotask, p.kind); // 휴대폰: 🔎 근처 식물 가게·맛집 찾기 (kind=맛집, 없으면 가게)
   if (p.where) return spotWhere(p.where);           // 휴대폰: 내 위치(1km쯤으로 뭉갠 것) → 동네 이름. 저장하지 않음
   if (p.spot) return spotSet(p.spot, p.st);         // 휴대폰: 🪴 가 볼 곳 하나의 상태 바꾸기
   var trips = tripPropLoad('trips');
@@ -83,10 +83,10 @@ function tripSeen(ids) {
   return { ok: 1, left: l.length };
 }
 
-/* 🪴 가 볼 곳: 여행 날짜와 상관없는 가게·행사·이야기 목록 (속성 spots_*). 내용은 공개 저장소에 올리지 않아요.
+/* 🪴 가 볼 곳: 여행 날짜와 상관없는 가게(식물)·맛집·행사·이야기 목록 (속성 spots_*). 내용은 공개 저장소에 올리지 않아요.
  * 넣기 doPost {type:'spotsave', spots: [...]} — id로 합치고, 이미 누른 상태(st)는 그대로 둠.
  * 상태 ?type=trip&spot=id&st=went|out|(빈칸=되돌리기) — 잠그고 그 id 하나만 바꿈 */
-var SPOT_KINDS = ['가게', '행사', '이야기'];
+var SPOT_KINDS = ['가게', '맛집', '행사', '이야기'];
 function spotLock_(fn) {
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (e) { throw new Error('잠시 뒤 다시 해 주세요'); }
@@ -101,21 +101,26 @@ function spotLocked_(fn) {
     return l;
   });
 }
-/* 🔎 근처 식물 가게 찾기: 휴대폰이 지역을 남기면(spot_ask) → 맥이 5분마다 가져가 웹 검색 + 인스타 계정 조회로 찾아 →
+/* 🔎 근처 식물 가게·맛집 찾기: 휴대폰이 지역을 남기면(spot_ask) → 맥이 5분마다 가져가 웹 검색 + 인스타 계정 조회로 찾아 →
  * doPost {type:'spotsave', ask, spots | error}. 이미 있는 가게(이름·인스타가 같으면, 뺀 곳도)는 다시 넣지 않음 */
 function spotAsks_() { var old = Date.now() - 3 * 86400000; return (tripPropLoad('spot_ask') || []).filter(function (x) { return x.at > old; }); }
 function spotAsksFor_(o) {
   var l = spotAsks_().filter(function (x) { return !x.done; });
-  if (l.length) { o.spotasks = l; o.have = (tripPropLoad('spots') || []).filter(function (s) { return s.kind === '가게'; }).map(function (s) { return s.name; }); }
+  if (l.length) {   // 이미 아는 곳: 식물 가게는 have, 맛집은 haveEats
+    var names = function (k) { return (tripPropLoad('spots') || []).filter(function (s) { return s.kind === k; }).map(function (s) { return s.name; }); };
+    o.spotasks = l; o.have = names('가게'); o.haveEats = names('맛집');
+  }
   return o;
 }
-function spotAsk(area) {
+function spotAsk(area, kind) {
+  kind = kind || '가게';
+  if (kind !== '가게' && kind !== '맛집') throw new Error('찾을 수 없는 종류예요');
   area = String(area).replace(/\s+/g, ' ').trim().slice(0, 30);
   if (area.length < 2) throw new Error('지역을 적어 주세요');
   return spotLock_(function () {
     var l = spotAsks_();
-    if (!l.some(function (x) { return !x.done && x.area === area; })) l.push({ id: 'p' + Date.now().toString(36), area: area, at: Date.now() });
-    l = l.slice(-6);
+    if (!l.some(function (x) { return !x.done && x.area === area && (x.kind || '가게') === kind; })) l.push({ id: 'p' + Date.now().toString(36), area: area, kind: kind, at: Date.now() });
+    l = l.slice(-12);
     tripPropSave('spot_ask', l);
     return { ok: 1, spotasks: l };
   });
@@ -133,12 +138,13 @@ function spotSame_(a, b) {   // '가게'와 '가게 shop'처럼 한쪽 이름이
 function spotKey_(v) { return String(v || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, ''); }
 function spotClean_(x) {
   var s = function (v, n) { return String(v == null ? '' : v).trim().slice(0, n); };
-  var o = { id: s(x.id, 41), kind: s(x.kind, 10), area: s(x.area, 10), name: s(x.name, 60), addr: s(x.addr, 120), q: s(x.q, 60), hours: s(x.hours, 80), ig: s(x.ig, 30),
-    src: s(x.src, 300), why: s(x.why, 300), angle: s(x.angle, 300), limit: s(x.limit, 60), check: s(x.check, 200) };
+  var o = { id: s(x.id, 41), kind: s(x.kind, 10), area: s(x.area, 10), name: s(x.name, 60), addr: s(x.addr, 120), q: s(x.q, 60), hours: s(x.hours, 80), book: s(x.book, 120), tel: s(x.tel, 20), ig: s(x.ig, 30),
+    review: s(x.review, 300), src: s(x.src, 300), why: s(x.why, 300), angle: s(x.angle, 300), limit: s(x.limit, 60), check: s(x.check, 200) };
   if (!/^[\w-]{1,40}$/.test(o.id) || !o.name || SPOT_KINDS.indexOf(o.kind) < 0) throw new Error('가 볼 곳 모양이 아니에요: ' + (o.name || o.id));
   if (o.src && !/^https:\/\//.test(o.src)) throw new Error('링크는 https만 돼요: ' + o.name);
   if (!/^[A-Za-z0-9_.]*$/.test(o.ig)) throw new Error('인스타 아이디를 확인해 주세요: ' + o.name);
   if ([1, 2, 3].indexOf(x.top) >= 0) o.top = x.top;
+  if (x.by > 0 && x.by < 1000) o.by = Math.floor(x.by);   // 후기를 올린 사람 수
   for (var k in o) if (o[k] === '') delete o[k];
   return o;
 }

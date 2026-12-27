@@ -251,12 +251,13 @@ TripIt, Wanderlog, Google 여행, 트리플, 마이리얼트립, Polarsteps에 �
 
 ## 4-14. 🪴 가 볼 곳 (2026-12-25)
 
-- 여행 날짜와 상관없는 가게·행사·이야기 목록이에요. 여행 목록 맨 위 카드로 열고, 자료가 없으면 카드가 안 보여요.
+- 여행 날짜와 상관없는 식물 가게·맛집·행사·이야기 목록이에요. 여행 목록 맨 위 카드로 열고, 자료가 없으면 카드가 안 보여요.
 - `trips`와 따로 서버 속성 `spots_n`, `spots_0`…에 둬요. 가짜 여행으로 넣으면 '여행 중'으로 잡혀요. 읽기는 `?type=trip` 응답의 `spots`예요.
-- 모양: `{ id, kind: '가게'|'행사'|'이야기', top: 1~3, area, name, addr, q, hours, ig, src, why, angle, limit, check, st: 'went'|'out', ll: [위도, 경도], near }`
+- 모양: `{ id, kind: '가게'(식물 가게, 화면에는 '식물')|'맛집'|'행사'|'이야기', top: 1~3, area, name, addr, q, hours, book(예약 방법), tel, review(후기 요약), by(후기를 올린 사람 수), ig, src, why, angle, limit, check, st: 'went'|'out', ll: [위도, 경도], near }`
 - 넣기: `POST {type:'spotsave', spots:[…]}`. id로 합치고 `st`는 지켜요. 자료는 저장소에 쓰지 않아요.
 - 상태: `?type=trip&spot=id&st=went|out|(빈칸)`. 서버가 잠그고 그 id 하나만 바꿔요.
-- 🔎 근처 식물 가게 찾기: 휴대폰 `?type=trip&spotask=지역` → 서버 속성 `spot_ask`(3일) → 맥(`studio/lib/tripask.ts`, 5분마다 `asks=1`의 `spotasks`)이 웹 검색 + 인스타 계정 조회 → `POST {type:'spotsave', ask, spots | error}`. 이름·인스타가 같은 가게는(뺀 곳도) 다시 넣지 않아요. 3일 동안 '✨ 새로 찾은 곳'으로 보여요.
+- 🔎 근처 식물 가게·맛집 찾기: 휴대폰 `?type=trip&spotask=지역&kind=가게|맛집`(없으면 가게) → 서버 속성 `spot_ask`(3일) → 맥(`studio/lib/tripask.ts`, 5분마다 `asks=1`의 `spotasks`)이 웹 검색 + 인스타 계정 조회 → `POST {type:'spotsave', ask, spots | error}`. 맥은 `kind`로 검색 말을 고르고, 이미 아는 곳은 `have`(식물 가게)·`haveEats`(맛집)로 받아요. 이름·인스타가 같은 곳은 종류가 달라도(뺀 곳도) 다시 넣지 않아요. **맥 쪽을 먼저 올려요** — 옛 맥 코드는 `kind`를 몰라 맛집 요청에도 식물 가게를 찾아 넣어요. 3일 동안 '✨ 새로 찾은 곳'으로 보여요.
+- 인기도: `by`를 5+·10+·20+명으로 나눠 이름 옆에 보여요. 맥이 찾은 곳은 서로 다른 블로그 글쓴이 수예요(인스타 페이지는 열지 않아서). 찾은 글만 센 최소 숫자예요.
 - `?type=trip&where=위도,경도`(소수 둘째 자리까지)는 동네 이름만 돌려주고 저장하지 않아요.
 - 위치(`ll`)는 넣을 때 서버가 주소로 찾아 둬요(구글 지오코더, 키 없음). 동네까지만 맞으면 `near: 1`(화면에 '약'), 너무 넓으면 비워요. 주소가 바뀌면 다시 찾아요.
 - 거리는 휴대폰이 직선으로 계산해요. 내 위치는 서버로 보내지 않아요. 누르면 카카오맵이 열려요(정확한 위치가 있으면 그 자리, 아니면 검색).
