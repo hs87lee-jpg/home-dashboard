@@ -3,9 +3,9 @@
 (function () { var s = document.createElement("style"); s.textContent = [
   "/* ✈️ 여행: 날짜 고르고 세로로 한 줄씩. 주소는 지도, 번호는 전화로 바로 */",
   ".tr-days { display: flex; gap: 6px; margin: 0 0 14px; }",
-  ".tr-days button { flex: 1; border: 0; border-radius: 14px; padding: 9px 0 8px; background: var(--tide); color: var(--mist); font: 800 16px/1.2 inherit; }",
+  ".tr-days button { flex: 1; border: 0; border-radius: 14px; padding: 9px 0 8px; background: var(--tide); color: var(--mist); font: 800 16px/1.2 var(--ff); }",
   ".tr-days button small { display: block; font-size: 12px; font-weight: 600; }",
-  ".tr-days button.on { background: var(--foam); color: #fff; }",
+  ".tr-days button.on { background: var(--city); color: #fff; } .tr-days button.on.today::after { color: #fff; }",
   ".tr-days button.today::after { content: \"오늘\"; display: block; font-size: 10px; color: var(--amber); font-weight: 800; }",
   ".tr-hd { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; }",
   ".tr-stay { margin-top: 8px; font-size: 14px; font-weight: 600; color: #1C6B4A; background: #E3F4EC; border-radius: 10px; padding: 7px 10px; }",
@@ -13,11 +13,11 @@
   ".tr-it { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--ink); }",
   ".tr-it:first-child { border-top: 0; padding-top: 2px; }",
   ".tr-it[data-e='detail'] { cursor: pointer; } .tr-more { font-size: 13px; color: var(--mist); margin-top: 4px; } .tr-kd { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--mist); border: 1px solid #D5DCE4; border-radius: 6px; padding: 1px 5px; vertical-align: 2px; white-space: nowrap; display: inline-block; }",
-  ".tr-adr button { margin-left: 6px; border: 0; border-radius: 8px; background: #EEF3FB; color: #2B6FE6; font-size: 13px; font-weight: 700; padding: 5px 10px; min-height: 32px; }",
+  ".tr-adr button { margin-left: 6px; border: 0; border-radius: 8px; background: #EEF3FB; color: #2B6FE6; font-size: 13px; font-weight: 700; padding: 5px 12px; min-height: 40px; }",
   "#tr-dt:not(:empty) { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; }",
   ".tr-dts { background: #fff; width: 100%; max-width: 560px; margin: 0 auto; border-radius: 18px 18px 0 0; padding: 18px 18px calc(env(safe-area-inset-bottom) + 22px); max-height: 80vh; overflow: auto; font-size: 15px; }",
   ".tr-dts textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font-size: 16px; border: 0; border-radius: 10px; background: #F2F4F6; font-family: inherit; box-sizing: border-box; }",
-  ".tr-dth { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 18px; } .tr-dth button { border: 0; background: #F2F4F6; border-radius: 16px; width: 36px; height: 36px; font-size: 16px; }",
+  ".tr-dth { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 18px; } .tr-dth button { border: 0; background: #F2F4F6; border-radius: 22px; width: 44px; height: 44px; font-size: 16px; }",
   ".tr-tm { flex: 0 0 50px; font-size: 15px; font-weight: 800; color: var(--city); line-height: 1.25; }",
   ".tr-tm small { display: block; font-size: 12px; font-weight: 600; color: var(--mist); }",
   ".tr-bd { flex: 1; min-width: 0; }",
@@ -26,7 +26,7 @@
   ".tr-memo { font-size: 14px; margin-top: 3px; color: #334155; }",
   ".tr-todo { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 700; color: #B42318; background: #FDECEA; border-radius: 8px; padding: 3px 8px; }",
   ".tr-act { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }",
-  ".tr-act a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 10px; border-radius: 17px; background: var(--ink); color: var(--foam); font: 600 13px/1 inherit; text-decoration: none; }",
+  ".tr-act a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--ink); color: var(--foam); font: 600 13px/1 var(--ff); text-decoration: none; }",
   ".tr-act a.tel { background: #E3F4EC; color: #1C6B4A; }",
   ".tr-it.alt { background: #F6F8FB; border-radius: 12px; padding: 12px 10px; margin: 6px -6px; border-top: 0; }",
   ".tr-it.alt .tr-tm { color: var(--mist); }",
@@ -35,16 +35,16 @@
   ".tr-it.next .tr-tm { color: var(--amber); }",
   ".tr-it.next .tr-tm::after { content: attr(data-st); display: block; margin-top: 4px; font-size: 11px; color: #fff; background: var(--amber); border-radius: 6px; text-align: center; padding: 1px 0; }",
   ".tr-it.past { opacity: .45; }",
-  ".tr-ck { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--ink); font-size: 15px; }",
+  ".tr-ck { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 9px 0; border-top: 1px solid var(--ink); font-size: 15px; }",
   ".tr-ck:first-of-type { border-top: 0; }",
   ".tr-ck .ck { flex: none; width: 24px; height: 24px; border: 2px solid #9AA7B8; border-radius: 6px; text-align: center; line-height: 21px; color: #fff; font-size: 15px; }",
   ".tr-ck.done .ck { background: #1C9467; border-color: #1C9467; } .tr-ck.done span { color: #9AA7B8; text-decoration: line-through; }",
-  ".tr-more { border: 0; background: none; color: var(--city); font: 600 14px/1 inherit; padding: 8px 0 0; }",
+  ".tr-more { border: 0; background: none; color: var(--city); font: 600 14px/1 var(--ff); padding: 8px 0 0; }",
   ".tr-info { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }",
   ".tr-ln { display: block; font-size: 14px; line-height: 1.45; color: #334155; text-decoration: none; word-break: keep-all; }",
-  "a.tr-ln { color: var(--city); }",
+  "a.tr-ln { color: var(--city); padding: 10px 0; }",
   ".tr-ed { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }",
-  ".tr-ed button { border: 0; border-radius: 10px; min-height: 40px; padding: 0 12px; background: var(--ink); color: var(--foam); font: 600 14px/1 inherit; }",
+  ".tr-ed button { border: 0; border-radius: 10px; min-width: 44px; min-height: 44px; padding: 0 12px; background: var(--ink); color: var(--foam); font: 600 14px/1 var(--ff); }",
   ".tr-ed button.pri { background: var(--city); color: #fff; }",
   ".tr-ed button.really { background: var(--red); color: #fff; }",
   ".tr-form { background: #F6F8FB; border-radius: 14px; padding: 14px; margin: 8px -4px; }",
@@ -53,8 +53,8 @@
   ".tr-lb input { background: var(--ink); }",
   ".tr-plc { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 10px 14px; min-height: 48px; border: 1px solid #DDE3EA; border-radius: 12px; background: #fff; font: inherit; color: inherit; }",
   ".tr-plc b { display: block; font-size: 16px; } .tr-plc small { display: block; color: #6B7684; font-size: 13px; margin-top: 2px; }",
-  ".tr-add { width: 100%; margin-top: 12px; border: 2px dashed #C9D3E0; border-radius: 14px; min-height: 50px; background: none; color: var(--city); font: 700 16px/1 inherit; }",
-  ".tr-ck .x { margin-left: auto; border: 0; background: none; color: var(--red); font: 600 14px/1 inherit; min-height: 36px; padding: 0 4px; }",
+  ".tr-add { width: 100%; margin-top: 12px; border: 2px dashed #C9D3E0; border-radius: 14px; min-height: 50px; background: none; color: var(--city); font: 700 16px/1 var(--ff); }",
+  ".tr-ck .x { margin-left: auto; border: 0; background: none; color: var(--red); font: 600 14px/1 var(--ff); min-height: 44px; padding: 0 8px; }",
   "/* 여행 플래너: 목록 카드 · 여행 위쪽 · 사전 준비 */",
   ".tr-card { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--ink); cursor: pointer; }",
   ".tr-card:first-child { border-top: 0; }",
@@ -67,7 +67,7 @@
   ".tr-bar i { display: block; height: 100%; background: #1C9467; border-radius: 3px; }",
   ".tr-badge { flex: none; font-size: 13px; font-weight: 800; border-radius: 10px; padding: 5px 9px; background: var(--ink); color: var(--mist); }",
   ".tr-badge.before { background: #FFF1E0; color: #B45309; } .tr-badge.during { background: #E3F4EC; color: #1C6B4A; }",
-  ".tr-back { border: 0; background: none; color: var(--city); font: 600 16px/1 inherit; padding: 4px 0 12px; }",
+  ".tr-back { border: 0; background: none; color: var(--city); font: 600 16px/1 var(--ff); min-height: 44px; padding: 0 12px 0 0; margin-top: -8px; }",
   ".tr-hero { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }",
   ".tr-hero > div { flex: 1; }",
   ".tr-hero .tr-emo { background: var(--tide); }",
@@ -75,27 +75,27 @@
   ".tr-seg button small { font-size: 12px; font-weight: 600; color: var(--mist); }",
   ".tr-sh { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }",
   ".tr-sh b { font-size: 17px; } .tr-sh span { font-size: 13px; color: var(--mist); }",
-  ".tr-sh button { margin-left: auto; border: 0; background: var(--ink); color: var(--mist); border-radius: 10px; min-height: 40px; padding: 0 12px; font: 600 13px/1 inherit; }",
+  ".tr-sh button { margin-left: auto; border: 0; background: var(--ink); color: var(--mist); border-radius: 10px; min-height: 44px; padding: 0 12px; font: 600 13px/1 var(--ff); }",
   ".tr-cat { margin: 12px 0 2px; font-size: 13px; font-weight: 700; color: #7A8799; }",
-  ".tr-ck.lk { flex-wrap: wrap; } .tr-ck.lk a { flex: 1; color: var(--city); text-decoration: none; word-break: break-all; } .tr-ck.lk small { width: 100%; color: var(--mist); }",
+  ".tr-ck.lk { flex-wrap: wrap; } .tr-ck.lk a { flex: 1; padding: 10px 0; color: var(--city); text-decoration: none; word-break: break-all; } .tr-ck.lk small { width: 100%; color: var(--mist); }",
   ".tr-pa { margin-top: 10px; } .tr-pa select { flex: none; border: 1px solid #C9D3E0; border-radius: 10px; padding: 0 6px; font-size: 15px; background: #fff; }",
-  ".tr-2 { display: flex; gap: 8px; } .tr-2 label { flex: 1; }",
-  ".tr-form .pushchk { color: var(--foam); }",
+  ".tr-2 { display: flex; gap: 8px; } .tr-2 label { flex: 1; min-width: 0; } .tr-2 input { min-width: 0; }",
+  ".tr-form .pushchk { display: flex; color: var(--foam); }",
   /* 후보 · 숙소 · 이동 · 꼬리표 · 날씨 · 경비 (PRD 4장) */
   ".tr-chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 12px; padding-bottom: 2px; }",
-  ".tr-chips button { flex: none; border: 0; border-radius: 20px; min-height: 40px; padding: 0 12px; background: var(--tide); color: var(--mist); font: 600 14px/1 inherit; }",
-  ".tr-chips button.on { background: var(--foam); color: #fff; }",
+  ".tr-chips button { flex: none; border: 0; border-radius: 22px; min-height: 44px; padding: 0 14px; background: var(--tide); color: var(--mist); font: 600 14px/1 var(--ff); }",
+  ".tr-chips button.on { background: var(--city); color: #fff; }",
   ".tr-cc { padding: 12px 0; border-top: 1px solid var(--ink); } .tr-cc:first-of-type { border-top: 0; }",
   ".tr-why { font-size: 14px; color: #334155; margin-top: 3px; }",
   ".tr-st { font-size: 13px; font-weight: 700; color: #1C6B4A; margin-top: 6px; } .tr-st.out { color: var(--mist); }",
   ".tr-tags { margin-top: 6px; } .tr-tags i { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; color: #4E5968; background: #E9EEF5; border-radius: 6px; padding: 2px 7px; margin: 0 4px 4px 0; }",
   ".tr-tags i.bad { color: #B42318; background: #FDECEA; }",
   ".tr-lim { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 800; color: #fff; background: var(--amber); border-radius: 8px; padding: 3px 8px; }",
-  ".tr-lim.old { background: var(--mist); } .tr-km { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 14px; font-weight: 600; color: var(--city); text-decoration: none; } .tr-km b { font-size: 17px; color: var(--foam); } .tr-by-m { font-size: 13px; color: var(--mist); margin: -4px 2px 12px; line-height: 1.5; } .tr-chk { font-size: 14px; color: #B42318; margin-top: 8px; }",
+  ".tr-lim.old { background: var(--mist); } .tr-km { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--city); text-decoration: none; } .tr-km b { font-size: 17px; color: var(--foam); } .tr-by-m { font-size: 13px; color: var(--mist); margin: -4px 2px 12px; line-height: 1.5; } .tr-chk { font-size: 14px; color: #B42318; margin-top: 8px; }",
   ".tr-lodge { margin-top: 10px; background: #F3F8F5; border-radius: 12px; padding: 10px 12px; }",
   ".tr-lodge b { font-size: 16px; } .tr-lodge .tr-ln { font-size: 13px; }",
   ".tr-ok { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 6px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; background: #1C9467; color: #fff; } .tr-ok.no { background: #B42318; }",
-  ".tr-mv { font-size: 13px; color: var(--mist); padding: 10px 0 0 62px; border-top: 1px solid var(--ink); } .tr-mv + .tr-it { border-top: 0; padding-top: 6px; } .tr-mv a { color: var(--city); text-decoration: none; }",
+  ".tr-mv { font-size: 13px; color: var(--mist); padding: 10px 0 0 62px; border-top: 1px solid var(--ink); } .tr-mv + .tr-it { border-top: 0; padding-top: 6px; } .tr-mv a { color: var(--city); text-decoration: none; white-space: nowrap; display: inline-block; padding: 8px 4px; margin: -8px 0; }",
   ".tr-wx { margin: -6px 0 12px; font-size: 14px; font-weight: 600; color: #4E5968; }",
   ".tr-sum { font-size: 14px; color: #334155; margin: 2px 0 8px; } .tr-sum b { color: var(--foam); }",
   ".tr-amt { margin-left: auto; font-weight: 700; white-space: nowrap; }",
@@ -106,14 +106,14 @@
   "#tr button:active, #tr .tr-card:active { transform: scale(.97); opacity: .85; }",
   "#tr button:focus-visible { outline: 3px solid var(--city); outline-offset: 2px; }",
   "#tr button:disabled { opacity: .45; transform: none; }",
-  ".tr-cta { display: block; width: 100%; margin-top: 14px; border: 0; border-radius: 14px; min-height: 52px; background: var(--city); color: #fff; font: 700 16px/1.2 inherit; padding: 0 12px; }",
+  ".tr-cta { display: block; width: 100%; margin-top: 14px; border: 0; border-radius: 14px; min-height: 52px; background: var(--city); color: #fff; font: 700 16px/1.2 var(--ff); padding: 0 12px; }",
   ".tr-ask .tr-stp { display: block; margin: 16px 0 8px; font-size: 14px; font-weight: 800; color: var(--foam); } .tr-stp small { font-weight: 600; color: var(--mist); }",
   ".tr-ask label.tr-stp input { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; font-weight: 400; }",
   ".tr-ask > input, .tr-ask label input { border: 0; border-radius: 12px; padding: 12px 14px; font-size: 16px; background: var(--ink); width: 100%; box-sizing: border-box; margin-top: 10px; }",
   ".tr-row { display: flex; gap: 8px; } .tr-row.wrap { flex-wrap: wrap; }",
   ".tr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }",
-  ".tr-pk { flex: 1; min-height: 48px; border: 2px solid transparent; border-radius: 14px; background: var(--ink); color: var(--foam); font: 700 15px/1.25 inherit; padding: 8px 6px; }",
-  ".tr-row.wrap .tr-pk { flex: none; min-height: 40px; padding: 0 14px; font-weight: 600; font-size: 14px; border-radius: 20px; }",
+  ".tr-pk { flex: 1; min-height: 48px; border: 2px solid transparent; border-radius: 14px; background: var(--ink); color: var(--foam); font: 700 15px/1.25 var(--ff); padding: 8px 6px; }",
+  ".tr-row.wrap .tr-pk { flex: none; min-height: 44px; padding: 0 14px; font-weight: 600; font-size: 14px; border-radius: 22px; }",
   ".tr-pk small { display: block; font-size: 11px; font-weight: 600; color: var(--mist); margin-top: 2px; }",
   ".tr-grid .tr-pk { min-height: 92px; } .tr-grid .tr-pk b { display: block; font-size: 26px; line-height: 1.2; margin-bottom: 4px; }",
   ".tr-pk.on { border-color: var(--city); background: #EAF1FE; color: var(--city); } .tr-pk.on small { color: var(--city); }",
@@ -121,14 +121,15 @@
   ".tr-aq span { flex: 1; } .tr-aq small { display: block; color: var(--mist); font-size: 12px; }",
   ".tr-aq em { flex: none; font-style: normal; font-size: 12px; font-weight: 800; border-radius: 8px; padding: 3px 8px; } .tr-aq em.ok { background: #E3F4EC; color: #1C6B4A; } .tr-aq em.bad { background: #FDECEA; color: #B42318; } .tr-aq em.wait { background: #FFF1E0; color: #B45309; }",
   /* 레퍼런스 추가분: 공유·캘린더 줄, 근처 찾기, 하루 점검, 다녀옴·별점, 기록, 오프라인 */
-  ".tr-tools { display: flex; gap: 8px; margin-top: 10px; } .tr-tools button { flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: var(--ink); color: var(--foam); font: 600 14px/1.2 inherit; }",
-  ".tr-near { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .tr-near a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 18px; background: #fff; color: var(--foam); font: 600 13px/1 inherit; text-decoration: none; border: 1px solid #DCE3EC; }",
+  ".tr-tools { display: flex; gap: 8px; margin-top: 10px; } .tr-tools button { flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: var(--ink); color: var(--foam); font: 600 14px/1.2 var(--ff); }",
+  ".tr-near { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .tr-near a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; background: #fff; color: var(--foam); font: 600 13px/1 var(--ff); text-decoration: none; border: 1px solid #DCE3EC; }",
   ".tr-warn { margin: 0 0 12px; background: #FFF8E6; border-radius: 14px; padding: 10px 14px; font-size: 14px; line-height: 1.5; color: #7A4B00; }",
-  ".tr-went { display: flex; gap: 6px; margin-top: 8px; } .tr-went button { min-height: 36px; border: 0; border-radius: 18px; padding: 0 12px; background: var(--ink); color: var(--mist); font: 600 13px/1 inherit; } .tr-went button.on { background: #E3F4EC; color: #1C6B4A; }",
-  ".tr-diary textarea { width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 12px 14px; font: 16px/1.5 inherit; background: var(--ink); margin-top: 8px; }",
+  ".tr-went { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .tr-went button { min-height: 44px; border: 0; border-radius: 22px; padding: 0 12px; background: var(--ink); color: var(--mist); font: 600 13px/1 var(--ff); } .tr-went button.on { background: #E3F4EC; color: #1C6B4A; }",
+  ".tr-diary textarea { width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 12px 14px; font: 16px/1.5 var(--ff); background: var(--ink); margin-top: 8px; }",
+  ".tr-re { display: block; margin: 8px 0 4px; border: 0; border-radius: 10px; min-height: 44px; padding: 0 14px; background: var(--city); color: #fff; font: 700 14px/1 var(--ff); }",
   ".tr-off { margin: 0 0 12px; background: #EEF2F7; border-radius: 12px; padding: 8px 12px; font-size: 13px; color: #4E5968; }",
-  ".tr-sug { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; } .tr-sug button { min-height: 36px; border: 1px dashed #9AB6E8; border-radius: 18px; background: #F4F8FF; color: var(--city); padding: 0 12px; font: 600 13px/1 inherit; }",
-  ".tr-form select, .tr-form textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font-size: 16px; border: 0; border-radius: 10px; background: var(--tide); font-family: inherit; box-sizing: border-box; }"
+  ".tr-sug { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; } .tr-sug button { min-height: 44px; border: 1px dashed #9AB6E8; border-radius: 22px; background: #F4F8FF; color: var(--city); padding: 0 12px; font: 600 13px/1 var(--ff); }",
+  ".tr-form select, .tr-form textarea { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 10px 12px; font-size: 16px; border: 0; border-radius: 10px; background: var(--tide); font-family: inherit; box-sizing: border-box; }"
 ].join("\n"); document.head.appendChild(s); })();
 /* ---------- ✈️ 여행 플래너: 여행 목록 → 여행마다 [준비] [일정] [후보] ----------
  * 서버(Trip.gs)에 여행 묶음(TRIPS)을 통째로 저장해 가족 휴대폰 모두 같은 내용을 봐요.
@@ -243,14 +244,19 @@ function trMigrate(L) {   // 예전 한 건짜리 여행을 묶음 첫 여행으
   (L.todo || []).forEach(function (x) { t.prep.todo.push({ id: x.id || trId(), text: x.text, done: !!done[x.id] }); });
   return t;
 }
+var TR_DIRTY = false, TR_FAIL = false;   // 아직 서버에 안 들어간 고친 내용이 있음 · 저장에 실패함
+var TR_AGAIN = "저장하지 못했어요. 고친 내용은 이 휴대폰에 남아 있어요. <button class='tr-re' data-e='resave'>다시 저장</button>";
 function trSave(msg, now) {   // 체크처럼 자주 누르는 건 잠깐 모았다가 한 번에 저장
   if (TR_SAVE_T) clearTimeout(TR_SAVE_T);
+  var ver = TR_DIRTY = {};   // 저장하는 사이 또 고치면 새 표시가 되어, 앞 저장이 끝나도 지워지지 않음
   TR_SAVE_T = setTimeout(function () {
     TR_SAVE_T = null;
     var m = $("tr-msg"); if (m) { m.className = "msg"; m.textContent = "저장하는 중…"; }
     post({ type: "tripsave", trip: TRIPS }, function (d) {
-      var m2 = $("tr-msg"); if (!m2) return;
-      if (!d || d.error) { m2.className = "msg err"; m2.textContent = "저장하지 못했어요. " + (d && d.error ? d.error : ""); return; }
+      var bad = !d || d.error, m2 = $("tr-msg"), off = $("tr-fail");
+      if (bad) TR_FAIL = true; else if (TR_DIRTY === ver) { TR_DIRTY = TR_FAIL = false; if (off) off.parentNode.removeChild(off); }
+      if (!m2) { if (bad && !off) $("tr").insertAdjacentHTML("afterbegin", trFailH()); return; }
+      if (bad) { m2.className = "msg err"; m2.innerHTML = off ? "저장하지 못했어요" : TR_AGAIN; return; }
       m2.className = "msg ok"; m2.textContent = (msg || "저장했어요") + " · 가족 모두 같은 내용이 보여요";
     });
   }, now ? 0 : 700);
@@ -353,7 +359,7 @@ function trRenderPrep() {
          "<input id='pa-" + k + "' maxlength='80' placeholder='" + trQ(sec[2]) + "'>" + (k === "pack" || k === "todo" || k === "book" ? "<button data-e='padd' data-s='" + k + "'>넣기</button>" : "") + "</div>";
     if (k === "links") h += "<div class='shop-add tr-pa'><input id='pu-links' maxlength='300' placeholder='주소 (https://…)' inputmode='url'><button data-e='padd' data-s='links'>넣기</button></div>";
     if (k === "money") h += "<div class='shop-add tr-pa'><select id='pc-money'>" + TR_MC.map(function (c) { return "<option>" + c + "</option>"; }).join("") + "</select><input id='pv-money' maxlength='12' placeholder='금액 (숫자만)' inputmode='numeric'><button data-e='padd' data-s='money'>넣기</button></div>";
-    if (k === "contact") h += "<div class='tr-pa'><textarea id='pm-contact' rows='3' maxlength='500' placeholder='보낼 문자 (예: 안녕하세요, 1/2 오후에 방문해도 될까요?)' style='width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:12px 14px;font:16px/1.4 inherit;background:var(--ink)'></textarea></div>" +
+    if (k === "contact") h += "<div class='tr-pa'><textarea id='pm-contact' rows='3' maxlength='500' placeholder='보낼 문자 (예: 안녕하세요, 1/2 오후에 방문해도 될까요?)' style='width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:12px 14px;font:16px/1.4 var(--ff);background:var(--ink)'></textarea></div>" +
       "<div class='shop-add tr-pa'><input id='pt-contact' maxlength='20' placeholder='전화번호' inputmode='tel'><button data-e='padd' data-s='contact'>넣기</button></div>";
     h += "</div>";
   });
@@ -469,7 +475,9 @@ function trLodgeH(L) {
   return "<div class='tr-lodge'><b>🏨 " + esc(L.name) + "</b><span class='tr-ok" + (L.booked ? "" : " no") + "'>" + (L.booked ? "확정" : "미예약") + "</span>" + (i ? "<div class='tr-info'>" + i + "</div>" : "") + "</div>";
 }
 var TR_OFF = false;   // 서버에 못 닿아 저장해 둔 일정을 보여 주는 중
-function trOffH() { return TR_OFF ? "<div class='tr-off'>📴 인터넷이 안 돼서 이 휴대폰에 저장해 둔 일정을 보여 줘요. 고친 내용은 연결되면 다시 저장해 주세요.</div>" : ""; }
+function trFailH() { return "<div class='tr-off' id='tr-fail'>⚠️ " + TR_AGAIN + "</div>"; }
+function trOffH() { return (TR_FAIL ? trFailH() : "") + trOffT(); }
+function trOffT() { return TR_OFF ? "<div class='tr-off'>📴 인터넷이 안 돼서 이 휴대폰에 저장해 둔 일정을 보여 줘요. 고친 내용은 연결되면 다시 저장해 주세요.</div>" : ""; }
 var TR_MC = ["숙소", "교통", "식비", "입장·체험", "쇼핑", "기타"];
 function trNearH(day) {   // 근처 찾기: 숙소(없으면 첫 주소)의 동네에서 약국·소아과·편의점·화장실 — 아이와 다닐 때 급한 것
   var base = (day.lodge && day.lodge.addr) || ((day.items || []).filter(function (x) { return x.addr; })[0] || {}).addr || trWxCity(day);
@@ -733,6 +741,7 @@ $("tr").onclick = function (ev) {
   var a = el.getAttribute("data-e"), i = +el.getAttribute("data-i"), s = el.getAttribute("data-s"), id = el.getAttribute("data-id");
   if (a !== "del" && a !== "tripdel" && a !== "cdel") TR_DEL = "";
   if (a === "copy") { trCopy(s, el); return; }
+  if (a === "resave") { el.disabled = true; el.textContent = "저장하는 중…"; TR_FAIL = false; trRender(); trSave("저장했어요", true); return; }
   if (a === "spots") { TR_VIEW = "spots"; TR_NEW = false; trRender(); window.scrollTo(0, 0); return; }
   if (a === "spk") { SP_K = el.getAttribute("data-v"); trRender(); return; }
   if (a === "spa") { SP_A = el.getAttribute("data-v"); trRender(); return; }
@@ -913,9 +922,10 @@ $("tr").onkeydown = function (ev) {   // 준비 칸에서 엔터 = 넣기
 };
 function trLoad() {
   call("type=trip", function (d) {
+    if (TR_DIRTY) return;   // 받아 오는 사이 고친 내용을 덮어쓰지 않게
     var cache = null; try { cache = JSON.parse(localStorage.getItem("tr_cache") || "null"); } catch (e) {}
     if (!d || d.error) {
-      if (!cache) { $("tr").innerHTML = "<div class='card'><div class='none'>여행을 불러오지 못했어요</div></div>"; return; }
+      if (!cache) { $("tr").innerHTML = "<div class='card' id='tr-er'></div>"; retryBox("tr-er", "여행을 불러오지 못했어요", trLoad); return; }
       if (TRIPS) { TR_OFF = true; trRender(); return; }   // 이미 보고 있는 것 그대로 (고친 내용 지키기)
       d = { trips: cache }; TR_OFF = true;
     } else { TR_OFF = false; if (d.trips) try { localStorage.setItem("tr_cache", JSON.stringify(d.trips)); } catch (e) {} }
@@ -948,7 +958,7 @@ if (API && TOKEN) {
   $("tb-trip").style.display = "";
   trLoad();
   setInterval(function () {   // 1분마다: 가족이 고친 내용 받아 오기 (고치는 중·입력 중이면 건너뜀)
-    if (!TRIPS || TR_EDIT || TR_FORM || TR_CF || TR_PL || TR_AQ || TR_NEW || TR_INFO || TR_SAVE_T || SP_BUSY || SP_FORM || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
+    if (!TRIPS || TR_EDIT || TR_FORM || TR_CF || TR_PL || TR_AQ || TR_NEW || TR_INFO || TR_DIRTY || SP_BUSY || SP_FORM || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
     if (document.querySelector("[data-tab=trip].off")) return;
     trLoad();
   }, 60000);

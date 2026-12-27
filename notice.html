@@ -24,9 +24,9 @@
   textarea:focus, input:focus { outline: 2px solid var(--city); }
   .lab { display: flex; justify-content: space-between; font-size: 14px; color: var(--mist); margin: 16px 0 8px; }
   .seg { display: flex; background: var(--ink); border-radius: 12px; padding: 4px; }
-  .seg button { flex: 1; border: 0; border-radius: 9px; padding: 11px 0; background: none; font: 600 15px/1 inherit; color: var(--mist); }
+  .seg button { flex: 1; border: 0; border-radius: 9px; padding: 11px 0; background: none; font: 600 15px/1 var(--ff); color: var(--mist); }
   .seg button.on { background: var(--tide); color: var(--foam); box-shadow: 0 1px 3px rgba(27,36,51,.12); }
-  .send { width: 100%; margin-top: 18px; border: 0; border-radius: 14px; padding: 16px; background: var(--amber); color: #fff; font: 700 18px/1 inherit; }
+  .send { width: 100%; margin-top: 18px; border: 0; border-radius: 14px; padding: 16px; background: var(--amber); color: #fff; font: 700 18px/1 var(--ff); }
   .send:disabled { opacity: .5; }
   .msg { font-size: 15px; color: var(--mist); min-height: 22px; margin-top: 12px; text-align: center; }
   .msg.ok { color: #1C9467; } .msg.err { color: var(--red); }
@@ -34,10 +34,10 @@
   .now { display: flex; align-items: center; gap: 12px; }
   .now .tx { flex: 1; font-size: 18px; font-weight: 700; }
   .now small { display: block; font-size: 13px; font-weight: 400; color: var(--mist); margin-top: 2px; }
-  .now button { border: 0; background: var(--ink); color: var(--red); border-radius: 10px; padding: 9px 14px; font: 600 15px/1 inherit; }
+  .now button { border: 0; background: var(--ink); color: var(--red); border-radius: 10px; padding: 9px 14px; font: 600 15px/1 var(--ff); }
   .none { color: var(--mist); font-size: 15px; }
   .quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-  .quick button { border: 0; border-radius: 999px; padding: 10px 14px; min-height: 44px; background: var(--ink); color: var(--foam); font: 600 15px/1 inherit; }
+  .quick button { border: 0; border-radius: 999px; padding: 10px 14px; min-height: 44px; background: var(--ink); color: var(--foam); font: 600 15px/1 var(--ff); }
   .quick button:active { background: #dfe5ee; }
   .ack { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--mist); }
   .ack.ok { color: #1C9467; }
@@ -45,9 +45,9 @@
   .aw-st { font-size: 18px; font-weight: 700; }
   .aw-st small { display: block; font-size: 13px; font-weight: 400; color: var(--mist); margin-top: 2px; }
   .pu-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 15px; font-weight: 600; }
-  .pu-h select { min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--ink); color: var(--foam); font: 600 16px/1 inherit; }
+  .pu-h select { min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--ink); color: var(--foam); font: 600 16px/1 var(--ff); }
   .aw-b { display: flex; gap: 8px; margin-top: 12px; }
-  .aw-b button { flex: 1; border: 0; border-radius: 12px; min-height: 46px; background: var(--ink); color: var(--foam); font: 600 15px/1 inherit; }
+  .aw-b button { flex: 1; border: 0; border-radius: 12px; min-height: 46px; background: var(--ink); color: var(--foam); font: 600 15px/1 var(--ff); }
   .aw-b button.on { background: var(--foam); color: #fff; }
   .aw-sch { font-size: 13px; color: var(--mist); margin-top: 10px; }
   .setup { text-align: center; color: var(--mist); padding: 40px 10px; }
@@ -55,7 +55,7 @@
   .pushchk input { -webkit-appearance: checkbox; appearance: auto; flex: 0 0 22px; width: 22px; height: 22px; padding: 0; margin: 0; }
   .pushchk small { font-weight: 400; color: var(--mist); }
   /* 가정통신문 */
-  .shoot { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1C9467; color: #fff; font: 700 17px/1 inherit; }
+  .shoot { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1C9467; color: #fff; font: 700 17px/1 var(--ff); }
   .shoot input { display: none; }
   .li { background: var(--ink); border-radius: 14px; padding: 12px; margin-top: 10px; }
   .li .r { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
@@ -63,9 +63,9 @@
   .li input[type=text], .li input[type=date], .li input[type=time] { background: var(--tide); padding: 10px; border-radius: 10px; font-size: 16px; min-width: 0; }
   .li input[type=date] { flex: 1.3; } .li input[type=time] { flex: 1; }
   .li .k { display: flex; background: var(--tide); border-radius: 10px; padding: 3px; flex: 0 0 auto; }
-  .li .k button { border: 0; background: none; border-radius: 8px; padding: 8px 10px; font: 600 14px/1 inherit; color: var(--mist); }
+  .li .k button { border: 0; background: none; border-radius: 8px; padding: 8px 10px; font: 600 14px/1 var(--ff); color: var(--mist); }
   .li .k button.on { background: var(--foam); color: #fff; }
-  .li .x { flex: 0 0 auto; border: 0; background: none; color: var(--red); font: 600 15px/1 inherit; min-height: 40px; padding: 0 6px; }
+  .li .x { flex: 0 0 auto; border: 0; background: none; color: var(--red); font: 600 15px/1 var(--ff); min-height: 40px; padding: 0 6px; }
   .li label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mist); }
   .li label input { -webkit-appearance: checkbox; appearance: auto; flex: 0 0 22px; width: 22px; height: 22px; padding: 0; margin: 0; }
   .pv { display: flex; gap: 10px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--ink); }
@@ -87,7 +87,7 @@
   .si .tx { flex: 1; } .si .x { color: #9AA7B8; padding: 0 6px 0 14px; font-size: 15px; }
   /* 인스타 '했어요': 누르기 쉬운 알약 버튼, 누르면 그 자리에서 초록 체크로 바뀌고 글은 흐리게 남는다 */
   .ig .si { align-items: flex-start; gap: 10px; }
-  .ig .igb { flex: none; min-width: 76px; min-height: 44px; border: 1.5px solid #C9D3DF; border-radius: 22px; background: #fff; color: #334155; font: 700 15px/1 inherit; padding: 0 14px; }
+  .ig .igb { flex: none; min-width: 76px; min-height: 44px; border: 1.5px solid #C9D3DF; border-radius: 22px; background: #fff; color: #334155; font: 700 15px/1 var(--ff); padding: 0 14px; }
   .ig .igb:active { background: #EEF2F6; }
   .ig .igb[disabled] { opacity: .6; }
   .ig .si.done .tx { opacity: .45; }
@@ -95,7 +95,7 @@
   .ig .igh { margin: 12px 0 2px; font-size: 13px; font-weight: 700; color: #7A8799; }
   .ig .igft { margin-top: 14px; padding-top: 12px; border-top: 1px solid #EEF2F6; font-size: 13px; color: #7A8799; }
   .ig .igft b { color: #334155; }
-  .ig .igmore { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 0; border-radius: 12px; background: #1C9467; color: #fff; font: 700 16px/1 inherit; }
+  .ig .igmore { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 0; border-radius: 12px; background: #1C9467; color: #fff; font: 700 16px/1 var(--ff); }
   .ig .igmore[disabled] { opacity: .6; }
   .ig .igst { margin-top: 8px; font-size: 13px; color: #334155; }
   .ig .igerr { color: #C2410C; font-size: 13px; padding: 6px 2px; }
@@ -107,19 +107,19 @@
   .si .st { flex: none; margin-left: 8px; padding: 4px 9px; border-radius: 10px; background: #F2F4F6; color: #8B95A1; font-size: 12px; } .si .st.on { background: #E8F0FD; color: #2B6FE6; font-weight: 700; }
   .vc-t { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #F2F4F6; font-size: 13px; line-height: 1.5; color: #4E5968; } .vc-t p { margin: 4px 0 0; } .vc li { margin-top: 4px; } .vc small { color: #8B95A1; }
   .vc ol { margin: 8px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: #4E5968; } .vc .warn { font-size: 12px; color: #B54708; margin-top: 6px; }
-  .sh-bigb { float: right; margin-top: -6px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; background: #EEF2F6; color: #1B2A41; font: 700 14px/1 inherit; }
+  .sh-bigb { float: right; margin-top: -6px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; background: #EEF2F6; color: #1B2A41; font: 700 14px/1 var(--ff); }
   /* 마트용 큰 화면: 큰 글씨·큰 체크, 지우기·메모 버튼은 숨겨서 한 손으로 체크만 */
   .shbig .si { font-size: 24px; min-height: 76px; padding: 14px 4px; } .shbig .si .tx small { font-size: 16px; }
   .shbig .si .ck { width: 42px; height: 42px; line-height: 38px; font-size: 26px; border-radius: 10px; margin-right: 16px; }
   .shbig .si .ed, .shbig .si .x, .shbig .si .st, .shbig .shs { display: none; } .shs button { background: #FFF4E5; color: #8A4B00; } .shs button.nw { background: none; border: 1px dashed #C9D2DC; color: #6B7684; } .shbig .shf button { min-height: 48px; font-size: 18px; padding: 0 18px; } .shbig .sz { font-size: 17px; }
   .sh-clr { margin-top: 10px; background: none; border: 0; color: #475467; font-size: 14px; text-decoration: underline; padding: 4px 0; }
-  .pv button { border: 0; background: var(--ink); color: var(--mist); border-radius: 10px; min-height: 40px; padding: 0 12px; font: 600 14px/1 inherit; }
+  .pv button { border: 0; background: var(--ink); color: var(--mist); border-radius: 10px; min-height: 40px; padding: 0 12px; font: 600 14px/1 var(--ff); }
   /* 아래 탭 메뉴: 공지 · 장보기 · 지안 · 인스타 · 설정 */
   body { padding-bottom: calc(env(safe-area-inset-bottom) + 92px); }
   [data-tab].off { display: none; }
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; background: rgba(255,255,255,.96); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
             border-top: 1px solid #DDE3EB; padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px); }
-  .tabbar button { flex: 1; position: relative; border: 0; background: none; padding: 4px 0 2px; font: 600 12px/1.2 inherit; color: var(--mist); }
+  .tabbar button { flex: 1; position: relative; border: 0; background: none; padding: 4px 0 2px; font: 600 12px/1.2 var(--ff); color: var(--mist); }
   .tabbar button i { display: block; font-style: normal; font-size: 22px; line-height: 30px; filter: grayscale(1); opacity: .45; transition: transform .1s; }
   /* 고른 탭: 파란 알약 배경 + 파란 글자 + 위쪽 파란 막대, 아이콘은 컬러로 */
   .tabbar button::before { content: ""; position: absolute; top: -6px; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: transparent; }
@@ -131,7 +131,7 @@
   .tabbar .bd.on { display: block; }
   .aw-b button.really { background: var(--red); color: #fff; }
   /* ---------- 디자인 A: 연회색 바탕 + 흰 카드, 파랑 하나, 떠 있는 캡슐 탭 (2026-12 시안 A) ---------- */
-  :root { --ink:#F2F4F6; --foam:#191F28; --mist:#4E5968; --city:#2B6FE6; }
+  :root { --ink:#F2F4F6; --foam:#191F28; --mist:#4E5968; --city:#2B6FE6; --ff: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; }
   body { font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 104px); }
   .brand { font-size: 13px; font-weight: 700; color: var(--mist); }
   h1 { font-size: 28px; font-weight: 800; margin: 0 0 10px; }
@@ -162,7 +162,7 @@
   /* 떠 있는 캡슐 탭 */
   .tabbar { left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 10px); height: 64px; padding: 0 6px; border: 0; border-radius: 32px; align-items: center;
             background: rgba(255,255,255,.95); box-shadow: 0 6px 24px rgba(25,31,40,.14); }
-  .tabbar button { height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 500 11px/1.2 inherit; color: #6B7684; padding: 0; }
+  .tabbar button { height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 500 11px/1.2 var(--ff); color: #6B7684; padding: 0; }
   .tabbar button svg { width: 22px; height: 22px; margin-bottom: 2px; }
   .tabbar button::before { display: none; }
   .tabbar button.on { background: #E7EFFD; color: var(--city); font-weight: 800; }
@@ -185,9 +185,31 @@
   .fr-h div { flex: 1; min-width: 0; } .fr-h b { display: block; font-size: 17px; font-weight: 800; } .fr-h small { font-size: 13px; color: var(--mist); }
   .fr-h em { font-style: normal; color: #B0B8C1; font-size: 20px; }
   .fr-b { display: flex; gap: 8px; margin-top: 14px; }
-  .fr-b button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; border: 0; border-radius: 12px; background: var(--ink); color: var(--foam); font: 600 14px/1.2 inherit; }
+  .fr-b button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; border: 0; border-radius: 12px; background: var(--ink); color: var(--foam); font: 600 14px/1.2 var(--ff); }
   .fr-b button:first-child { background: var(--city); color: #fff; }
   .fr-b svg { width: 18px; height: 18px; flex: none; }
+  /* ---------- 버튼 공통 규칙: 누르는 높이 44px 이상, 누르면 살짝 눌림, 저장 중·잠김은 흐리게, 고른 것은 파랑 ---------- */
+  button, .shoot, .qa label { font-family: var(--ff); touch-action: manipulation; cursor: pointer; transition: transform .08s, opacity .08s; }
+  button:active:not(:disabled), .shoot:active, .qa label:active, .si [data-k]:active, #tn-l .pv.tap:active { transform: scale(.97); opacity: .75; }
+  button:disabled { opacity: .5; }
+  button:focus-visible { outline: 3px solid var(--city); outline-offset: 2px; }
+  .seg button, .shf button, .pv button, .qa-pk button, .li .k button, .li .x, .sh-bigb, .sh-clr { min-height: 44px; }
+  .shf button, .qa-pk button, .sh-bigb { border-radius: 22px; }
+  .sh-bigb { margin: -12px 0 6px; } #sh-c .shop-add { clear: both; }   /* 입력 줄이 '크게' 버튼에 밀려 좁아지지 않게 */
+  .tabbar button { font-size: 12px; }
+  .aw-b button { line-height: 1.25; padding: 6px 4px; word-break: keep-all; }
+  .aw-b button.on { background: var(--city); }
+  .now button { color: var(--foam); padding: 9px 12px; } .now button.del { color: var(--red); }
+  .qa b, .fr-b button, .fr-b a { word-break: keep-all; }
+  .tn-ed input { min-height: 44px; }
+  /* 장보기 줄: 줄 전체 높이를 눌러도 되게 */
+  .si { padding: 4px 2px; }
+  .ig .si { padding: 11px 2px; }
+  .si .ck { position: relative; } .si .ck::after { content: ""; position: absolute; top: -12px; bottom: -12px; left: -8px; right: -14px; }
+  .si .tx[data-k] { min-height: 44px; display: flex; flex-direction: column; justify-content: center; min-width: 0; overflow-wrap: anywhere; }
+  .si .st { position: relative; } .si .st::after { content: ""; position: absolute; top: -10px; bottom: -10px; left: -4px; right: 0; }
+  .si .ed, .si .x { flex: none; width: 40px; min-height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; color: #6B7684; }
+  @media (max-width: 350px) { .si .ed, .si .x { width: 34px; } }
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/static/pretendard-dynamic-subset.min.css">
 </head>
@@ -349,12 +371,20 @@ var API = "", TOKEN = "", days = 1;
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 var seq = 0;
-function call(params, done) {
-  var cb = "__n" + (++seq), s = document.createElement("script"), t = setTimeout(function () { done({ error: "연결이 늦어요. 다시 눌러 주세요." }); }, 20000);
-  window[cb] = function (d) { clearTimeout(t); done(d); s.parentNode.removeChild(s); };
+function call(params, done) {   // done은 꼭 한 번만: 답 · 연결 실패 · 20초 지남 가운데 먼저 온 것
+  var cb = "__n" + (++seq), s = document.createElement("script"), over = false;
+  var end = function (d) { if (over) return; over = true; clearTimeout(t); if (s.parentNode) s.parentNode.removeChild(s); done(d); };
+  var t = setTimeout(function () { end({ error: "연결이 늦어요. 다시 눌러 주세요." }); }, 20000);
+  window[cb] = end;
+  s.onerror = function () { end({ error: "연결이 안 돼요. 인터넷을 확인해 주세요." }); };
   s.src = API + "?" + params + "&token=" + encodeURIComponent(TOKEN) + "&callback=" + cb + "&t=" + Date.now();
   document.body.appendChild(s);
 }
+function retryBox(id, msg, fn) {   // 불러오지 못했을 때: 안내 + 다시 불러오기
+  $(id).innerHTML = "<div class='none'>" + msg + "</div><div class='aw-b'><button>다시 불러오기</button></div>";
+  $(id).getElementsByTagName("button")[0].onclick = function () { this.disabled = true; this.textContent = "불러오는 중…"; fn(); };
+}
+document.addEventListener("touchstart", function () {}, { passive: true });   // 아이폰 사파리에서 :active(눌림 표시)가 켜지게
 function ringClock(t) { var d = new Date(t); return (d.getHours() < 12 ? "오전 " : "오후 ") + ((d.getHours() + 11) % 12 + 1) + ":" + ("0" + d.getMinutes()).slice(-2); }
 function ringAt() {   // 보내기 때 고른 울림 시각 (ms), 안 울림이면 0
   if (RING === "now") return Date.now();
@@ -377,24 +407,25 @@ function show(list) {
                      (n.until ? "" : " · 계속") + "</small>" +
                      (n.ack ? "<span class='ack ok'>✓ 아이패드에서 확인 " + esc(n.ack) + "</span>" : "<span class='ack'>아직 확인 전</span>") +
                      (n.ring ? "<span class='ack'>🔔 " + (n.ring > Date.now() ? ringClock(n.ring) + "에 울려요" : ringClock(n.ring) + "에 울렸어요") + "</span>" : "") +
-                     "</div><div style='display:flex;flex-direction:column;gap:6px'><button id='rg'>🔔 지금 울리기</button><button id='pb'>📱 휴대폰 알림</button><button id='del'>내리기</button></div></div>";
+                     "</div><div style='display:flex;flex-direction:column;gap:6px'><button id='rg'>🔔 지금 울리기</button><button id='pb'>📱 휴대폰 알림</button><button id='del' class='del'>내리기</button></div></div><div class='msg err' id='nm' style='min-height:0;margin-top:8px'></div>";
   $("pb").onclick = function () {
     $("pb").disabled = true;
     call("type=pushnotice&id=" + encodeURIComponent(n.id) + "&ep=" + encodeURIComponent(SUB ? SUB.endpoint : ""), function (d) {
       $("pb").disabled = false;
-      $("m").className = d && !d.error ? "msg ok" : "msg err";
-      $("m").textContent = d && !d.error ? pushText(d).trim() : "휴대폰 알림을 보내지 못했어요. " + (d && d.error ? d.error : "");
+      if (!d || d.error) { nFail($("pb"), "휴대폰 알림을 보내지 못했어요. ", d); return; }
+      $("nm").className = "msg ok"; $("nm").textContent = pushText(d).trim();
     });
   };
   $("rg").onclick = function () {
     $("rg").disabled = true;
-    call("type=ring&id=" + encodeURIComponent(n.id), function (d) { show(d.notices); $("m").className = "msg ok"; $("m").textContent = "1분 안에 아이패드가 '공지를 확인해 주세요' 해요."; });
+    call("type=ring&id=" + encodeURIComponent(n.id), function (d) { if (!d || !d.notices) { nFail($("rg"), "울리지 못했어요. ", d); return; } show(d.notices); $("m").className = "msg ok"; $("m").textContent = "1분 안에 아이패드가 '공지를 확인해 주세요' 해요."; });
   };
   $("del").onclick = function () {
     $("del").disabled = true;
-    call("type=delnotice&id=" + encodeURIComponent(n.id), function (d) { show(d.notices); });
+    call("type=delnotice&id=" + encodeURIComponent(n.id), function (d) { if (!d || !d.notices) { nFail($("del"), "내리지 못했어요. ", d); return; } show(d.notices); });
   };
 }
+function nFail(b, t, d) { if (b) b.disabled = false; $("nm").textContent = t + (d && d.error ? d.error : ""); }
 /* 탭: 고른 탭만 보여 주고, 다음에 열 때도 그 탭으로 */
 var TABS = { notice: "오늘", trip: "여행", shop: "부엌", jian: "지안", more: "더보기" };
 var TAB_OF = { insta: "more", set: "more" };   // 더보기 탭 = 인스타 + 설정 칸
@@ -600,7 +631,8 @@ if (!API || !TOKEN) {
   function shBig(v) {   // 마트용 큰 화면 켜고 끄기 (이 휴대폰에만 기억)
     if (v != null) try { localStorage.setItem("n_shbig", v ? "1" : ""); } catch (e) {}
     var on = false; try { on = !!localStorage.getItem("n_shbig"); } catch (e) {}
-    $("sh-c").className = "card" + (on ? " shbig" : ""); $("sh-big").innerHTML = on ? "작게" : "🔍 크게"; return on;
+    if (on) $("sh-c").classList.add("shbig"); else $("sh-c").classList.remove("shbig");   // 다른 탭에서 숨겨 둔 표시(off)는 그대로
+    $("sh-big").innerHTML = on ? "작게" : "🔍 크게"; return on;
   }
   var SHS = [];   // 장보기 묶음 (3-10): 서버 스크립트 속성 shopsets, 두 사람이 같이 씀
   function setsRender() {
@@ -668,12 +700,20 @@ if (!API || !TOKEN) {
   }
   shBig();
   $("sh-big").onclick = function () { shBig(!shBig()); };
-  function shDo(act, q) {
-    $("sh-m").innerHTML = "저장하는 중…";
+  var SH_WAIT = 0, SH_FAIL = false, SH_SRV = "";   // SH_SRV = 서버에 저장된 마지막 목록 (빈 글자 = 아직 못 받음)
+  function shTake(r) { SH = r.shop; SH_SRV = JSON.stringify(SH); if (r.zones) SHZ = r.zones; if (r.sets) SHS = r.sets; if (r.prices) window.SHP = r.prices; }
+  function shDo(act, q, undo) {   // 이어서 누른 것이 모두 끝난 뒤에 서버 목록으로 맞춤. undo: 실패했을 때 할 일
+    if (!SH_WAIT) SH_FAIL = false;
+    SH_WAIT++;
+    $("sh-m").className = "msg"; $("sh-m").innerHTML = "저장하는 중…";
     var who = ""; try { who = JSON.parse(localStorage.getItem("f_who") || '""'); } catch (e) {}   // 냉장고 앱에서 고른 이름 (넣은 사람·장 본 사람 표시용)
     call("type=shop&act=" + act + q + (who ? "&by=" + encodeURIComponent(who) : ""), function (r) {
-      if (!r || !r.shop) { $("sh-m").innerHTML = "저장하지 못했어요. 다시 해 주세요."; return; }
-      SH = r.shop; if (r.zones) SHZ = r.zones; if (r.sets) SHS = r.sets; if (r.prices) window.SHP = r.prices; shRender(); $("sh-m").innerHTML = "저장했어요 · 아이패드에 1분 안에 보여요";
+      SH_WAIT--;
+      if (r && r.shop) { var now = SH; shTake(r); if (SH_WAIT) SH = now; } else { SH_FAIL = true; if (undo) undo(); }
+      if (SH_WAIT) return;
+      if (SH_SRV) { SH = JSON.parse(SH_SRV); shRender(); }
+      if (SH_FAIL) { $("sh-m").className = "msg err"; $("sh-m").innerHTML = "저장하지 못했어요. 다시 해 주세요."; return; }
+      $("sh-m").className = "msg ok"; $("sh-m").innerHTML = "저장했어요 · 아이패드에 1분 안에 보여요";
       if (r.have && r.have.length) { var hv = []; for (var i = 0; i < r.have.length; i++) hv.push(esc(r.have[i].msg)); $("sh-m").innerHTML += "<br>🧊 냉장고에 있어요: " + hv.join(", "); }   // 냉장고 재고 (Fridge.gs frHave)
     });
   }
@@ -687,16 +727,17 @@ if (!API || !TOKEN) {
       "복사했어요 · 아래 ⑤에서 붙여 넣어요" + (who ? " (넣은 사람: " + esc(who) + ")" : " (넣은 사람 이름 없이 · 냉장고 앱에서 이름을 고른 뒤 다시 복사하면 이름이 남아요)"));
   };
   $("vc-copy2").onclick = function () { vcCopy(API + "?type=fridge&act=say&fmt=text&token=" + encodeURIComponent(TOKEN), "vc-m2", "복사했어요 · 아래 ③에서 붙여 넣어요"); };   // 시리 '냉장고 뭐 있어'
-  function shAdd() { var v = $("sh-in").value.replace(/^\s+|\s+$/g, ""); if (!v) return; $("sh-in").value = ""; shDo("add", "&item=" + encodeURIComponent(v)); }
+  function shAdd() { var v = $("sh-in").value.replace(/^\s+|\s+$/g, ""); if (!v) return; $("sh-in").value = ""; shDo("add", "&item=" + encodeURIComponent(v), function () { if (!$("sh-in").value) $("sh-in").value = v; }); }   // 실패하면 적은 글을 돌려줌
   $("sh-b").onclick = shAdd;
   $("sh-in").onkeydown = function (e) { if (e.keyCode === 13) { e.preventDefault(); shAdd(); } };
-  call("type=shop", function (r) { if (r && r.shop) { SH = r.shop; if (r.zones) SHZ = r.zones; if (r.sets) SHS = r.sets; if (r.prices) window.SHP = r.prices; shRender(); } else $("sh-l").innerHTML = "<div class='none'>불러오지 못했어요</div>"; });
+  function shLoad() { call("type=shop", function (r) { if (r && r.shop) { if (!SH_WAIT) { shTake(r); shRender(); } } else if (!SH) retryBox("sh-l", "불러오지 못했어요", shLoad); }); }
+  shLoad();
   /* ---------- 인스타 '오늘 반응할 글' (Insta.gs): 누르면 인스타에서 열림, '했어요'로 목록에서 빼기 ---------- */
   // 가장 최근의 오후 7시 반(맥 스튜디오 lib/engage.ts lastSlot과 같은 셈). 그 뒤에 받은 목록이 없으면 맥이 꺼져 있었던 것
   function igSlot() { var d = new Date(); d.setHours(19, 30, 0, 0); if (d > new Date()) d.setDate(d.getDate() - 1); return d; }
   function igRender(g) {
     setBadge("insta", g && g.picks ? g.picks.length : 0);
-    if (!g || !g.picks) { $("ig-l").innerHTML = "<div class='none'>불러오지 못했어요</div>"; return; }
+    if (!g || !g.picks) { retryBox("ig-l", "불러오지 못했어요", function () { call("type=insta", igRender); }); return; }
     var s = igSlot(), miss = (g.at || 0) < s.getTime() ? "<div class='none' style='color:#C2410C'>⚠️ " + (s.getMonth() + 1) + "/" + s.getDate() + " 오후 7시 반 글 찾기가 안 됐어요. 맥북이 잠들었거나 스튜디오가 멈췄을 수 있어요. 스튜디오 홈을 한 번 열면 바로 찾아서 보내요." + (g.picks.length ? " 아래는 지난번 목록이에요." : "") + "</div>" : "";
     var foot = igFoot(g);
     if (!g.picks.length) { $("ig-l").innerHTML = (miss || "<div class='none'>오늘 반응할 글이 없어요</div>") + foot; igMoreBind(); return; }
@@ -799,6 +840,7 @@ if (!API || !TOKEN) {
     }
     TN_ARM = ""; TN_MORE = false; TN_SEL = "";
     tnRender("저장하는 중…");
+    var lk = document.querySelectorAll("#tn-b button, #tn-d button"); for (var j = 0; j < lk.length; j++) lk[j].disabled = true;   // 두 번 눌리지 않게
     call("type=tennis&act=" + (k === "mv" ? "move" : k) + (d ? "&d=" + d : "") + (at ? "&at=" + at : ""), function (r) {
       if (!r || !r.log) { tnRender(r && r.error ? r.error : "저장하지 못했어요. 다시 눌러 주세요"); return; }
       TN = r; tnRender("저장했어요");
@@ -806,7 +848,8 @@ if (!API || !TOKEN) {
   }
   call("type=fuel", function (r) { if (r && r.spots) { window.FUEL = r; sumRender(); } });
   call("type=fridge", function (r) { var f = frSum(r); if (f) { FR = f; frShow(); } });
-  call("type=tennis", function (r) { if (r && r.log) { TN = r; tnRender(); } else $("tn").innerHTML = "<span class='none'>불러오지 못했어요</span>"; });
+  function tnLoad() { call("type=tennis", function (r) { if (r && r.log) { TN = r; tnRender(); } else retryBox("tn", "불러오지 못했어요", tnLoad); }); }
+  tnLoad();
   // 빠른 문구: 누르면 내용 칸에 채움 (보내기는 직접)
   var qb = $("quick").getElementsByTagName("button");
   for (var k = 0; k < qb.length; k++) qb[k].onclick = function () { $("t").value = this.textContent; $("c").textContent = this.textContent.length + "/60"; };
@@ -849,9 +892,11 @@ if (!API || !TOKEN) {
     if (!AW) return;
     var m = this.getAttribute("data-m"), who = $("w").value || "휴대폰";
     $("aw").innerHTML = "<span class='none'>바꾸는 중…</span>";
+    for (var z = 0; z < ab.length; z++) ab[z].disabled = true;
     call("type=setaway&mode=" + m + "&who=" + encodeURIComponent(who) + (m === "auto" ? "" : "&until=" + nextChange(Date.now())), function (d) {
+      for (var z = 0; z < ab.length; z++) ab[z].disabled = false;
       if (d && d.away) { showAway(d.away); $("aw-sch").innerHTML += "<br>아이패드에는 3분 안에 반영돼요."; }
-      else $("aw").innerHTML = "<span class='none'>바꾸지 못했어요. 다시 눌러 주세요.</span>";
+      else { showAway(AW); $("aw-sch").innerHTML = "<span style='color:var(--red)'>바꾸지 못했어요. 다시 눌러 주세요.</span>"; }
     });
   };
   /* ---------- 아침 알림: 홈 화면에 추가한 앱에서만 (아이폰 iOS 16.4 이상) ---------- */
@@ -938,12 +983,12 @@ if (!API || !TOKEN) {
     }
     $("pl").innerHTML = h;
     var b = $("pl").getElementsByTagName("button");
-    for (var j = 0; j < b.length; j++) b[j].onclick = function () { this.disabled = true; call("type=delprep&id=" + encodeURIComponent(this.getAttribute("data-id")), function (d) { if (d && d.prep) showPrep(d.prep); }); };
+    for (var j = 0; j < b.length; j++) b[j].onclick = function () { var el = this; el.disabled = true; el.textContent = "…"; call("type=delprep&id=" + encodeURIComponent(el.getAttribute("data-id")), function (d) { if (d && d.prep) showPrep(d.prep); else { el.disabled = false; el.textContent = "다시 지우기"; } }); };
   }
   function post(body, done) {
     body.token = TOKEN;
     fetch(API, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain;charset=utf-8" } })
-      .then(function (r) { return r.json(); }).then(done).catch(function (e) { done({ error: "연결 실패: " + e.message }); });
+      .then(function (r) { return r.json(); }).then(done).catch(function () { done({ error: "연결이 안 돼요. 인터넷을 확인해 주세요." }); });
   }
   function shrink(file, done) {   // 긴 변 1600px JPEG로 줄여 보냄 (글자는 충분히 읽힘)
     var img = new Image(), url = URL.createObjectURL(file);
@@ -1015,6 +1060,6 @@ if (!API || !TOKEN) {
   setInterval(refresh, 30000);   // 아이패드에서 '확인'을 누르면 여기서도 보이게
 }
 </script>
-<script src="trip.js?v=20261227a"></script>
+<script src="trip.js?v=20261227b"></script>
 </body>
 </html>

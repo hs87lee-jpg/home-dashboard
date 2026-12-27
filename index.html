@@ -737,6 +737,21 @@
   .pb.full { opacity: 0.35; }
   .pick-msg { font-size: 1.56vw; font-weight: 600; color: #D23F3F; min-height: 2.4vw; margin-top: 1vw; }
   .mbtn { padding: 1.4vw 2.4vw; }
+
+  /* ---------- 버튼 공통 규칙: 큰 버튼은 높이 45px·모서리 1.2vw, 작은 알약은 둥글게. 잠긴 버튼·저장 중은 흐리게 ---------- */
+  .mbtn, .st-auto .mbtn { min-height: 4.4vw; }
+  .notice .ackbtn, .metro .mpick { border-radius: 1.2vw; }
+  .pickbtn, .sec-h .go { border-radius: 2vw; }
+  .mbtn[disabled], .busy .mbtn { opacity: 0.4; }
+  .busy .mbtn { pointer-events: none; }
+  .gear { padding: 0.7vw 0.85vw; margin-left: 0.2vw; }
+  .mgo2.hit:after { left: -1.6vw; }
+  /* 브리핑 두 줄: 줄마다 따로 눌리게 (예전엔 누르는 영역이 서로 겹쳤음) */
+  .bstack { margin-top: -1.1vw; margin-bottom: -1.1vw; }   /* 날씨 칸 높이는 그대로 */
+  .bstack .brief-btn { padding: 0.7vw 0 !important; }
+  .bstack .brief-btn.hit:after { top: 0; bottom: 0; left: -1.2vw; }
+  .bstack #brief-btn-day.hit:after { top: -0.8vw; }
+  .bstack #brief-btn-week.hit:after { bottom: -0.8vw; }
 </style>
 </head>
 <body>
@@ -843,7 +858,7 @@
 <div id="dimv" style="display:none"></div>
 <div class="modal no-nav" id="setm" style="display:none">
   <div class="sheet">
-    <div class="mh"><b>설정</b><span class="mh-sub"></span><button class="mbtn" data-act="setclose">닫기</button></div>
+    <div class="mh"><b>설정</b><span class="mh-sub" id="set-msg"></span><button class="mbtn" data-act="setclose">닫기</button></div>
     <div class="st-mode">
       <div class="st-l"><b>절전 모드</b><span id="aw-now"></span></div>
       <span class="sw big2" data-act="awtoggle"><span class="tr"></span></span>
@@ -1223,6 +1238,17 @@ function jsonp(type, cb) {
   s.src = CONFIG.calUrl + (CONFIG.calUrl.indexOf("?") > -1 ? "&" : "?") + "type=" + type +
           "&token=" + encodeURIComponent(CONFIG.calToken) + "&callback=" + cb + "&t=" + new Date().getTime();
   document.body.appendChild(s);
+}
+// 버튼을 눌러 저장할 때: 연결이 안 되거나 20초 안에 답이 없으면 cb(null)로 한 번만 알림 (저절로 불러오는 것은 jsonp 그대로 → 보이던 정보를 지우지 않게)
+var SAVE_N = 0;
+function saveReq(type, cb) {
+  var u = cb + "_" + (++SAVE_N), over = false;
+  var end = function (d) { if (over) return; over = true; clearTimeout(t); window[cb](d || null); };
+  var t = setTimeout(function () { end(null); }, 20000);
+  window[u] = end;
+  type += "&_s=" + SAVE_N;   // 같은 칸을 이어 눌러도 앞의 요청을 지우지 않게
+  jsonp(type, u);
+  $("jsonp-" + type).onerror = function () { end(null); };
 }
 function loadCalendar() {
   if (!CONFIG.calUrl) { CAL_MSG = "주소 뒤에 #api=...&token=... 을 붙여 열면 일정이 나와요"; renderEvents(); return; }
@@ -1922,7 +1948,7 @@ $("mp-q").oninput = renderMPick;
 document.addEventListener("click", function (e) {
   var el = e.target;
   while (el && el !== document && !(el.getAttribute && el.getAttribute("data-act"))) el = el.parentNode;
-  if (!el || el === document) { if (e.target === $("pick")) closePick(); if (e.target === $("mpick")) closeMPick(); if (e.target === $("setm")) $("setm").style.display = "none"; if (e.target === $("prepm")) closePrep(); return; }   // 바깥 어두운 곳을 누르면 닫힘
+  if (!el || el === document) { if (e.target === $("pick")) closePick(); if (e.target === $("mpick")) closeMPick(); if (e.target === $("setm")) { $("setm").style.display = "none"; qrHide(); } if (e.target === $("shopm")) { if ($("shop-in").value) $("shop-in").blur(); else closeShop(); } if (e.target === $("prepm")) closePrep(); return; }   // 바깥 어두운 곳을 누르면 닫힘
   var act = el.getAttribute("data-act");
   if (act === "open") openPick();
   else if (act === "close") closePick();
@@ -1937,9 +1963,9 @@ document.addEventListener("click", function (e) {
   else if (act === "fuelopen") openFuel();
   else if (act === "shopclose") closeShop();
   else if (act === "shopadd") shopAddFromInput();
-  else if (act === "shopchk") shopDo("chk", "&id=" + encodeURIComponent(el.getAttribute("data-id")));
-  else if (act === "shopdel") shopDo("del", "&id=" + encodeURIComponent(el.getAttribute("data-id")));
-  else if (act === "shopclr") shopDo("clr", "");
+  else if (act === "shopchk") shopTap("chk", el.getAttribute("data-id"));
+  else if (act === "shopdel") shopTap("del", el.getAttribute("data-id"));
+  else if (act === "shopclr") shopClear();
   else if (act === "dimtoggle") { try { localStorage.setItem("dimnight", dimOn() ? "0" : "1"); } catch (e) {} renderDimSetting(); }
   else if (act === "tnopen") openTennis();
   else if (act === "tnother") { TN_MORE = !TN_MORE; renderTennis(); }
@@ -1950,8 +1976,8 @@ document.addEventListener("click", function (e) {
     try { localStorage.setItem("prepchk_" + PREP_OPEN.id, JSON.stringify(ck)); } catch (e2) {}
     setClass(el, "on", !!ck[kk]); el.firstChild.innerHTML = ck[kk] ? "✓" : "";
   }
-  else if (act === "prepdone" && PREP_OPEN) { $("prep-msg").innerHTML = "지우는 중…"; jsonp("delprep&id=" + encodeURIComponent(PREP_OPEN.id), "onPrepDel"); }
-  else if (act === "setopen") { renderSettings(); $("setm").style.display = ""; }
+  else if (act === "prepdone" && PREP_OPEN) { $("prep-msg").innerHTML = "지우는 중…"; $("prep-done").disabled = true; saveReq("delprep&id=" + encodeURIComponent(PREP_OPEN.id), "onPrepDel"); }
+  else if (act === "setopen") { $("set-msg").innerHTML = ""; renderSettings(); $("setm").style.display = ""; }
   else if (act === "setclose") { $("setm").style.display = "none"; qrHide(); }
   else if (act === "qrshow") { if ($("qr-box").style.display === "none") qrShow(); else qrHide(); }
   else if (act === "awtoggle") setAwayMode(awayState(Date.now()).away ? "home" : "away");
@@ -2083,16 +2109,20 @@ function renderTennis() {
       "<button class='mbtn pay' data-act='tndo' data-k='pay'>" + (TN_ARM === "pay" ? "한 번 더 누르면 새 " + T.size + "회권 시작" : T.left > 0 ? "💳 결제했어요" : "💳 결제만 했어요") + "</button></div>" : "") +
     "<div class='pd-h'>기록 <span style='font-weight:400'>· 줄을 누르면 지울 수 있어요</span></div><div class='tn-l'>" + (log || "<span>아직 없어요</span>") + "</div>";
 }
+var TN_BUSY = false;   // 저장하는 동안 두 번 눌리지 않게
 function tennisDo(k, d, at) {
   var key = k === "came" ? "came" + d : k === "del" ? "del" + at : k;
   if ((k === "pay" || k === "undo" || k === "del") && TN_ARM !== key) {   // 결제·지우기만 두 번 눌러야 (4회를 다 쓴 뒤 다녀옴은 '결제하고 다녀옴' 한 번)
     TN_ARM = key; renderTennis(); if (TN_ARM_T) clearTimeout(TN_ARM_T);
     TN_ARM_T = setTimeout(function () { TN_ARM = ""; if (TN_OPEN) renderTennis(); }, 4000); return;
   }
+  if (TN_BUSY) return;
+  TN_BUSY = true; setClass($("prep-body"), "busy", true);
   TN_ARM = ""; TN_MORE = false; TN_SEL = ""; $("prep-msg").innerHTML = "저장하는 중…";
-  jsonp("tennis&act=" + k + (d ? "&d=" + d : "") + (at ? "&at=" + at : ""), "onTennis");
+  saveReq("tennis&act=" + k + (d ? "&d=" + d : "") + (at ? "&at=" + at : ""), "onTennis");
 }
 window.onTennis = function (d) {
+  TN_BUSY = false; setClass($("prep-body"), "busy", false);
   if (!d || !d.log) { $("prep-msg").innerHTML = d && d.error ? esc(d.error) : "저장하지 못했어요. 다시 눌러 주세요."; return; }
   $("prep-msg").innerHTML = "저장했어요"; TN_KEY = ""; setTennis(d);
 };
@@ -2151,6 +2181,7 @@ function openPrep(id) {
 }
 function closePrep() { $("prepm").style.display = "none"; PREP_OPEN = null; TN_OPEN = false; FUEL_OPEN = false; $("prep-ttl").innerHTML = "지안이 준비물"; $("prep-done").style.display = ""; }
 window.onPrepDel = function (d) {
+  $("prep-done").disabled = false;
   if (!d || !d.prep) { $("prep-msg").innerHTML = "지우지 못했어요. 다시 눌러 주세요."; return; }
   PREP = d.prep; PREP_KEY = JSON.stringify(d.prep); closePrep(); renderEvents();
 };
@@ -2225,7 +2256,7 @@ function setAwayCfg(a) { if (!a || !a.wk) return; AWAYCFG = a; try { localStorag
 window.onAway = function (d) {
   if (d && d.chime !== undefined) loadChime(d.chime);
   if (d && d.tennis) setTennis(d.tennis);
-  if (d && d.shop) setShop(d.shop);
+  if (d && d.shop && !SHOP_WAIT) setShop(d.shop);   // 저장하는 중이면 방금 누른 표시를 지킴
   if (d) setFr(d.fr);
   if (d && d.prep) { var k = JSON.stringify(d.prep); if (k !== PREP_KEY) { PREP_KEY = k; PREP = d.prep; if (AWAY) renderAway(true); else renderEvents(); } }
   if (d && d.away) setAwayCfg(d.away); if (d && d.notices) window.onNotice(d);
@@ -2340,7 +2371,8 @@ function ringCheck() {
     if (!done) { playChime(); return; }
   }
 }
-function sendAway(q) { if (CONFIG.calUrl) jsonp("setaway&" + q, "onAway"); }
+function sendAway(q) { if (CONFIG.calUrl) { $("set-msg").innerHTML = "저장하는 중…"; saveReq("setaway&" + q, "onAwaySave"); } }
+window.onAwaySave = function (d) { $("set-msg").innerHTML = d && d.away ? "저장했어요" : "저장하지 못했어요. 다시 눌러 주세요."; if (d) window.onAway(d); };
 // 화면을 누르면 10분 동안 켬
 (function () {
   function peek(e) {
@@ -2438,8 +2470,14 @@ function showNotice() {
 function ackNotice(id) {
   for (var i = 0; i < NOTICES.length; i++) if (NOTICES[i].id === id) { var d = new Date(); NOTICES[i].ack = pad(d.getHours()) + ":" + pad(d.getMinutes()); }
   showNotice();
-  if (CONFIG.calUrl && id) jsonp("acknotice&id=" + encodeURIComponent(id), "onNotice");
+  if (CONFIG.calUrl && id) saveReq("acknotice&id=" + encodeURIComponent(id), "onAck");
 }
+window.onAck = function (d) {
+  if (d && d.notices) { window.onNotice(d); return; }
+  for (var i = 0; i < NOTICES.length; i++) NOTICES[i].ack = "";   // 저장 못 함 → 다시 누를 수 있게
+  showNotice();
+  var b = $("notice").querySelector(".ackbtn"); if (b) b.innerHTML = "저장 못 함 · 다시";
+};
 function eventsOn(day) { // 해당 날짜에 걸친 일정 (공휴일 제외)
   var out = [], d0 = new Date(day.getFullYear(), day.getMonth(), day.getDate()), d1 = new Date(d0.getTime() + 86400000);
   if (!EVENTS) return out;
@@ -2749,19 +2787,47 @@ function renderShopModal() {
   for (var k = 0; k < b.length; k++) h += row(b[k]);
   $("shop-l").innerHTML = h || "<div class='shop-sub'>살 것이 없어요. 위 칸에 적어 넣어 주세요.</div>";
 }
-function shopDo(act, q) {
+// 누르면 먼저 바꿔 보여 주고 저장. 이어서 누른 것이 모두 끝난 뒤에 서버 목록으로 맞추고, 하나라도 실패하면 저장된 목록으로 되돌림
+var SHOP_WAIT = 0, SHOP_FAIL = false, SHOP_SRV = null, SHOP_ADD = "";
+function shopDo(act, q, L) {
+  if (!SHOP_WAIT) { SHOP_FAIL = false; SHOP_SRV = SHOP || []; }
+  SHOP_WAIT++;
   $("shop-msg").innerHTML = "저장하는 중…";
-  jsonp("shop&act=" + act + q, "onShop");
+  if (L) setShop(L);
+  saveReq("shop&act=" + act + q, "onShop");
+}
+function shopTap(act, id) {
+  var L = [], src = SHOP || [];
+  for (var i = 0; i < src.length; i++) {
+    if (src[i].id !== id) L.push(src[i]);
+    else if (act === "chk") { var x = JSON.parse(JSON.stringify(src[i])); x.done = x.done ? 0 : Date.now(); L.push(x); }
+  }
+  shopDo(act, "&id=" + encodeURIComponent(id), L);
+}
+function shopClear() {
+  var L = [], src = SHOP || [];
+  for (var i = 0; i < src.length; i++) if (!src[i].done) L.push(src[i]);
+  if (L.length === src.length) { $("shop-msg").innerHTML = "산 것이 없어요"; return; }
+  shopDo("clr", "", L);
 }
 window.onShop = function (d) {
-  if (!d || !d.shop) { $("shop-msg").innerHTML = "저장하지 못했어요. 다시 해 주세요."; return; }
+  SHOP_WAIT--;
+  if (d && d.shop) SHOP_SRV = d.shop; else SHOP_FAIL = true;
+  if (SHOP_WAIT) return;
+  SHOP_KEY = ""; setShop(SHOP_SRV);
+  if (SHOP_FAIL) {
+    $("shop-msg").innerHTML = "저장하지 못했어요. 다시 해 주세요.";
+    if (SHOP_ADD && !$("shop-in").value) $("shop-in").value = SHOP_ADD;   // 적은 글은 돌려줌
+    SHOP_ADD = ""; return;
+  }
+  SHOP_ADD = "";
   var hv = [];
   if (d.have) for (var i = 0; i < d.have.length; i++) hv.push(esc(d.have[i].msg));
-  $("shop-msg").innerHTML = hv.length ? "🧊 " + hv.join(" / ") : "저장했어요"; SHOP_KEY = ""; setShop(d.shop);
+  $("shop-msg").innerHTML = hv.length ? "🧊 " + hv.join(" / ") : "저장했어요";
 };
 function shopAddFromInput() {
   var v = $("shop-in").value.replace(/^\s+|\s+$/g, ""); if (!v) return;
-  $("shop-in").value = "";
+  $("shop-in").value = ""; SHOP_ADD = v;
   shopDo("add", "&item=" + encodeURIComponent(v));
 }
 
@@ -2935,7 +3001,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261225233850";
+var PAGE_VERSION = "20261227230855";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
