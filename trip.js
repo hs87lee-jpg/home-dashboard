@@ -67,6 +67,7 @@
   ".tr-bar i { display: block; height: 100%; background: #1C9467; border-radius: 3px; }",
   ".tr-badge { flex: none; font-size: 13px; font-weight: 800; border-radius: 10px; padding: 5px 9px; background: var(--ink); color: var(--mist); }",
   ".tr-badge.before { background: #FFF1E0; color: #B45309; } .tr-badge.during { background: #E3F4EC; color: #1C6B4A; }",
+  ".tr-top { display: flex; gap: 20px; margin: -4px 0 12px; border-bottom: 1px solid #E5E8EB; } .tr-top button { min-height: 44px; border: 0; border-bottom: 3px solid transparent; background: none; padding: 0 2px; font: 700 17px/1 var(--ff); color: var(--mist); } .tr-top button.on { color: var(--foam); border-color: var(--city); } .tr-top small { font-size: 13px; color: var(--city); }",
   ".tr-back { border: 0; background: none; color: var(--city); font: 600 16px/1 var(--ff); min-height: 44px; padding: 0 12px 0 0; margin-top: -8px; }",
   ".tr-hero { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }",
   ".tr-hero > div { flex: 1; }",
@@ -281,6 +282,10 @@ function trCard(t) {
     (ln ? "<span class='tr-lim'>⏰ 놓치면 안 될 일정 " + ln + "개</span>" : "") +
     "</div><span class='tr-badge " + st.k + "'>" + st.s + "</span></div>";
 }
+function trTop() {   // 여행 | 가 볼 곳
+  var sp = TR_VIEW === "spots", n = SPOTS.filter(function (s) { return !s.st && !trSpotPast(s); }).length;
+  return "<div class='tr-top'><button data-e='back' class='" + (sp ? "" : "on") + "'>여행</button><button data-e='spots' class='" + (sp ? "on" : "") + "'>가 볼 곳" + (n ? " <small>" + n + "</small>" : "") + "</button></div>";
+}
 function trRenderList() {
   var now = [], past = [], h = "", today = ymd(new Date());
   TRIPS.slice().sort(function (a, b) { return a.start < b.start ? -1 : 1; }).forEach(function (t) { (t.end < today ? past : now).push(t); });
@@ -300,11 +305,7 @@ function trRenderList() {
     if (TR_PAST) past.reverse().forEach(function (t) { h += trCard(t); });
     h += "</div>";
   }
-  if (SPOTS.length) {
-    var left = SPOTS.filter(function (s) { return !s.st && !trSpotPast(s); }).length;
-    h = "<div class='card'><div class='tr-card' data-e='spots'><div class='tr-emo'>🪴</div><div class='tr-cb'><div class='tr-ct'>가 볼 곳</div><div class='tr-cd'>아직 안 간 곳·이야기 " + left + "개</div></div><span class='tr-cd'>›</span></div></div>" + h;
-  }
-  $("tr").innerHTML = trOffH() + h;
+  $("tr").innerHTML = trOffH() + trTop() + h;
   if (!document.querySelector("[data-tab=trip].off")) $("ttl").textContent = "여행";   // 다른 탭을 보고 있을 때 제목을 바꾸지 않게
 }
 /* ----- 여행 위쪽: 돌아가기 · 이름 · [준비][일정][후보] ----- */
@@ -714,7 +715,7 @@ function trRenderSpots() {
   }
   rest = rest.filter(function (s) { return !trSpotPast(s); }).concat(rest.filter(trSpotPast));
   if (!document.querySelector("[data-tab=trip].off")) $("ttl").textContent = "가 볼 곳";
-  h = "<button class='tr-back' data-e='back'>‹ 여행 목록</button><div class='seg tr-seg'>" + ["가게", "맛집", "행사", "이야기"].map(function (k) {
+  h = trTop() + "<div class='seg tr-seg'>" + ["가게", "맛집", "행사", "이야기"].map(function (k) {
     return "<button data-e='spk' data-v='" + k + "' class='" + (SP_K === k ? "on" : "") + "'>" + (k === "가게" ? "식물" : k) + " <small>" + SPOTS.filter(function (s) { return s.kind === k; }).length + "</small></button>"; }).join("") + "</div>";
   if (SP_K !== "이야기") h += "<div class='tr-chips'>" + ["", "부산", "김해", "경남", "서울"].concat(K.map(function (s) { return s.area; }).filter(function (a, i, l) { return a && !/^(부산|김해|경남|서울)$/.test(a) && l.indexOf(a) === i; })).map(function (a) {
     return "<button data-e='spa' data-v='" + a + "' class='" + (SP_A === a ? "on" : "") + "'>" + (a || "전체") + " " + K.filter(function (s) { return !a || s.area === a; }).length + "</button>"; }).join("") + "</div>";

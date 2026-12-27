@@ -179,6 +179,13 @@
   .qa-pk button.on { background: #2B6FE6; color: #fff; font-weight: 700; } .qa-pk .rs { background: none; color: #8B95A1; text-decoration: underline; }
   .qa button:active, .qa label:active { background: #E7EFFD; }
   /* 부엌 냉장고 카드 */
+  [hidden] { display: none !important; }
+  .mo { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; }
+  .mo + .mo { border-top: 1px solid #F2F4F6; }
+  .mo i { flex: none; width: 28px; font-style: normal; font-size: 22px; text-align: center; } .mo span { flex: 1; min-width: 0; }
+  .mo b { display: block; font-size: 16px; font-weight: 700; } .mo small { font-size: 13px; color: var(--mist); } .mo em { font-style: normal; color: #B0B8C1; font-size: 20px; }
+  #mo-l .card { padding-top: 6px; padding-bottom: 6px; } .mo:active { background: #F2F4F6; }
+  .co-b { width: 100%; min-height: 44px; margin-top: 12px; border: 0; border-radius: 12px; background: #E7EFFD; color: var(--city); font: 700 15px/1 var(--ff); }
   .fr-h { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; }
   .fr-h > span { flex: none; width: 44px; height: 44px; border-radius: 12px; background: #E7EFFD; color: var(--city); display: flex; align-items: center; justify-content: center; }
   .fr-h svg { width: 24px; height: 24px; }
@@ -219,6 +226,10 @@
 <div class="ipst" id="ipst">아이패드 상태 확인 중…</div>
 
 <div id="app">
+  <div class="card" data-tab="notice">
+    <div class="ch">오늘 챙길 것</div>
+    <div id="sum"><div class="none">불러오는 중…</div></div>
+  </div>
   <div class="qa" data-tab="notice">
     <button data-k="compose" data-go="compose"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><b>공지 쓰기</b></button>
     <label for="ph" id="qa-ph" data-k="ph"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><b>가정통신문</b><small>사진 → 준비물</small></label>
@@ -228,18 +239,15 @@
     <button data-k="shop" data-go="shop"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><b>장보기</b><small id="qa-sh"></small></button>
     <button data-k="trip" data-go="trip" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19h19M3 12l4.5 1.5L17 8.5a1.8 1.8 0 0 1 2.5 2.4L8 17l-4-1.5z"/></svg><b>여행</b><small>일정·준비</small></button>
     <button data-k="jian" data-go="jian" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><b>지안</b><small>준비물·테니스</small></button>
-    <button data-k="insta" data-go="more" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/></svg><b>인스타</b><small>반응할 글</small></button>
+    <button data-k="insta" data-go="insta" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/></svg><b>인스타</b><small>반응할 글</small></button>
     <button data-k="addshop" data-go="shopin" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><b>장보기에 넣기</b></button>
   </div>
   <div class="card" data-tab="notice">
     <div class="now-h">아이패드에 떠 있는 공지</div>
     <div id="l"><div class="none">불러오는 중…</div></div>
+    <button class="co-b" id="co-b" aria-expanded="false" aria-controls="compose">＋ 새 공지 쓰기</button>
   </div>
-  <div class="card" data-tab="notice">
-    <div class="ch">오늘 챙길 것</div>
-    <div id="sum"><div class="none">불러오는 중…</div></div>
-  </div>
-  <div class="card" data-tab="notice" id="compose">
+  <div class="card" data-tab="notice" id="compose" hidden>
     <div class="ch">새 공지</div>
     <div class="quick" id="quick">
       <button>늦어요</button><button>저녁 먹고 와요</button><button>택배 왔어요</button><button>곧 도착해요</button><button>장 보고 올게요</button><button>오늘 외식해요</button>
@@ -272,14 +280,23 @@
     <div id="sh-l"><div class="none">불러오는 중…</div></div>
     <div class="msg" id="sh-m"></div>
   </div>
-  <div class="grp" data-tab="set">거실 아이패드 · 알림</div>
-  <div class="card" data-tab="set">
+  <div data-tab="more" id="mo-l">
+    <div class="card"><button class="mo" data-m="insta"><i aria-hidden="true">🌿</i><span><b>인스타 반응할 글</b><small id="mo-ig">오늘 좋아요·댓글 남길 글</small></span><em aria-hidden="true">›</em></button></div>
+    <div class="grp">이 휴대폰</div>
+    <div class="card"><button class="mo" data-m="push"><i aria-hidden="true">🔔</i><span><b>아침 알림</b><small>켜기·끄기, 받을 시간</small></span><em aria-hidden="true">›</em></button><button class="mo" data-m="quick"><i aria-hidden="true">⭐</i><span><b>홈 바로가기 고르기</b><small>홈에 보일 버튼과 순서</small></span><em aria-hidden="true">›</em></button></div>
+    <div class="grp">거실 아이패드</div>
+    <div class="card"><button class="mo" data-m="away"><i aria-hidden="true">🌙</i><span><b>절전모드</b><small>시계 화면으로 바꾸기</small></span><em aria-hidden="true">›</em></button><button class="mo" data-m="voice"><i aria-hidden="true">🔊</i><span><b>알림 목소리</b><small>내 목소리로 녹음, 들어보기</small></span><em aria-hidden="true">›</em></button></div>
+    <div class="grp">시리로 말하기</div>
+    <div class="card"><button class="mo" data-m="siri"><i aria-hidden="true">🎙️</i><span><b>장보기 넣기</b><small>단축어 만드는 방법</small></span><em aria-hidden="true">›</em></button><button class="mo" data-m="ask"><i aria-hidden="true">🧊</i><span><b>냉장고에 뭐 있는지 묻기</b><small>단축어 만드는 방법</small></span><em aria-hidden="true">›</em></button></div>
+  </div>
+  <button class="tr-back" data-tab="more" id="mo-b" hidden>‹ 더보기</button>
+  <div class="card" data-tab="more" data-p="away">
     <div class="now-h">아이패드 절전모드 <span style="font-size:12px">(어두운 큰 시계 화면으로 바꾸고 불러오기를 멈춰 배터리·발열을 줄여요)</span></div>
     <div class="aw-st" id="aw"><span class="none">불러오는 중…</span></div>
     <div class="aw-b"><button data-m="away">절전 (시계만)</button><button data-m="home">화면 켜기</button><button data-m="auto">자동</button></div>
     <div class="aw-sch" id="aw-sch"></div>
   </div>
-  <div class="card" data-tab="set">
+  <div class="card" data-tab="more" data-p="voice">
     <div class="now-h">알림 목소리 <span style="font-size:12px">(아이패드가 '띵동' 다음에 틀어요)</span></div>
     <div class="aw-st" id="vc"><span class="none">불러오는 중…</span></div>
     <div class="aw-b" id="vc-b"></div>
@@ -299,12 +316,11 @@
     <div class="quick" id="tn-d" style="display:none;margin:4px 0 0"></div>
     <div id="tn-l" style="margin-top:6px"></div>
   </div>
-  <div class="grp" data-tab="insta">인스타</div>
-  <div class="card" data-tab="insta">
+  <div class="card" data-tab="more" data-p="insta">
     <div class="now-h">🌿 오늘 반응할 인스타 글 <span style="font-size:12px">(맥 스튜디오가 아침마다 골라 줘요 · 좋아요·댓글은 직접)</span></div>
     <div id="ig-l" class="ig"><div class="none">불러오는 중…</div></div>
   </div>
-  <div class="card vc" data-tab="set">
+  <div class="card vc" data-tab="more" data-p="siri">
     <div class="now-h">🎙️ 시리로 장보기 넣기 <span style="font-size:12px">("시리야, 장보기 넣기" → "우유랑 계란" → "우유, 계란 넣었어요" · 휴대폰마다 한 번 만들어요, 5분)</span></div>
     <button class="shoot" id="vc-copy" style="width:100%;border:0">① 단축어용 주소 복사하기</button>
     <div class="msg" id="vc-m"></div>
@@ -327,7 +343,7 @@
     </div>
     <div class="warn">주소에 우리 집 연결 키가 들어 있어요. 다른 사람에게 보내지 마세요. 넣은 사람은 냉장고 앱에서 고른 이름으로 남아요(복사할 때 기준).</div>
   </div>
-  <div class="card vc" data-tab="set">
+  <div class="card vc" data-tab="more" data-p="ask">
     <div class="now-h">🧊 시리에게 냉장고 묻기 <span style="font-size:12px">("시리야, 냉장고 뭐 있어" → "오늘까지 두부. 3일 안에 우유, 애호박. 모두 14가지 있어요" · 2분)</span></div>
     <button class="shoot" id="vc-copy2" style="width:100%;border:0">① 묻기용 주소 복사하기</button>
     <div class="msg" id="vc-m2"></div>
@@ -339,11 +355,11 @@
     </ol>
     <div class="vc-t">계란처럼 한 가지가 있는지 궁금하면 위 ‘장보기 넣기’로 말해 보세요. 이미 있으면 “계란 · 냉장에 8개 있어요”라고 같이 알려 줘요(장보기에는 들어가요).</div>
   </div>
-  <div class="card" data-tab="set">
+  <div class="card" data-tab="more" data-p="quick">
     <div class="now-h">홈 바로가기 고르기 <span style="font-size:12px">(누른 순서대로 홈 맨 위에 보여요 · 이 휴대폰에만 저장)</span></div>
     <div class="qa-pk" id="qa-pk"></div>
   </div>
-  <div class="card" data-tab="set">
+  <div class="card" data-tab="more" data-p="push">
     <div class="now-h">아침 알림 <span style="font-size:12px">(공지 · 오늘 가족 일정 · 지안이 준비물 · 냉장고 오늘까지 먹을 것 · 인스타 반응할 글(전날 저녁 7시 반에 고른 것))</span></div>
     <div class="aw-st" id="pu"><span class="none">확인하는 중…</span></div>
     <div class="aw-b" id="pu-b"></div>
@@ -352,9 +368,9 @@
 
 <nav class="tabbar" id="tabbar" aria-label="메뉴">
   <button data-t="notice"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5L12 4l8 7.5"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5h3v5H17a1 1 0 0 0 1-1v-9"/></svg><span>홈</span></button>
-  <button data-t="trip" id="tb-trip"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5L4 11l1.5-1.5 6.5.8 4.6-4.6a1.8 1.8 0 0 1 2.6 2.6l-4.6 4.6.8 6.5L14 21l-2.5-6.5"/><path d="M8 16l-3 3"/></svg><span>여행</span></button>
   <button data-t="shop"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><span>부엌</span><b class="bd" id="bd-shop"></b></button>
   <button data-t="jian"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.8 14.2a4 4 0 0 0 6.4 0"/><circle cx="9.3" cy="10.3" r=".6" fill="currentColor"/><circle cx="14.7" cy="10.3" r=".6" fill="currentColor"/></svg><span>지안</span></button>
+  <button data-t="trip" id="tb-trip"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5L4 11l1.5-1.5 6.5.8 4.6-4.6a1.8 1.8 0 0 1 2.6 2.6l-4.6 4.6.8 6.5L14 21l-2.5-6.5"/><path d="M8 16l-3 3"/></svg><span>여행</span></button>
   <button data-t="more"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/></svg><span>더보기</span><b class="bd" id="bd-insta"></b></button>
 </nav>
 <script>
@@ -427,18 +443,32 @@ function show(list) {
 }
 function nFail(b, t, d) { if (b) b.disabled = false; $("nm").textContent = t + (d && d.error ? d.error : ""); }
 /* 탭: 고른 탭만 보여 주고, 다음에 열 때도 그 탭으로 */
-var TABS = { notice: "오늘", trip: "여행", shop: "부엌", jian: "지안", more: "더보기" };
-var TAB_OF = { insta: "more", set: "more" };   // 더보기 탭 = 인스타 + 설정 칸
+var TABS = { notice: "오늘", shop: "부엌", jian: "지안", trip: "여행", more: "더보기" };
+var TAB_OF = { insta: "more", set: "more" };   // insta = 더보기 안의 인스타 화면, set = 예전에 저장된 값
+/* 더보기: 처음엔 목록(#mo-l), 줄을 누르면 그 화면(data-p) 하나만 */
+function moShow(p) {
+  var cs = document.querySelectorAll("[data-p]"), t = "더보기", b = p && document.querySelector("[data-m=" + p + "] b");
+  for (var i = 0; i < cs.length; i++) cs[i].hidden = cs[i].getAttribute("data-p") !== p;
+  if (b) t = b.textContent;
+  document.getElementById("mo-l").hidden = !!p; document.getElementById("mo-b").hidden = !p;
+  document.getElementById("ttl").textContent = t; window.scrollTo(0, 0);
+}
+function coOpen(on) {   // 홈의 새 공지 칸 펼치기·접기
+  var b = document.getElementById("co-b"); document.getElementById("compose").hidden = !on;
+  b.textContent = on ? "새 공지 접기" : "＋ 새 공지 쓰기"; b.setAttribute("aria-expanded", on ? "true" : "false");
+}
 function showTab(t) {
+  var page = t === "insta" ? t : "";
   t = TAB_OF[t] || t;
   if (!TABS[t]) t = "notice";
   var els = document.querySelectorAll("[data-tab]");
-  for (var i = 0; i < els.length; i++) { var dt = els[i].getAttribute("data-tab"); els[i].className = els[i].className.replace(/\s*\boff\b/g, "") + ((TAB_OF[dt] || dt) === t ? "" : " off"); }
+  for (var i = 0; i < els.length; i++) { var dt = els[i].getAttribute("data-tab"); els[i].className = els[i].className.replace(/\s*\boff\b/g, "") + (dt === t ? "" : " off"); }
   var bs = document.querySelectorAll("#tabbar button");
   for (var j = 0; j < bs.length; j++) bs[j].className = bs[j].getAttribute("data-t") === t ? "on" : "";
   document.getElementById("ttl").textContent = TABS[t];
   try { localStorage.setItem("n_tab", t); } catch (e) {}
   window.scrollTo(0, 0);
+  if (t === "more") moShow(page);
   if (t === "trip" && window.TRIPS) { TRIP_JUMP = true; trRender(); }
 }
 /* 홈 바로가기 고르기: localStorage n_qa = 고른 순서의 키 목록 (없으면 처음 6칸) */
@@ -467,7 +497,7 @@ function goTo(g) {
     alert("⛽ 고급휘발유 · " + (f.at || "") + " 기준\n\n" + t + (f.avg ? "\n\n부산 평균 " + f.avg.p.toLocaleString() + "원" : "")); return; }
   if (g.indexOf("f:") === 0) { location.href = "fridge.html" + (g === "f:stock" ? "" : "?v=" + g.slice(2)); return; }
   if (g === "shopin") { showTab("shop"); setTimeout(function () { document.getElementById("sh-in").focus(); }, 300); return; }
-  if (g === "compose") { showTab("notice"); var c = document.getElementById("compose"); c.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { document.getElementById("t").focus(); }, 350); return; }
+  if (g === "compose") { showTab("notice"); coOpen(true); var c = document.getElementById("compose"); c.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { document.getElementById("t").focus(); }, 350); return; }
   showTab(g);
 }
 /* 냉장고 요약: 냉장고 앱이 이 휴대폰에 남긴 목록(f_cache)을 먼저 쓰고, 서버에서 새로 받아 오면 바꿈 */
@@ -503,19 +533,23 @@ function sumRender() {
   if (window.TN) row(TN.left > 0 ? "#8B95A1" : "#E8590C", "테니스", TN.used + "/" + TN.size + "회" + (TN.left > 0 ? " · " + TN.left + "회 남음" : " · 결제 필요"), "jian", TN.left <= 0);
   row(FR && (FR.over || FR.soon) ? "#E8590C" : "#8B5CF6", "냉장고", !FR ? "재고·기한 보기" : FR.over || FR.soon ? (FR.names.length ? e(FR.names.join("·")) + " 먼저 · " : "") + "급한 것 " + (FR.over + FR.soon) + "개" : "급한 것 없어요 · 재고 " + FR.n + "개", "f:stock", FR && FR.over > 0);
   if (FR && FR.ib) row("#2B6FE6", "장 본 것", FR.ib + "개 재고로 넣을 것", "f:stock");
-  if (window.IGN) row("#12A06A", "인스타", IGN + "개 반응할 글", "more");
+  if (window.IGN) row("#12A06A", "인스타", IGN + "개 반응할 글", "insta");
   if (window.FUEL && FUEL.spots && FUEL.spots.length) row("#8B95A1", "고급유", FUEL.spots.map(function (x) { return e(x.name) + " " + (x.top || [x.min]).map(function (o) { return o.p.toLocaleString(); }).join(" · "); }).join("<br>"), "fuel");
   el.innerHTML = rows.join("");
   var bs = el.getElementsByTagName("button");
   for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { goTo(this.getAttribute("data-go")); };
 }
 function setBadge(t, n) {
-  if (t === "insta") { window.IGN = n; sumRender(); }
+  if (t === "insta") { window.IGN = n; sumRender(); document.getElementById("mo-ig").textContent = n ? "오늘 반응할 글 " + n + "개" : "오늘 좋아요·댓글 남길 글"; }
   if (t === "shop") { var q = document.getElementById("qa-sh"); if (q) q.textContent = n ? n + "개 남음" : "살 것 없음"; }
   var b = document.getElementById("bd-" + t); if (!b) return; b.textContent = n > 9 ? "9+" : n; b.className = "bd" + (n > 0 ? " on" : ""); }
 (function () {
   var bs = document.querySelectorAll("#tabbar button");
   for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { showTab(this.getAttribute("data-t")); };
+  var ms = document.querySelectorAll("[data-m].mo");
+  for (var m = 0; m < ms.length; m++) ms[m].onclick = function () { moShow(this.getAttribute("data-m")); };
+  document.getElementById("mo-b").onclick = function () { moShow(""); };
+  document.getElementById("co-b").onclick = function () { var on = document.getElementById("compose").hidden; if (on) goTo("compose"); else coOpen(false); };
   var gs = document.querySelectorAll("[data-go]");
   for (var g = 0; g < gs.length; g++) gs[g].onclick = function () { goTo(this.getAttribute("data-go")); };
   document.getElementById("ph").addEventListener("change", function () { if (this.files && this.files.length) showTab("jian"); });
@@ -1060,6 +1094,6 @@ if (!API || !TOKEN) {
   setInterval(refresh, 30000);   // 아이패드에서 '확인'을 누르면 여기서도 보이게
 }
 </script>
-<script src="trip.js?v=20261227b"></script>
+<script src="trip.js?v=20261227c"></script>
 </body>
 </html>
