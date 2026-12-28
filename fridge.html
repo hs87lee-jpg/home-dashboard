@@ -213,7 +213,7 @@ let WHO = ls.get('f_who', '');
 let D = ls.get('f_cache', null);        // {items, inbox, dict, soon, today}
 let Q = ls.get('f_queue', []);          // 저장 대기열 [{k:'fridge'|'shop', act, p, tmp?}]
 const UI = { view: 'stock', tab: '전체', sort: ls.get('f_sort', 'exp'), q: '', open: null };
-if (START_V === 'add' || START_V === 'menu') { UI.view = START_V; history.replaceState(null, '', location.pathname); }   // 가족앱 바로가기(?v=add|menu)
+if (['add', 'menu', 'stats', 'set'].includes(START_V)) { UI.view = START_V; history.replaceState(null, '', location.pathname); }   // 가족앱 바로가기(?v=add|menu|stats|set)
 let seq = 0;
 
 function call(params) {
@@ -1028,6 +1028,7 @@ render();
 if (API && TOKEN) {
   if (!WHO) whoSheet();
   if (Q.length) flush(); else load();
+  if (UI.view === 'stats') statsLoad(); else if (UI.view === 'set') undoLoad();
   setInterval(() => { if (document.visibilityState === 'visible' && !$('#modal').innerHTML && !sw && ![...document.querySelectorAll('.row .fg')].some((f) => f.style.transform) && document.activeElement?.tagName !== 'INPUT') { if (Q.length) flush(); else load(); } }, 25000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (Q.length) flush(); else load(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden && bcCam) close(); });   // 다른 앱으로 가면 카메라 끔

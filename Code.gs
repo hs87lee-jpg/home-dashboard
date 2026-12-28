@@ -37,7 +37,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   var cb = /^[A-Za-z_][A-Za-z0-9_]*$/.test(p.callback || '') ? p.callback : 'onData';
   if (p.type === 'memo') return p.token === TOKEN ? noticePage(p.token) : ContentService.createTextOutput('주소가 올바르지 않아요');
-  if (p.token !== TOKEN) return p.fmt === 'text' ? ContentService.createTextOutput('연결 키가 맞지 않아요. 가족앱 더보기에서 주소를 다시 복사해 단축어에 붙여 주세요') : out(cb, { error: 'unauthorized' });   // 시리가 읽어 줄 말
+  if (p.token !== TOKEN) return p.fmt === 'text' ? ContentService.createTextOutput('연결 키가 맞지 않아요. 가족앱 전체 메뉴에서 주소를 다시 복사해 단축어에 붙여 주세요') : out(cb, { error: 'unauthorized' });   // 시리가 읽어 줄 말
   try {
     if (p.type === 'bus') return out(cb, getBus());
     if (p.type === 'year') return out(cb, getYearStats());
