@@ -1238,7 +1238,8 @@ function ttText(stopName, line) {
   for (var i = 0; i < times.length && nx.length < 2; i++) if (times[i] >= cur) nx.push(times[i]);
   if (!nx.length) return { min: null, text: "오늘 운행 끝<br>첫차 " + times[0], short: "운행 끝 · 첫차 " + times[0] };
   var p = nx[0].split(":"), left = (+p[0]) * 60 + (+p[1]) - (now.getHours() * 60 + now.getMinutes());
-  return { min: left, text: src + " " + nx[0] + (nx[1] ? "<br>그다음 " + nx[1] : " · 막차"), short: (src === "익힌 시간" ? "예상" : "시간표") + (nx[1] ? " · 다음 " + nx[1] : " · 막차") };
+  // at: 한 시간 넘게 남았을 때 분 대신 보여 줄 시각
+  return { min: left, at: left > 60 ? nx[0].replace(/^0/, "") : "", first: nx[0] === times[0], text: src + " " + nx[0] + (nx[1] ? "<br>그다음 " + nx[1] : " · 막차"), short: (src === "익힌 시간" ? "예상" : "시간표") + (nx[1] ? " · 다음 " + nx[1] : " · 막차") };
 }
 /* 실시간 정보가 없을 때 평소 시간표 안내 */
 function schedText(sc) {
@@ -1257,7 +1258,7 @@ window.onBus = function (d, again) {   // again: 저장된 정보로 다시 그�
 var VTO = { "11": ["이마트", "부전역"], "12": ["부산여대", "서면역"], "12-1": ["부산여대", "서면역"] };
 // 자주 가는 곳: [이름, 방면(0 하이츠 / 1 정우빌라), 내려서 가까운 노선]. 부산진여자중학교는 동성초등학교 앞(약 100m), 이마트는 11번 종점 연제점
 var VGO = [["전포사거리", 1, ["11"]], ["전포카페거리", 1, ["12-1"]], ["부전시장", 1, ["11", "12-1"]], ["부산진여자중학교", 1, ["12"]], ["이마트", 0, ["11"]]];
-// 가는 곳마다 곧 오는 버스 두 대. 실시간이 없으면 시간표로 '~N분'
+// 가는 곳마다 곧 오는 버스 두 대. 실시간이 없으면 시간표로 '~N분', 한 시간 넘게 남았으면 시각
 function villageTo(d) {
   var h = "";
   for (var g = 0; g < VGO.length; g++) {
@@ -1270,13 +1271,13 @@ function villageTo(d) {
         for (var k = 0; k < 2; k++) if (ms[k] !== null && ms[k] !== undefined) { live = true; L.push({ n: n, k: ms[k], live: true }); }
         if (live) continue;
         var tt = ttText(st.name, a.line);
-        if (tt && tt.min !== null) L.push({ n: n, k: tt.min, live: false }); else if (tt) end = true;
+        if (tt && tt.min !== null) L.push({ n: n, k: tt.min, live: false, at: tt.at, first: tt.first }); else if (tt) end = true;
       }
     }
     L.sort(function (x, y) { return x.k - y.k; });
     for (var j = 0; j < L.length && j < 2; j++) {
       row += "<span class='bs'>" + (L[j].n === last ? "<span class='nx'>다음</span>" : "<span class='v'>" + esc(L[j].n) + "</span>") +
-             "<span class='m" + (L[j].live ? (L[j].k <= 3 ? " live soon" : " live") : "") + "'>" + (L[j].live || L[j].k < 1 ? "" : "~") + (L[j].k < 1 || (L[j].live && L[j].k <= 1) ? "곧" : L[j].k + "분") + "</span></span>";
+             "<span class='m" + (L[j].live ? (L[j].k <= 3 ? " live soon" : " live") : "") + "'>" + (L[j].at ? (L[j].first && L.length < 2 ? "첫차 " : "") + L[j].at + "</span></span>" : (L[j].live || L[j].k < 1 ? "" : "~") + (L[j].k < 1 || (L[j].live && L[j].k <= 1) ? "곧" : L[j].k + "분") + "</span></span>");
       last = L[j].n;
     }
     h += "<div class='vr'><span class='to'>" + VGO[g][0] + "</span>" + (row || "<span class='v'>" + VGO[g][2][0] + "</span><span class='m'>" + (end ? "운행 끝" : "정보 없음") + "</span>") + "</div>";
@@ -1478,7 +1479,7 @@ function renderBusBoard() {
       var ma = /마을/.test(A.type || "") || /[가-힣]/.test(A.line);
       var sub = compact ? (A.min2 !== null && A.min2 !== undefined ? "다음 " + A.min2 + "분" : "")
                         : (T ? T.text : A.min1 === null ? schedText(A.sched) : (A.sta1 ? A.sta1 + "정거장 전" : "") + (A.low1 ? " 저상" : "") + (A.min2 !== null && A.min2 !== undefined ? "<br>다음 " + A.min2 + "분" : ""));
-      var big = m === null ? "<span class='bm'></span>" : (A.min1 !== null && m <= 1 ? "<span class='bm now'>곧 도착</span>" : "<span class='bm'><b>" + m + "</b>분</span>");
+      var big = m === null ? "<span class='bm'></span>" : (A.min1 !== null && m <= 1 ? "<span class='bm now'>곧 도착</span>" : T && T.at ? "<span class='bm'><b>" + T.at + "</b></span>" : "<span class='bm'><b>" + m + "</b>분</span>");
       rh += "<div class='br" + (soon ? " soon" : "") + (miss ? " miss" : "") + (pins.indexOf(A.line) > -1 ? " pin" : "") + "'><span class='bn" + (ma ? " ma" : "") + "'>" +
             esc(String(A.line).replace("부산진구", "")) + "</span><span class='bx'>" + (vt ? "<b>" + vt + "행</b> " : "") + sub + "</span>" + big + "</div>";
     }
@@ -2689,7 +2690,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261228000641";
+var PAGE_VERSION = "20261228235708";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
