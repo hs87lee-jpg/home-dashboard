@@ -4,6 +4,7 @@
  * 좋아요·댓글은 사람이 직접 해요. 여기는 목록만 보관해요. */
 // Code.gs의 doPost가 토큰을 확인한 뒤 picks가 있으면 여기로 보냄 (doPost는 한 프로젝트에 하나만 있어야 해서 따로 두지 않음)
 function instaPost(b) {
+  if (b.shoot) return shootPost(b.shoot);   // 식물 촬영 노트
   var picks = (b.picks || []).slice(0, 10).map(function (x) {
     return { handle: String(x.handle || '').slice(0, 30), url: String(x.url || '').slice(0, 200), at: String(x.at || '').slice(0, 10),
       comments: +x.comments || 0, likes: x.likes == null ? null : +x.likes, kind: x.kind === '신규' ? '신규' : '인기', caption: String(x.caption || '').slice(0, 80) };
@@ -30,6 +31,7 @@ function instaDone(url) {
 }
 // Code.gs doGet의 type=insta가 여기로
 function instaRoute(p) {
+  if (p.shoot) return shootGet();
   if (p.done) return instaDone(p.done);
   if (p.more) { PropertiesService.getScriptProperties().setProperty('insta_more', String(Date.now())); return instaGet(); }
   return instaGet();
@@ -38,4 +40,21 @@ function instaRoute(p) {
 function instaLine() {
   var g = instaGet();
   return g.picks.length && Date.now() - g.at < 24 * 3600000 ? '🌿 인스타 반응할 글 ' + g.picks.length + '개' : '';
+}
+
+/* 식물 촬영 노트 (shoot.html): 스튜디오가 내용이 바뀔 때마다 doPost {type:'insta', shoot}로 보내고, 휴대폰은 ?type=insta&shoot=1로 읽어요.
+ * 속성 하나에 9KB까지만 들어가서(한글 1자 = 3바이트) 잘라 넣어요. shoot = {n: 조각 수}, shoot_0… = 조각 */
+function shootPost(d) {
+  var s = JSON.stringify(d), props = PropertiesService.getScriptProperties(), size = 2900, v = {}, n = Math.ceil(s.length / size);
+  if (n > 40) return { error: '촬영 노트가 너무 길어요' };
+  var old = 0; try { old = JSON.parse(props.getProperty('shoot') || '{}').n || 0; } catch (e) {}
+  for (var i = 0; i < n; i++) v['shoot_' + i] = s.substr(i * size, size);
+  v.shoot = JSON.stringify({ n: n });
+  props.setProperties(v);
+  for (; i < old; i++) props.deleteProperty('shoot_' + i);
+  return { ok: 1 };
+}
+function shootGet() {
+  var all = PropertiesService.getScriptProperties().getProperties(), s = '';
+  try { for (var i = 0, n = JSON.parse(all.shoot).n; i < n; i++) s += all['shoot_' + i]; return { shoot: JSON.parse(s) }; } catch (e) { return { shoot: null }; }
 }

@@ -504,7 +504,7 @@ function show(list) {
 }
 function nFail(b, t, d) { if (b) b.disabled = false; $("nm").textContent = t + (d && d.error ? d.error : ""); }
 /* 탭: 고른 탭만 보여 주고, 다음에 열 때도 그 탭으로 */
-var TABS = { notice: "홈", shop: "부엌", jian: "지안", trip: "여행", more: "전체 메뉴" }, SHOOT = "https://claude.ai/artifact/8iX3MowVccM53NEUP68xwu";   // 식물 촬영 노트(비공개 아티팩트: 만든 계정으로 로그인해야 열림)
+var TABS = { notice: "홈", shop: "부엌", jian: "지안", trip: "여행", more: "전체 메뉴" }, SHOOT = "shoot.html";   // 식물 촬영 노트(내용은 서버에서 읽음: Insta.gs)
 /* 전체 메뉴: 보던 화면 위로 오른쪽 판(#mo-l)을 열고 닫음 */
 function moOpen(on) {
   var q = document.getElementById("mo-q");
@@ -558,7 +558,7 @@ function qaApply() {
 /* 바로가기: 탭 이름, compose(새 공지 칸), f:보기(냉장고 앱 화면) */
 function goTo(g) {
   moOpen(false);
-  if (g === "shoot") { window.open(SHOOT, "_blank"); return; }
+  if (g === "shoot") { location.href = SHOOT; return; }
   if (g === "trips" || g.indexOf("spots:") === 0) { TR_VIEW = g === "trips" ? "list" : "spots"; if (TR_VIEW === "spots") { SP_K = g.slice(6); SP_A = ""; } TRIP = null; showTab("trip"); return; }
   if (g.indexOf("@") > 0) { var at = g.split("@"), el = document.getElementById(at[1]); showTab(at[0]); while (el.className.indexOf("card") < 0) el = el.parentNode; el.scrollIntoView({ block: "start" }); return; }
   if (g === "fuel") { showTab("m:fuel"); return; }

@@ -123,6 +123,10 @@ GitHub에 올린 `.gs`를 그대로 Apps Script에 보내고 웹 앱을 새 버�
 - 아침 8시 알림에 '🌿 인스타 반응할 글 N개' 한 줄 (글이 있을 때만). 좋아요·댓글은 자동으로 하지 않아요.
 - `Code.gs`의 doGet에 `type=insta` 줄, pushMsg에 `instaLine()` 줄, doPost에 `picks` → `instaPost` 줄이 있어요. doPost는 프로젝트에 하나만 있어야 해서 Insta.gs에는 doPost를 두지 않아요.
 
+## 식물 촬영 노트 (shoot.html · Insta.gs)
+- 가족앱에서 여는 촬영 체크 화면. 찍을 장면은 이 저장소에 없고, 맥 스튜디오가 `doPost {type:'insta', shoot}`로 보낸 것을 서버 속성 `shoot`, `shoot_0…`에 두고 `?type=insta&shoot=1`로 읽어요(가족앱과 같은 `n_api`, `n_token`).
+- 한 번 받은 내용은 휴대폰에도 남아서 인터넷이 끊겨도 보여요. 찍은 장면 체크는 그 휴대폰에만 남아요.
+
 ## 우리집 냉장고 (fridge.html · Fridge.gs)
 - 휴대폰·아이패드용 냉장고 재고 화면. 재고는 구글 시트 `우리집 냉장고`, 장보기는 위 장보기와 **같은 목록**(서버 속성 `shop`)
 - 냉장고 앱에서 '다 먹음 → 장보기에도 넣기'를 누르면 아이패드 메인 장보기 줄과 휴대폰 장보기 탭에 바로 떠요
