@@ -85,6 +85,7 @@ function doGet(e) {
     if (p.type === 'trip') return out(cb, tripRoute(p));   // Trip.gs (일정 내용은 편집기의 TripData.gs에만)
     if (p.type === 'fridge' && p.act === 'say') return ContentService.createTextOutput(frSay());   // 시리 '냉장고 뭐 있어'
     if (p.type === 'fridge') { try { return out(cb, fridgeRoute(p)); } catch (fe) { return out(cb, { error: String(fe && fe.message || fe) }); } }   // Fridge.gs (냉장고 오류는 여기서 끝)
+    if (p.type === 'write') { try { return out(cb, writeGet()); } catch (we) { return out(cb, { error: String(we && we.message || we) }); } }   // Write.gs (글쓰기 → 노션)
     return out(cb, getCalendar());
   } catch (err) {
     if (p.fmt === 'text') return ContentService.createTextOutput('장보기에 넣지 못했어요. ' + String(err && err.message || err));
@@ -857,6 +858,7 @@ function doPost(e) {
     if (p.type === 'spotsave') return jsonOut(spotSave(p.spots, p.ask, p.error));   // Trip.gs (🪴 가 볼 곳 넣기)
     if (p.type === 'tripfound') return jsonOut(tripFound(p));     // Trip.gs (맥 스튜디오가 찾은 여행 추천)
     if (p.type === 'insta' || p.picks) return jsonOut(instaPost(p));   // 맥 스튜디오의 인스타 반응할 글 (Insta.gs)
+    if (p.type === 'write') { try { return jsonOut(writePost(p)); } catch (we) { return jsonOut({ error: String(we && we.message || we) }); } }   // Write.gs
     return jsonOut({ error: '알 수 없는 요청' });
   } catch (err) { return jsonOut({ error: String(err) }); }
 }

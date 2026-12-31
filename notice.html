@@ -291,6 +291,7 @@
     <button data-k="jian" data-go="jian" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><b>지안</b><small>준비물·테니스</small></button>
     <button data-k="insta" data-go="insta" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/></svg><b>인스타</b><small>반응할 글</small></button>
     <button data-k="shoot" data-go="shoot" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12.5" height="12" rx="2"/><path d="M15.5 10.5l5.5-3v9l-5.5-3"/></svg><b>식물 스튜디오</b><small>찍을 장면</small></button>
+    <button data-k="write" data-go="m:write" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.500 4.500a1.800 1.800 0 0 1 2.600 0l.4.4a1.800 1.800 0 0 1 0 2.600L8 19z"/></svg><b>글감 메모</b><small>오늘 질문</small></button>
     <button data-k="addshop" data-go="shopin" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><b>장보기에 넣기</b></button>
   </div>
   <div data-tab="trip" id="tr"><div class="card"><div class="none">불러오는 중…</div></div></div>
@@ -333,6 +334,7 @@
     <div id="tn-l" style="margin-top:6px"></div>
   </div>
   <div class="card" data-tab="more" data-p="fuel"><div id="fu-l"></div></div>
+  <div data-tab="more" data-p="write" id="wr-root"></div>
   <div class="card" data-tab="more" data-p="insta">
     <div class="now-h">🌿 오늘 반응할 인스타 글 <span style="font-size:12px">(맥 스튜디오가 아침마다 골라 줘요 · 좋아요·댓글은 직접)</span></div>
     <div id="ig-l" class="ig"><div class="none">불러오는 중…</div></div>
@@ -418,7 +420,7 @@
       <button class="mo" data-m="fuel" data-w="고급유 휘발유 기름 주유소"><i aria-hidden="true">⛽</i><span><b>주유 가격</b></span></button>
     </div></section>
     <section><div class="grp">글쓰기</div><div class="mo-g">
-      <a class="mo" href="https://app.notion.com/p/447046ca8fbe8196bb4deb30dea1a609" target="_blank" rel="noopener" style="text-decoration:none;color:inherit" data-w="원고 꼭지 출판사 글감 노션"><i aria-hidden="true">📖</i><span><b>책 쓰기</b><small>노션 진행표</small></span></a>
+      <button class="mo" data-m="write" data-w="원고 꼭지 출판사 글감 메모 영감 책 쓰기 노션 질문"><i aria-hidden="true">✍️</i><span><b>글쓰기</b><small>글감 메모·오늘 질문</small></span></button>
     </div></section>
     <section><div class="grp">설정</div><div class="mo-g">
       <button class="mo" data-m="push" data-w="푸시 휴대폰"><i aria-hidden="true">🔔</i><span><b>아침 알림</b><small>켜기·시간</small></span></button>
@@ -436,7 +438,8 @@
   <button data-t="jian"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.8 14.2a4 4 0 0 0 6.4 0"/><circle cx="9.3" cy="10.3" r=".6" fill="currentColor"/><circle cx="14.7" cy="10.3" r=".6" fill="currentColor"/></svg><span>지안</span></button>
   <button data-t="trip" id="tb-trip"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5L4 11l1.5-1.5 6.5.8 4.6-4.6a1.8 1.8 0 0 1 2.6 2.6l-4.6 4.6.8 6.5L14 21l-2.5-6.5"/><path d="M8 16l-3 3"/></svg><span>여행</span></button>
 </nav>
-<script src="home.js?v=20261229a"></script>
+<script src="write.js?v=20261231a"></script>
+<script src="home.js?v=20261231a"></script>
 <script>
 /* 주소 뒤 #api=...&token=... 를 이 휴대폰에 저장해 두고 씀 (공개 파일에는 키를 적지 않음) */
 var API = "", TOKEN = "", days = 1;
@@ -543,6 +546,7 @@ function showTab(t) {
   window.scrollTo(0, 0);
   if (page) moShow(page);
   if (page === "fuel") fuelShow();
+  if (page === "write") writeShow();
   if (t === "trip" && window.TRIPS) { TRIP_JUMP = true; trRender(); }
 }
 /* 홈 바로가기 고르기: localStorage n_qa = 고른 순서의 키 목록 (없으면 처음 4칸) */

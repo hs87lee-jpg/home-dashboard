@@ -128,3 +128,17 @@ function fuelShow() {
       return "<div class='fu-r'><i>" + (i + 1) + "</i><span>" + esc(o.nm) + "</span><b>" + o.p.toLocaleString() + "원</b></div>"; }).join("");
   }).join("") + "<div class='aw-sch'>" + (f.avg ? "부산 평균 " + f.avg.p.toLocaleString() + "원 · " : "") + esc(f.at || "") + " 기준 고급휘발유</div>";
 }
+/* 메뉴의 '글쓰기' 화면: 모양과 동작은 write.js(송국 보드와 같은 파일), 저장은 Write.gs → 노션 */
+function writePostCall(b, done) {
+  b.type = "write"; b.token = TOKEN;
+  fetch(API, { method: "POST", body: JSON.stringify(b), headers: { "Content-Type": "text/plain;charset=utf-8" } }).then(function (r) { return r.json(); }).then(done, function () { done({ error: "연결이 안 돼요." }); });
+}
+function writeShow() {
+  WR.mount(document.getElementById("wr-root"), {
+    load: function (d) { call("type=write", d); },
+    idea: function (t, s, d) { writePostCall({ act: "idea", text: t, src: s }, d); },
+    answer: function (t, c, x, d) { writePostCall({ act: "answer", text: t, id: c.id, st: c.st, n: c.n, keep: x.keep, safe: x.safe }, d); },
+    pass: function (c, x, d) { writePostCall({ act: "pass", id: c.id, st: c.st, keep: x.keep, safe: x.safe }, d); },
+    safe: function (id, d) { writePostCall({ act: "safe", id: id }, d); }
+  });
+}
