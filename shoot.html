@@ -78,7 +78,7 @@ dl{margin:0}dt{font-size:13px;font-weight:700;color:var(--mist);margin-top:10px}
 </div>
 </div>
 <div data-tab="plans">
-<section class="card"><h2 class="ch">뮤즈가 노션에 올린 기획서</h2><p class="sub" id="nsum"></p><button class="btn main wide edit" id="sync">새 기획서 가져와 검토하기</button><p class="sub" id="swait" role="status"></p><a class="link" id="ndb" target="_blank" rel="noopener" hidden>노션 기획 DB 열기</a></section>
+<section class="card"><h2 class="ch">뮤즈가 노션에 올린 기획서</h2><p class="sub" id="nsum"></p><button class="btn main wide edit" id="sync">최근 기획 받아오기</button><p class="sub" id="swait" role="status"></p><div id="news"></div><a class="link" id="ndb" target="_blank" rel="noopener" hidden>노션 기획 DB 열기</a></section>
 <section class="card" id="redobox" hidden><h2 class="ch">뮤즈에게 다시 요청한 소재</h2><div id="redos"></div><div id="redosay"><p class="sub" style="margin-top:12px">뮤즈는 말을 걸어야 노션을 봐요. 아래 글을 복사해서 뮤즈에게 붙여 넣어 주세요.</p><button class="btn soft wide" id="copysay">뮤즈에게 보낼 말 복사하기</button></div></section>
 <section class="card"><h2 class="ch">검토한 기획서</h2><div id="planlist"></div></section>
 <details class="card fold edit"><summary>기획서 직접 붙여 넣기</summary><p class="sub">노션에 없는 기획서는 여기에 통째로 붙여 넣어요.</p><textarea id="plan" rows="6" maxlength="12000" aria-label="기획서"></textarea><button class="btn soft wide" id="sendplan">검토 맡기기</button></details>
@@ -139,6 +139,7 @@ const edit=()=>{
  $('wait').textContent=add.length?'맥이 받으면 들어가요: '+add.join(', '):'';
  $('sync').disabled=a.some(x=>x.op==='sync');
  $('swait').textContent=busy?'부탁했어요. 맥이 켜져 있으면 5~10분 뒤에 결과가 보여요.':'';
+ $('news').innerHTML=N&&N.news?`<p style="margin-top:12px"><b>최근에 받아온 것</b></p><ul class="care">${N.news.items.map(x=>`<li>${esc(x.title)}: ${esc(x.what)}</li>`).join('')}</ul>`:'';
  $('nsum').textContent=N&&N.at?`${new Date(N.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}에 확인했어요. ${N.msg||''}`:'맥이 한 시간마다 저절로 가져와요.';
  $('ndb').hidden=!(N&&/^https:\/\/app\.notion\.com\//.test(N.url));if(!$('ndb').hidden)$('ndb').href=N.url;
  const off=[...(D.off||[]).filter(o=>last1(o.key)!=='on'),...P.filter(p=>!p.into&&gone(p)).map(p=>({key:p.key,title:p.title}))];
