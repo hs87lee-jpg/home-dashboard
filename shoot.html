@@ -40,11 +40,22 @@ button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px soli
 dl{margin:0}dt{font-size:14px;color:var(--soft);margin-top:14px}dd{margin:0;font-size:18px}
 .care{padding-left:20px;margin:0}.care li{margin:8px 0}
 main{padding-bottom:64px}
+textarea,.add input{width:100%;font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:18px}
+.main{background:var(--act);color:var(--on);border-color:var(--act)}button:disabled{opacity:.45}
+summary{min-height:44px;padding:9px 0;cursor:pointer;font-weight:600}details{border-bottom:1px solid var(--line)}
+.soft{font-size:15px;color:var(--soft);margin:6px 0}
+.back{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0}.back .btn{flex:none}
+.alts{padding:0;list-style:none}.alts button{width:100%;text-align:left;margin-top:8px;padding-block:8px}
 </style></head><body>
 <div id="home">
 <header><a href="notice.html">‹ 가족앱</a><h1>식물 촬영 노트</h1><p id="sum"></p></header>
 <main><section class="today" id="today" hidden><h2>오늘 찍기 좋은 편</h2><ul class="list" id="tlist"></ul></section>
+<div id="edit" hidden><form class="add" id="add"><input id="newidea" maxlength="500" aria-label="넣을 소재" placeholder="떠오른 소재 한 줄"><button class="btn main">넣기</button></form>
+<p class="soft" id="wait" role="status"></p>
+<details><summary>뮤즈 기획서 넣기</summary><p class="soft">뮤즈가 준 글을 통째로 붙여 넣으면, 맥 스튜디오가 찍을 수 있는지 검토해서 소재로 넣어요.</p><textarea id="plan" rows="6" maxlength="12000" aria-label="뮤즈 기획서"></textarea><p><button class="btn main" id="sendplan">검토 맡기기</button></p><div id="plans"></div></details></div>
 <div class="chips" id="chips" role="group" aria-label="묶음 고르기"></div><ul class="list" id="list"></ul>
+<details id="offbox" hidden><summary id="offsum"></summary><div id="offs"></div></details>
 <h2>찍기 전 3분</h2><ul class="care">
 <li>렌즈를 닦고, 식물 뒤 생활 소품을 치워요.</li><li>창빛이 식물 옆에서 들어오게 해요. 역광이면 커튼을 반쯤 쳐요.</li><li>휴대폰은 식물 눈높이에 고정해요.</li><li>식물을 길게 눌러 초점과 밝기를 고정해요.</li></ul>
 <h2>찍는 동안</h2><ul class="care">
@@ -54,24 +65,41 @@ main{padding-bottom:64px}
 <main id="one" hidden></main>
 <script>{
 // 내용은 이 공개 저장소에 두지 않는다. 가족앱과 같은 서버·열쇠로 읽고, 받은 것은 휴대폰에 남겨 끊겨도 보이게 한다
-let D=null,P=[];
+let D=null,P=[],A=null; // A: 맥이 아직 못 받은 부탁. 서버가 넣고 빼기를 모르면 null
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const KEY='shoot-note';let S={},G='전체';
 try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const gone=p=>!!p.key&&last1(p.key)==='off';
+const last1=k=>{const a=(A||[]).filter(x=>(x.op==='off'||x.op==='on')&&x.text===k);return a.length?a[a.length-1].op:''};
 const got=p=>(S[p.id]||[]).filter(i=>i<p.shots.length).length;
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const item=(p,why)=>{const n=got(p),f=n===p.shots.length;return `<li class="${f||p.made?'done':''}"><button data-i="${P.indexOf(p)}"><b>${esc(p.title)}</b><small>${esc(why||[p.group,p.when,p.old&&'지난 영상 있음'].filter(Boolean).join(', '))}</small><span class="n">${p.made?'만들었어요':f?'다 찍음':n+'/'+p.shots.length}</span></button></li>`};
+const item=(p,why)=>{const n=got(p),f=n>0&&n===p.shots.length;return `<li class="${f||p.made?'done':''}"><button data-i="${P.indexOf(p)}"><b>${esc(p.title)}</b><small>${esc(why||[p.group,p.wait||p.when,p.old&&'지난 영상 있음',p.say&&'내 메모',p.check&&p.check.split('.')[0]].filter(Boolean).join(', '))}</small><span class="n">${p.made?'만들었어요':f?'다 찍음':p.shots.length?n+'/'+p.shots.length:''}</span></button></li>`};
 const home=()=>{
  if(!D)return;
- const G2=['전체','찍는 중',...new Set(P.map(p=>p.group))];
- const T=((D.days||{})[day()]||[]).map(x=>[P.find(p=>p.id===x.id),x.why]).filter(([p])=>p&&!p.made);
+ const L=P.filter(p=>!p.into&&!gone(p)),G2=['전체','찍는 중',...new Set(L.map(p=>p.group))];
+ edit();
+ const T=((D.days||{})[day()]||[]).map(x=>[P.find(p=>p.id===x.id),x.why]).filter(([p])=>p&&!p.made&&!gone(P.find(r=>r.id===p.into)||p));
  $('today').hidden=!T.length;$('tlist').innerHTML=T.map(([p,w])=>item(p,w.join('. '))).join('');
- $('sum').textContent=`${P.length}편 중 ${P.filter(p=>p.made).length}편을 만들었어요. 찍고 싶은 것을 골라요.`;
+ $('sum').textContent=`소재 ${L.length}개 중 ${L.filter(p=>p.made).length}개를 만들었어요. 찍고 싶은 것을 골라요.`;
  $('chips').innerHTML=G2.map(g=>`<button aria-pressed="${g===G}">${esc(g)}</button>`).join('');
- const l=P.filter(p=>G==='전체'||(G==='찍는 중'?got(p)&&got(p)<p.shots.length&&!p.made:p.group===G));
+ const l=(G==='찍는 중'?P:L).filter(p=>G==='전체'||(G==='찍는 중'?got(p)&&got(p)<p.shots.length&&!p.made:p.group===G));
  $('list').innerHTML=l.map(p=>item(p)).join('')||'<li><p>찍는 중인 편이 없어요. 전체에서 하나를 골라 보세요.</p></li>';
 };
+// 넣기·빼기: 서버에 부탁을 남기면 맥 스튜디오가 5분마다 가져가 반영한다
+const edit=()=>{
+ $('edit').hidden=!A;if(!A)return;
+ const add=A.filter(a=>a.op==='add').map(a=>a.text),pl=A.some(a=>a.op==='plan');
+ $('wait').textContent=[add.length&&'맥이 받으면 들어가요: '+add.join(', '),pl&&'기획서는 맥이 받는 대로 검토해요.'].filter(Boolean).join(' ');
+ const off=[...(D.off||[]).filter(o=>last1(o.key)!=='on'),...P.filter(p=>!p.into&&gone(p)).map(p=>({key:p.key,title:p.title}))];
+ $('offbox').hidden=!off.length;$('offsum').textContent='빼 둔 소재 '+off.length+'개';
+ $('offs').innerHTML=off.map(o=>`<div class="back"><span>${esc(o.title)}${o.why?`<br><small>${esc(o.why)}</small>`:''}</span><button class="btn" data-on="${esc(o.key)}">되돌리기</button></div>`).join('');
+ $('plans').innerHTML=(D.plans||[]).map(p=>`<p class="soft">${esc(p.at)} 기획서: ${esc(p.state==='실패'?'검토하지 못했어요. '+(p.msg||''):p.state)}${(p.got||[]).map(g=>'<br>'+esc(g)).join('')}</p>`).join('')};
+const send=async(op,text,b)=>{if(b)b.disabled=true;
+ try{const r=await fetch(api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({type:'insta',token:tok,ask:{op,text}})}),d=await r.json();
+  if(!d.ok)throw new Error(d.error||'보내지 못했어요');A=d.asks||[];return true}
+ catch(e){alert((e&&e.message&&!/fetch|load/i.test(e.message)?e.message:'보내지 못했어요. 인터넷을 확인하고 다시 눌러 주세요')+'.');return false}
+ finally{if(b)b.disabled=false}};
 // 표지 글이 들어갈 자리와 식물 자리를 보여 주는 화면 구도
 const wrap=(t)=>{const o=[''];for(const w of t.split(' ')){const k=o.length-1;if((o[k]+' '+w).trim().length>9&&o[k])o.push(w);else o[k]=(o[k]+' '+w).trim()}return o.slice(0,4)};
 const frame=p=>{const l=wrap(p.cover);return `<svg class="frame" viewBox="0 0 180 320" role="img" aria-label="화면 구도: 위쪽은 표지 글, 아래쪽은 식물">
@@ -79,16 +107,19 @@ const frame=p=>{const l=wrap(p.cover);return `<svg class="frame" viewBox="0 0 18
 <path d="M88 214C84 180 60 176 44 150c26 2 40 14 46 34 2-30 0-44 14-66 12 24 6 44-4 66 10-18 24-26 46-26-14 22-40 26-46 56z" fill="#3f7d4e"/><path d="M90 214c2-30 0-60 14-96 12 24 6 44-4 66-4 10-6 20-6 30z" fill="#6aa65a"/>
 <path d="M74 236c-6-16 4-30 17-30s24 14 16 30z" fill="#7a5a3c"/><path d="M50 232h82l-10 58H60z" fill="#f3ecd9"/><path d="M104 232h28l-10 58h-24z" fill="#d8cfb6"/>
 <g font-family="Gaegu,sans-serif" font-weight="700" font-size="19" fill="#2f3133" stroke="#fff" stroke-width="4" paint-order="stroke">${l.map((t,i)=>`<text x="12" y="${40+i*21}">${esc(t)}</text>`).join('')}</g></svg>`};
-const one=i=>{const p=P[i],c=new Set(S[p.id]||[]);
+const one=i=>{const p=P[i],c=new Set(S[p.id]||[]),root=P.find(r=>r.id===p.into)||p,al=P.filter(x=>x!==p&&(x===root||x.into===root.id));
  $('one').innerHTML=`<div class="top"><button class="btn" data-go="">목록으로</button><button class="btn" data-go="${(i+1)%P.length}">다음 편</button></div>
-<div class="head"><div><h1>${esc(p.title)}</h1><p>${esc(p.group)}${p.when?', '+esc(p.when):''}</p><p>올리면 기대하는 것: ${esc(p.goal.replace(/ · /g,', '))}</p></div>${frame(p)}</div>
+<div class="head"><div><h1>${esc(p.title)}</h1><p>${esc(p.group)}${p.when?', '+esc(p.when):''}</p>${p.goal?`<p>올리면 기대하는 것: ${esc(p.goal.replace(/ · /g,', '))}</p>`:''}</div>${p.cover?frame(p):''}</div>
+${(root.say||[]).map(x=>`<p class="tip">내 메모: ${esc(x)}</p>`).join('')}${p.check?`<p class="tip">기획서 검토: ${esc(p.check)}</p>`:''}
 ${p.tip?`<p class="tip">${esc(p.tip)}</p>`:''}
-<h2>찍을 장면</h2><ol class="shots">${p.shots.map((s,k)=>`<li><label><input type="checkbox" id="c${k}" ${c.has(k)?'checked':''}><span>${esc(s)}</span></label></li>`).join('')}</ol>
+${p.shots.length?`<h2>찍을 장면</h2><ol class="shots">${p.shots.map((s,k)=>`<li><label><input type="checkbox" id="c${k}" ${c.has(k)?'checked':''}><span>${esc(s)}</span></label></li>`).join('')}</ol>`:''}
 ${p.note.length?`<h2>찍으면서 적어 둘 것</h2><ul class="care">${p.note.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
-<h2>넣을 글</h2><dl><dt>표지</dt><dd>${esc(p.cover)}</dd><dt>마지막 자막</dt><dd>${esc(p.end)}</dd><dt>캡션과 고정 댓글 질문</dt><dd>${esc(p.question)}</dd></dl>
-<p><button class="btn" id="reset">체크 모두 지우기</button></p>`;
+${p.cover?`<h2>넣을 글</h2><dl>${[['표지',p.cover],['마지막 자막',p.end],['캡션과 고정 댓글 질문',p.question]].filter(x=>x[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`:''}
+${al.length?`<h2>같은 이야기를 다르게 찍기</h2><ul class="alts">${al.map(x=>`<li><button class="btn" data-go="${P.indexOf(x)}">${esc(x.title)}${x.made?' (만들었어요)':''}</button></li>`).join('')}</ul>`:''}
+<p>${p.shots.length?'<button class="btn" id="reset">체크 모두 지우기</button> ':''}${A&&root.key&&!root.made?'<button class="btn" id="off">이 소재 빼기</button>':''}</p>`;
+ if($('off'))$('off').onclick=async e=>{if(await send('off',root.key,e.target))location.hash='list'};
  $('one').onchange=()=>{S[p.id]=p.shots.map((_,k)=>k).filter(k=>$('c'+k).checked);save()};
- $('reset').onclick=()=>{delete S[p.id];save();one(i)};
+ if($('reset'))$('reset').onclick=()=>{delete S[p.id];save();one(i)};
 };
 let Y=0;
 const show=()=>{if(!D)return;const m=/^#shot-(\d+)$/.exec(location.hash),i=m?m[1]-1:-1,on=!!P[i];
@@ -97,6 +128,9 @@ $('chips').onclick=e=>{const b=e.target.closest('button');if(b){G=b.textContent;
 $('list').onclick=$('tlist').onclick=e=>{const b=e.target.closest('button');if(b){Y=scrollY;location.hash='shot-'+(+b.dataset.i+1)}};
 $('one').onclick=e=>{const b=e.target.closest('[data-go]');if(b)location.hash=b.dataset.go===''?'list':'shot-'+(+b.dataset.go+1)};
 addEventListener('hashchange',show);
+$('add').onsubmit=async e=>{e.preventDefault();const v=$('newidea').value.trim();if(v&&await send('add',v,e.submitter)){$('newidea').value='';home()}};
+$('sendplan').onclick=async e=>{const v=$('plan').value.trim();if(v.length<30){alert('뮤즈가 준 기획서를 통째로 붙여 넣어 주세요.');return}if(await send('plan',v,e.target)){$('plan').value='';home()}};
+$('offs').onclick=async e=>{const b=e.target.closest('[data-on]');if(b&&await send('on',b.dataset.on,b))home()};
 const use=d=>{D=d;P=d.picks;show()};
 const say=m=>{if(!D)$('sum').textContent=m};
 let api='',tok='',cached='';
@@ -108,8 +142,8 @@ const load=()=>{
  const s=document.createElement('script');let over=0;
  const end=m=>{if(over)return;over=1;clearTimeout(t);s.remove();if(m)say(m)};
  const t=setTimeout(()=>end('불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요.'),20000);
- window.__shoot=d=>{end();if(!d||!d.shoot){say('아직 받은 내용이 없어요. 맥 스튜디오가 켜지면 채워져요.');return}
-  const j=JSON.stringify(d.shoot);if(j===cached)return;cached=j;try{localStorage.setItem('shoot_cache',j)}catch(e){}
+ window.__shoot=d=>{end();A=d&&Array.isArray(d.asks)?d.asks:null;if(!d||!d.shoot){say('아직 받은 내용이 없어요. 맥 스튜디오가 켜지면 채워져요.');return}
+  const j=JSON.stringify(d.shoot);if(j===cached){if($('one').hidden)home();else show();return}cached=j;try{localStorage.setItem('shoot_cache',j)}catch(e){}
   const y=scrollY;use(d.shoot);scrollTo(0,y)};
  s.onerror=()=>end('불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요.');
  s.src=api+'?type=insta&shoot=1&token='+encodeURIComponent(tok)+'&callback=__shoot&t='+Date.now();document.body.appendChild(s)};
