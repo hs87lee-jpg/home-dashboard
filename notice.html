@@ -290,7 +290,7 @@
     <button data-k="trip" data-go="trip" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19h19M3 12l4.5 1.5L17 8.5a1.8 1.8 0 0 1 2.5 2.4L8 17l-4-1.5z"/></svg><b>여행</b><small>일정·준비</small></button>
     <button data-k="jian" data-go="jian" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><b>지안</b><small>준비물·테니스</small></button>
     <button data-k="insta" data-go="insta" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/></svg><b>인스타</b><small>반응할 글</small></button>
-    <button data-k="shoot" data-go="shoot" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12.5" height="12" rx="2"/><path d="M15.5 10.5l5.5-3v9l-5.5-3"/></svg><b>식물 촬영 노트</b><small>찍을 장면</small></button>
+    <button data-k="shoot" data-go="shoot" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12.5" height="12" rx="2"/><path d="M15.5 10.5l5.5-3v9l-5.5-3"/></svg><b>식물 스튜디오</b><small>찍을 장면</small></button>
     <button data-k="addshop" data-go="shopin" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><b>장보기에 넣기</b></button>
   </div>
   <div data-tab="trip" id="tr"><div class="card"><div class="none">불러오는 중…</div></div></div>
@@ -408,7 +408,7 @@
       <button class="mo" data-go="jian@tn" data-w="회차 레슨"><i aria-hidden="true">🎾</i><span><b>테니스</b><small>다녀옴·결제</small></span></button>
     </div></section>
     <section><div class="grp">식물 · 인스타</div><div class="mo-g">
-      <button class="mo" data-go="shoot" data-w="인스타 릴스 콘티 영상 표지"><i aria-hidden="true">🎬</i><span><b>식물 촬영 노트</b><small>찍을 장면 체크</small></span></button>
+      <button class="mo" data-go="shoot" data-w="인스타 릴스 콘티 영상 표지 촬영 노트 뮤즈 노션"><i aria-hidden="true">🎬</i><span><b>식물 스튜디오</b><small>소재·기획서·촬영</small></span></button>
       <button class="mo" data-m="insta" data-w="좋아요 댓글"><i aria-hidden="true">🌿</i><span><b>인스타 반응할 글</b><small id="mo-ig"></small></span></button>
       <button class="mo" data-go="spots:가게" data-w="근처 찾기 식물샵 화원 지도"><i aria-hidden="true">🪴</i><span><b>식물 가게</b><small>가 볼 곳</small></span></button>
     </div></section>
@@ -512,7 +512,14 @@ var TABS = { notice: "홈", shop: "부엌", jian: "지안", trip: "여행", more
 function moOpen(on) {
   var q = document.getElementById("mo-q");
   document.getElementById("mo-l").hidden = !on; document.body.style.overflow = on ? "hidden" : "";
+  if (on) shootWarm();
   if (on) { q.value = ""; q.oninput(); document.querySelector("#mo-l aside").scrollTop = 0; document.getElementById("mo-x").focus(); }
+}
+var SHOOT_W = 0;
+function shootWarm() {   // 메뉴를 열면 식물 스튜디오 화면과 내용을 미리 받아 둠(누르면 바로 보이게)
+  if (!TOKEN || Date.now() - SHOOT_W < 300000) return;
+  SHOOT_W = Date.now(); if (window.fetch) fetch(SHOOT).catch(function () {});
+  call("type=insta&shoot=1", function (d) { if (d && d.shoot) try { localStorage.setItem("shoot_cache", JSON.stringify(d.shoot)); } catch (e) {} });
 }
 function moShow(p) {   // 전체 메뉴에서 고른 화면(data-p) 하나만
   var cs = document.querySelectorAll("[data-p]"), b = document.querySelector(".mo[data-m=" + p + "] b");
@@ -547,6 +554,7 @@ function qaApply() {
   if (!QA_ALL) { QA_ALL = []; for (i = 0; i < all.length; i++) QA_ALL.push(all[i]); }
   for (i = 0; i < all.length; i++) all[i].style.display = "none";
   for (i = 0; i < on.length; i++) { var t = box.querySelector("[data-k='" + on[i] + "']"); if (t) { t.style.display = ""; box.appendChild(t); } }
+  if (on.indexOf("shoot") > -1) setTimeout(shootWarm, 3000);   // 홈 칸으로 바로 열 때도 미리
   if (!pk) return;
   for (i = 0; i < QA_ALL.length; i++) { var k = QA_ALL[i].getAttribute("data-k"), n = on.indexOf(k); h += "<button data-q='" + k + "' class='" + (n > -1 ? "on" : "") + "'>" + (n > -1 ? (n + 1) + " · " : "") + QA_ALL[i].getElementsByTagName("b")[0].textContent + "</button>"; }
   pk.innerHTML = h + "<button class='rs' data-q=''>처음대로</button>";
