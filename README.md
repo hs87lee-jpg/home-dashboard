@@ -124,7 +124,7 @@ GitHub에 올린 `.gs`를 그대로 Apps Script에 보내고 웹 앱을 새 버�
 - `Code.gs`의 doGet에 `type=insta` 줄, pushMsg에 `instaLine()` 줄, doPost에 `picks` → `instaPost` 줄이 있어요. doPost는 프로젝트에 하나만 있어야 해서 Insta.gs에는 doPost를 두지 않아요.
 
 ## 식물 촬영 노트 (shoot.html · Insta.gs)
-- 가족앱에서 여는 촬영 체크 화면. 찍을 장면은 이 저장소에 없고, 맥 스튜디오가 `doPost {type:'insta', shoot}`로 보낸 것을 서버 속성 `shoot`, `shoot_0…`에 두고 `?type=insta&shoot=1`로 읽어요(가족앱과 같은 `n_api`, `n_token`).
+- 가족앱에서 여는 촬영 체크 화면. 찍을 장면은 이 저장소에 없고, 맥 스튜디오가 `doPost {type:'insta', shoot}`로 보낸 것을 **사용자 속성** `shoot`, `shoot_0…`에 두고 `?type=insta&shoot=1`로 읽어요(가족앱과 같은 `n_api`, `n_token`).
 - 한 번 받은 내용은 휴대폰에도 남아서 인터넷이 끊겨도 보여요. 찍은 장면 체크는 그 휴대폰에만 남아요.
 
 ## 우리집 냉장고 (fridge.html · Fridge.gs)
@@ -166,4 +166,4 @@ GitHub에 올린 `.gs`를 그대로 Apps Script에 보내고 웹 앱을 새 버�
 
 ## 스크립트 속성 50개 한도
 - 편집기 '프로젝트 설정' 화면은 스크립트 속성을 50개까지만 보여 줘서, 키·설정(TOKEN, BUS_KEY, GEMINI_KEY, FUEL_* 등)만 두고 앱이 쌓는 기록은 **사용자 속성**(`PropertiesService.getUserProperties()`)으로 옮겨요. 웹 앱(USER_DEPLOYING)과 트리거가 같은 계정이라 둘 다 같은 사용자 속성을 봐요.
-- 버스 시간 익히기 기록 `learn_*`(정류장×노선×요일 종류마다 1개)는 `learnProps_()`가 처음 불릴 때 스크립트 속성에서 사용자 속성으로 옮기고 `learn_moved`를 남겨요.
+- 버스 시간 익히기 기록 `learn_*`(정류장×노선×요일 종류마다 1개)는 `learnProps_()`가 처음 불릴 때 스크립트 속성에서 사용자 속성으로 옮기고 `learn_moved`를 남겨요. 촬영 노트 `shoot_*`·`shootask_*`도 같은 방법(`shootProps_()`, `shoot_moved`)이에요.

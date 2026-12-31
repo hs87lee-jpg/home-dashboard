@@ -45,8 +45,20 @@ function instaLine() {
 
 /* 식물 촬영 노트 (shoot.html): 스튜디오가 내용이 바뀔 때마다 doPost {type:'insta', shoot}로 보내고, 휴대폰은 ?type=insta&shoot=1로 읽어요.
  * 속성 하나에 9KB까지만 들어가서(한글 1자 = 3바이트) 잘라 넣어요. shoot = {n: 조각 수}, shoot_0… = 조각 */
+/* 촬영 노트와 부탁(shoot, shoot_*, shootask_*)은 사용자 속성에 둬요 (learnProps_와 같은 까닭: 스크립트 속성 화면은 50개까지).
+ * 예전에 스크립트 속성에 있던 것은 처음 부를 때 옮겨요. */
+function shootProps_() {
+  var up = PropertiesService.getUserProperties();
+  if (up.getProperty('shoot_moved')) return up;
+  var sp = PropertiesService.getScriptProperties(), all = sp.getProperties(), mv = {}, n = 0;
+  for (var k in all) if (/^shoot(_|ask_|$)/.test(k)) { mv[k] = all[k]; n++; }
+  if (n) up.setProperties(mv);
+  for (var k2 in mv) sp.deleteProperty(k2);
+  up.setProperty('shoot_moved', String(n));
+  return up;
+}
 function shootPost(d, got) {
-  var s = JSON.stringify(d), props = PropertiesService.getScriptProperties(), size = 2900, v = {}, n = Math.ceil(s.length / size);
+  var s = JSON.stringify(d), props = shootProps_(), size = 2900, v = {}, n = Math.ceil(s.length / size);
   if (n > 40) return { error: '촬영 노트가 너무 길어요' };
   var old = 0; try { old = JSON.parse(props.getProperty('shoot') || '{}').n || 0; } catch (e) {}
   for (var i = 0; i < n; i++) v['shoot_' + i] = s.substr(i * size, size);
@@ -57,7 +69,7 @@ function shootPost(d, got) {
   return { ok: 1 };
 }
 function shootGet() {
-  var all = PropertiesService.getScriptProperties().getProperties(), s = '', asks = shootAsks(all);
+  var all = shootProps_().getProperties(), s = '', asks = shootAsks(all);
   try { for (var i = 0, n = JSON.parse(all.shoot).n; i < n; i++) s += all['shoot_' + i]; return { shoot: JSON.parse(s), asks: asks }; } catch (e) { return { shoot: null, asks: asks }; }
 }
 
@@ -67,7 +79,7 @@ function shootAsk(a) {
   var op = String(a.op || ''), text = String(a.text || '').trim(), max = op === 'plan' ? 12000 : 500, size = 2900;
   if (['add', 'off', 'on', 'plan', 'sync', 'redo'].indexOf(op) < 0 || !text) return { error: '알 수 없는 부탁이에요' };
   if (text.length > max) return { error: max + '자 안으로 나눠서 넣어 주세요' };
-  var props = PropertiesService.getScriptProperties();
+  var props = shootProps_();
   if (shootAsks(props.getProperties()).length >= 20) return { error: '맥이 아직 못 받은 부탁이 많아요. 맥을 켠 뒤 다시 해 주세요' };
   var id = Date.now() + '-' + Math.floor(Math.random() * 1e6), v = {}, n = Math.ceil(text.length / size);
   for (var i = 0; i < n; i++) v['shootask_' + id + '_' + i] = text.substr(i * size, size);
