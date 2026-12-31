@@ -35,6 +35,7 @@ textarea{display:block;margin-top:10px;resize:vertical}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
 .grid button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:124px;padding:14px;border:0;border-radius:16px;background:var(--tide);color:inherit;text-align:left;font-size:16px;line-height:1.35}
 .grid i{font-style:normal;font-size:26px;line-height:1.2}.grid b{font-weight:800}.grid small{font-size:13px;line-height:1.4;color:var(--mist)}.grid .pill{margin-top:auto}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.quick button{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:var(--ink);color:var(--mist);font-size:14px}
 .grp{margin:18px 4px 8px;font-size:15px;font-weight:800}
 summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:16px;font-weight:700;list-style:none}summary::-webkit-details-marker{display:none}
 summary::after{content:"›";color:#8B95A1;font-size:20px;transition:transform .15s}details[open]>summary::after{transform:rotate(90deg)}
@@ -78,6 +79,7 @@ dl{margin:0}dt{font-size:13px;font-weight:700;color:var(--mist);margin-top:10px}
 </div>
 <div data-tab="plans">
 <section class="card"><h2 class="ch">뮤즈가 노션에 올린 기획서</h2><p class="sub" id="nsum"></p><button class="btn main wide edit" id="sync">새 기획서 가져와 검토하기</button><p class="sub" id="swait" role="status"></p><a class="link" id="ndb" target="_blank" rel="noopener" hidden>노션 기획 DB 열기</a></section>
+<section class="card" id="redobox" hidden><h2 class="ch">뮤즈에게 다시 요청한 소재</h2><div id="redos"></div><div id="redosay"><p class="sub" style="margin-top:12px">뮤즈는 말을 걸어야 노션을 봐요. 아래 글을 복사해서 뮤즈에게 붙여 넣어 주세요.</p><button class="btn soft wide" id="copysay">뮤즈에게 보낼 말 복사하기</button></div></section>
 <section class="card"><h2 class="ch">검토한 기획서</h2><div id="planlist"></div></section>
 <details class="card fold edit"><summary>기획서 직접 붙여 넣기</summary><p class="sub">노션에 없는 기획서는 여기에 통째로 붙여 넣어요.</p><textarea id="plan" rows="6" maxlength="12000" aria-label="기획서"></textarea><button class="btn soft wide" id="sendplan">검토 맡기기</button></details>
 </div>
@@ -99,6 +101,7 @@ dl{margin:0}dt{font-size:13px;font-weight:700;color:var(--mist);margin-top:10px}
 // 내용은 이 공개 저장소에 두지 않는다. 가족앱과 같은 서버·열쇠로 읽고, 받은 것은 휴대폰에 남겨 끊겨도 보이게 한다
 let D=null,P=[],A=null; // A: 맥이 아직 못 받은 부탁. 서버가 넣고 빼기를 모르면 null
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const WHY=['찍기 어려워요','비슷한 걸 이미 찍었어요','내 식물이 아니에요','더 재미있게 바꿔 주세요'];
 const KEY='shoot-note';let S={},C='',T='today'; // C: 소재 탭에서 연 큰 분류
 const TOPICS={'물주기':'💧','분갈이·뿌리':'🪴','계절 나기':'❄️','식물 이야기':'🌿','식물 생활':'📓','식물샵':'🏬'},topic=p=>p.topic||p.group;
 const TABS={today:'오늘 찍기',ideas:'소재',plans:'기획서',tips:'촬영법'};
@@ -109,7 +112,9 @@ const last1=k=>{const a=(A||[]).filter(x=>(x.op==='off'||x.op==='on')&&x.text===
 const got=p=>(S[p.id]||[]).filter(i=>i<p.shots.length).length;
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const pill=v=>`<span class="pill ${v==='바로 가능'?'ok':v==='지금은 어려움'?'no':'go'}">${esc(v)}</span>`;
-const state=p=>{const n=got(p),k=p.shots.length;return p.made?'<span class="pill ok">만들었어요</span>':n&&n===k?'<span class="pill ok">다 찍음</span>':n?`<span class="pill go">${n}/${k}</span>`:k?`<span class="pill">장면 ${k}</span>`:''};
+// 다시 요청: 맥이 아직 못 받은 것(A), 받았지만 노션에 못 적은 것, 뮤즈를 기다리는 것
+const redo=k=>{const a=(A||[]).filter(x=>x.op==='redo'&&x.text.split('\n')[0]===k).pop();if(a)return{why:a.text.split('\n').slice(2).join('\n'),st:'맥이 받으면 노션에 적어요'};const r=((D&&D.redo)||[]).find(x=>x.key===k);return r&&{why:r.why,st:r.sent?'노션에 적었어요. 뮤즈가 고치면 다시 검토해요':'곧 노션에 적어요'}};
+const state=p=>{if(p.rk&&redo(p.rk))return '<span class="pill no">다시 요청함</span>';const n=got(p),k=p.shots.length;return p.made?'<span class="pill ok">만들었어요</span>':n&&n===k?'<span class="pill ok">다 찍음</span>':n?`<span class="pill go">${n}/${k}</span>`:k?`<span class="pill">장면 ${k}</span>`:''};
 const item=(p,why)=>{const v=(p.check||'').split('.')[0];
  return `<li><button data-i="${P.indexOf(p)}"><b>${esc(p.title)}</b><small>${esc(why||[topic(p),p.wait||p.when,p.old&&'지난 영상 있음',p.say&&'내 메모',v].filter(Boolean).join(', '))}</small>${state(p)}</button></li>`};
 const fill=(id,l)=>{$(id+'box').hidden=!l.length;$(id+'sum').textContent={wait:'때를 기다리는 소재',made:'만든 소재'}[id]+' '+l.length+'개';$(id+'s').innerHTML=l.map(p=>item(p)).join('')};
@@ -137,6 +142,9 @@ const edit=()=>{
  $('nsum').textContent=N&&N.at?`${new Date(N.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}에 확인했어요. ${N.msg||''}`:'맥이 한 시간마다 저절로 가져와요.';
  $('ndb').hidden=!(N&&/^https:\/\/app\.notion\.com\//.test(N.url));if(!$('ndb').hidden)$('ndb').href=N.url;
  const off=[...(D.off||[]).filter(o=>last1(o.key)!=='on'),...P.filter(p=>!p.into&&gone(p)).map(p=>({key:p.key,title:p.title}))];
+ const R=[...new Set([...(D.redo||[]).map(x=>x.key),...a.filter(x=>x.op==='redo').map(x=>x.text.split('\n')[0])])];
+ $('redobox').hidden=!R.length;$('redosay').hidden=!D.say;
+ $('redos').innerHTML=R.map(k=>{const r=redo(k),i=P.findIndex(p=>p.rk===k),t=i<0?((D.redo||[]).find(x=>x.key===k)||{}).title:P[i].title;return `<div class="plan"><p><b>${esc(t||'소재')}</b></p><p class="sub">${esc(r.why)}</p><p class="sub">${esc(r.st)}.</p></div>`}).join('');
  $('offbox').hidden=!A||!off.length;$('offsum').textContent='빼 둔 소재 '+off.length+'개';
  $('offs').innerHTML=off.map(o=>`<div class="back"><span>${esc(o.title)}${o.why?`<br><small>${esc(o.why)}</small>`:''}</span><button class="btn soft" data-on="${esc(o.key)}">되돌리기</button></div>`).join('');
  $('planlist').innerHTML=(D.plans||[]).flatMap(p=>p.res?p.res.map(g=>{const k=P.findIndex(x=>x.title===g.title);return `<div class="plan">${pill(g.verdict)}<p><b>${esc(g.title)}</b></p><p class="sub">${esc(g.why||'')}</p>${k<0?'':`<button class="btn soft wide" data-i="${k}">찍을 장면 보기</button>`}</div>`}):[`<div class="plan"><p class="sub">${esc(p.at)} 기획서: ${esc(p.state==='실패'?'검토하지 못했어요. '+(p.msg||''):'검토하는 중이에요.')}</p></div>`]).join('')||'<p class="none">아직 검토한 기획서가 없어요.</p>'};
@@ -159,9 +167,12 @@ ${p.shots.length?`<section class="card"><h2 class="ch">찍을 장면</h2><ol cla
 ${p.note.length?`<section class="card"><h2 class="ch">찍으면서 적어 둘 것</h2><ul class="care">${p.note.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}
 ${p.cover?`<section class="card"><h2 class="ch">넣을 글</h2><dl>${[['표지',p.cover],['마지막 자막',p.end],['캡션과 고정 댓글 질문',p.question]].filter(x=>x[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>`:''}
 ${al.length?`<section class="card"><h2 class="ch">같은 이야기를 다르게 찍기</h2><ul class="list">${al.map(x=>`<li><button data-go="${P.indexOf(x)}"><b>${esc(x.title)}</b>${x.made?'<span class="pill ok">만들었어요</span>':''}</button></li>`).join('')}</ul></section>`:''}
+${A&&p.rk?(r=>`<section class="card"><h2 class="ch">뮤즈에게 다시 요청하기</h2>${r?`<p class="note"><b>${esc(r.st)}</b>${esc(r.why)}</p>`:'<p class="sub">마음에 안 드는 까닭을 적으면 뮤즈가 노션에서 보고 고쳐요.</p>'}<div class="quick">${WHY.map(w=>`<button type="button" data-w="${w}">${w}</button>`).join('')}</div><textarea id="why" rows="3" maxlength="300" aria-label="다시 요청하는 까닭" placeholder="예: 구갑룡은 이미 두 번 찍었어요. 다른 식물로 바꿔 주세요"></textarea><button class="btn soft wide" id="redo">${r?'까닭 바꿔서 다시 요청하기':'다시 요청하기'}</button></section>`)(redo(p.rk)):''}
 <div class="row">${p.shots.length?'<button class="btn" id="reset" style="background:var(--tide)">체크 지우기</button>':''}${A&&root.key&&!root.made?'<button class="btn" id="off" style="background:var(--tide);color:var(--no)">이 소재 빼기</button>':''}</div>`;
+ if($('redo')){const w=$('why');document.querySelector('#one .quick').onclick=e=>{const b=e.target.closest('[data-w]');if(b){w.value=(w.value.trim()?w.value.trim()+' ':'')+b.dataset.w+'. ';w.focus()}};
+  $('redo').onclick=async e=>{const v=w.value.trim();if(!v){alert('무엇을 바꾸고 싶은지 적어 주세요.');w.focus();return}if(await send('redo',p.rk+'\n'+p.title.replace(/\n/g,' ')+'\n'+v,e.target)){one(i);alert('요청했어요. 맥이 켜져 있으면 5~10분 안에 노션에 적어요.')}}}
  if($('off'))$('off').onclick=async e=>{if(await send('off',root.key,e.target))location.hash=list()};
- $('one').onchange=()=>{S[p.id]=p.shots.map((_,k)=>k).filter(k=>$('c'+k).checked);save();$('alldone').hidden=got(p)<p.shots.length};
+ $('one').onchange=e=>{if(e.target.type!=='checkbox')return;S[p.id]=p.shots.map((_,k)=>k).filter(k=>$('c'+k).checked);save();$('alldone').hidden=got(p)<p.shots.length};
  if($('reset'))$('reset').onclick=()=>{delete S[p.id];save();one(i)};
 };
 let Y=0;
@@ -178,6 +189,7 @@ $('toList').onclick=()=>{location.hash=$('one').hidden?T:list()};
 $('topics').onclick=e=>{const b=e.target.closest('button');if(b){Y=0;location.hash='c-'+encodeURIComponent(b.dataset.c)}};
 $('app').onclick=e=>{const b=e.target.closest('[data-i]');if(b){Y=scrollY;location.hash='shot-'+(+b.dataset.i+1)}};
 $('one').onclick=e=>{const b=e.target.closest('[data-go]');if(b)location.hash='shot-'+(+b.dataset.go+1)};
+$('copysay').onclick=async e=>{try{await navigator.clipboard.writeText(D.say);e.target.textContent='복사했어요. 뮤즈에게 붙여 넣어 주세요'}catch(x){prompt('길게 눌러 복사해 주세요',D.say)}setTimeout(()=>{e.target.textContent='뮤즈에게 보낼 말 복사하기'},3000)};
 $('sync').onclick=async e=>{if(await send('sync','notion',e.target))home()};
 addEventListener('hashchange',show);
 $('add').onsubmit=async e=>{e.preventDefault();const v=$('newidea').value.trim();if(v&&await send('add',v,e.submitter)){$('newidea').value='';home()}};

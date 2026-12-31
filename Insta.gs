@@ -61,11 +61,11 @@ function shootGet() {
   try { for (var i = 0, n = JSON.parse(all.shoot).n; i < n; i++) s += all['shoot_' + i]; return { shoot: JSON.parse(s), asks: asks }; } catch (e) { return { shoot: null, asks: asks }; }
 }
 
-/* 휴대폰의 부탁: shoot.html → doPost {type:'insta', ask:{op, text}} (op = add 소재 넣기 · off 빼기 · on 되돌리기 · plan 뮤즈 기획서 · sync 노션 기획 DB 맞추기)
+/* 휴대폰의 부탁: shoot.html → doPost {type:'insta', ask:{op, text}} (op = add 소재 넣기 · off 빼기 · on 되돌리기 · plan 뮤즈 기획서 · sync 노션 기획 DB 맞추기 · redo 뮤즈에게 다시 요청)
  * shootask_번호 = {op, n}, shootask_번호_0… = 글 조각. 맥 스튜디오가 5분마다 ?shoot=1로 가져가 반영하고 got으로 알려 주면 지워요. */
 function shootAsk(a) {
   var op = String(a.op || ''), text = String(a.text || '').trim(), max = op === 'plan' ? 12000 : 500, size = 2900;
-  if (['add', 'off', 'on', 'plan', 'sync'].indexOf(op) < 0 || !text) return { error: '알 수 없는 부탁이에요' };
+  if (['add', 'off', 'on', 'plan', 'sync', 'redo'].indexOf(op) < 0 || !text) return { error: '알 수 없는 부탁이에요' };
   if (text.length > max) return { error: max + '자 안으로 나눠서 넣어 주세요' };
   var props = PropertiesService.getScriptProperties();
   if (shootAsks(props.getProperties()).length >= 20) return { error: '맥이 아직 못 받은 부탁이 많아요. 맥을 켠 뒤 다시 해 주세요' };
