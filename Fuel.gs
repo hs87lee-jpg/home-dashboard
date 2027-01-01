@@ -135,7 +135,8 @@ function restOf_(nm, ll) {
   var hit = all.filter(way);
   if (hit.length !== 1) hit = all.filter(function (s) { return s.ud && nm.indexOf(s.ud + '행') >= 0; });
   var one = all.length === 1 ? all[0] : hit.length === 1 ? hit[0] : all[0].d * 2 < all[1].d ? all[0] : null;
-  return { n: base, to: one ? one.to : '?', road: (one || same[0]).road };
+  var said = /\(([가-힣]+)방향\)/.exec(nm);   // 양쪽에서 들르는 휴게소도 주유소는 방향마다 따로인 곳이 있음: '시흥하늘주유소(판교방향)'
+  return { n: base, to: one && one.to || (said && said[1] !== '양' ? said[1] : one ? '' : '?'), road: (one || same[0]).road };
 }
 
 /* KATEC → WGS84: fuelKatec_를 거꾸로 푸는 대신, 가까운 점에서 시작해 어긋난 만큼 몇 번 옮김 (1m 안쪽) */
