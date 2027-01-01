@@ -132,19 +132,23 @@ function fuelShow() {
 /* 내 근처 고급유: 서버에는 약 1km로 뭉뚱그린 위치만 보내고, 정확한 거리는 이 휴대폰에서 계산 (trSpotKm은 SP_XY를 씀 → trip.js) */
 var FU_RD = "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M8 3 4 21M16 3l4 18M12 4v3M12 10.500v3M12 17v3' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round'/></svg>";   // 고속도로 표시
 var FN = { r: null, msg: "", by: "km" };
+function herePos(fail, ok) {   // 내 위치를 SP_XY에 넣고 ok(), 안 되면 fail(까닭)
+  if (!navigator.geolocation) { fail("이 휴대폰에서는 위치를 쓸 수 없어요"); return; }
+  navigator.geolocation.getCurrentPosition(function (p) { SP_XY = [p.coords.latitude, p.coords.longitude]; ok(); },
+    function (e) { fail(e.code === 1 ? "위치를 허용해야 찾을 수 있어요. 아이폰 설정 → 개인정보 보호 및 보안 → 위치 서비스에서 Safari를 켜 주세요" : "내 위치를 찾지 못했어요. 잠시 뒤 다시 눌러 주세요"); },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+}
 function fuelNearFind(far) {   // far: 50km 안 휴게소 주유소만
   var fail = function (m) { FN.msg = m; FN.busy = false; fuelNearShow(); };
-  if (!navigator.geolocation) { fail("이 휴대폰에서는 위치를 쓸 수 없어요"); return; }
   FN.busy = true; FN.r = null; FN.msg = "내 위치를 찾는 중…"; fuelNearShow();
-  navigator.geolocation.getCurrentPosition(function (p) {
-    SP_XY = [p.coords.latitude, p.coords.longitude]; FN.msg = far ? "50km 안 휴게소를 찾는 중…" : "근처 주유소를 찾는 중…"; fuelNearShow();
+  herePos(fail, function () {
+    FN.msg = far ? "50km 안 휴게소를 찾는 중…" : "근처 주유소를 찾는 중…"; fuelNearShow();
     call("type=fuelnear&ll=" + SP_XY[0].toFixed(2) + "," + SP_XY[1].toFixed(2) + (far ? "&far=1" : ""), function (r) {
       if (!r || !r.list) { fail((r && r.error) || "가격을 받지 못했어요. 잠시 뒤 다시 눌러 주세요"); return; }
       r.list.forEach(function (o) { o.km = trSpotKm(o); });
       r.far = far; FN.r = r; fail("");
     });
-  }, function (e) { fail(e.code === 1 ? "위치를 허용해야 찾을 수 있어요. 아이폰 설정 → 개인정보 보호 및 보안 → 위치 서비스에서 Safari를 켜 주세요" : "내 위치를 찾지 못했어요. 잠시 뒤 다시 눌러 주세요"); },
-  { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  });
 }
 function fuelNearShow() {
   var el = document.getElementById("fu-n"), r = FN.r, by = FN.by, h = "<button class='fu-go'" + (FN.busy ? " disabled" : "") + ">📍 " + (r && !r.far ? "지금 위치로 다시 찾기" : "내 근처 고급유 찾기") + "</button>" +
@@ -163,6 +167,48 @@ function fuelNearShow() {
   el.querySelector(".fu-go").onclick = function () { fuelNearFind(false); };
   el.querySelector(".fu-far").onclick = function () { fuelNearFind(true); };
   [].forEach.call(el.querySelectorAll("[data-by]"), function (b) { b.onclick = function () { FN.by = this.getAttribute("data-by"); fuelNearShow(); }; });
+}
+/* 근처 공영주차장: 전국 목록(parking.json, parking.py가 만듦)을 받아 이 휴대폰에서만 거리를 계산. 위치는 어디로도 보내지 않음 */
+var PK = { all: null, at: "", msg: "", free: false, n: 10 };
+function parkFind() {
+  var fail = function (m) { PK.msg = m; PK.busy = false; parkShow(); };
+  PK.busy = true; PK.msg = "내 위치를 찾는 중…"; PK.n = 10; parkShow();
+  herePos(fail, function () {
+    if (PK.all) { fail(""); return; }
+    PK.msg = "주차장 목록을 받는 중…"; parkShow();
+    fetch("parking.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { PK.all = j.list; PK.at = j.at; fail(""); })
+      .catch(function () { fail("주차장 목록을 받지 못했어요. 잠시 뒤 다시 눌러 주세요"); });
+  });
+}
+function parkNear(free) {   // 5km 안, 가까운 순 (한 곳: parking.py의 한 줄)
+  return PK.all.map(function (a) { return { a: a, km: trSpotKm({ ll: [a[1], a[2]] }) }; })
+    .filter(function (o) { return o.km <= 5 && (!free || o.a[5] === "무료"); }).sort(function (x, y) { return x.km - y.km; });
+}
+function parkHours(a, now) {   // 오늘 운영 시간
+  var td = hYmd(now), wd = now.getDay(), hol = !wd || (window.CALEV || []).some(function (x) { return x.holiday && x.pub && x.start.slice(0, 10) <= td && x.end.slice(0, 10) > td; });
+  var h = a[hol ? 8 : wd === 6 ? 7 : 6];
+  return h === "24" ? "24시간" : h === "?" ? "" : h ? "오늘 " + h : "오늘은 운영일이 아니에요";
+}
+function parkShow() {
+  var el = document.getElementById("pk-n"), ok = PK.all && SP_XY && !PK.busy && !PK.msg;
+  var h = "<button class='fu-go'" + (PK.busy ? " disabled" : "") + ">📍 " + (ok ? "지금 위치로 다시 찾기" : "근처 공영주차장 찾기") + "</button>";
+  if (PK.msg) h += "<div class='none' role='status' style='margin-top:10px'>" + esc(PK.msg) + "</div>";
+  if (ok) {
+    var L = parkNear(PK.free), now = new Date();
+    h += "<div class='seg' style='margin-top:12px'><button data-f=''" + (PK.free ? "" : " class='on'") + ">가까운 순</button><button data-f='1'" + (PK.free ? " class='on'" : "") + ">무료만</button></div>";
+    if (!L.length) h += "<div class='none' style='margin-top:10px'>5km 안에 " + (PK.free ? "무료 " : "") + "공영주차장이 없어요</div>";
+    h += L.slice(0, PK.n).map(function (o) {
+      var a = o.a, t = parkHours(a, now);
+      return "<a class='fu-r' target='_blank' rel='noopener' href='https://map.kakao.com/link/to/" + encodeURIComponent(a[0].replace(/[,\/\\]/g, " ")).replace(/'/g, "%27") + "," + (+a[1]) + "," + (+a[2]) + "'><span>" + esc(a[0]) +
+        "<small" + (a[5] === "무료" ? " class='pk-f'" : "") + ">" + esc(a[5]) + "</small><small>" + (a[4] === "노상" ? "길가 · " : "") + (a[3] ? a[3] + "면" : "") + (t ? (a[3] ? " · " : "") + esc(t) : "") + "</small></span><b>" +
+        (o.km < 1 ? Math.round(o.km * 100) * 10 + "m" : o.km.toFixed(1) + "km") + "</b></a>"; }).join("");
+    if (L.length > PK.n) h += "<button class='fu-go fu-far pk-m'>" + (L.length - PK.n) + "곳 더 보기</button>";
+    h += "<div class='aw-sch'>누르면 카카오맵 길찾기가 열려요. 거리는 직선거리, 요금·시간은 " + esc(PK.at.replace("-", "년 ").replace(/ 0?(\d+)$/, " $1월")) + "까지 구청이 등록한 내용이라 현장과 다를 수 있어요. 빈자리는 알 수 없어요</div>";
+  }
+  el.innerHTML = h + "<a class='pk-k' target='_blank' rel='noopener' href='https://map.kakao.com/link/search/%EA%B3%B5%EC%98%81%EC%A3%BC%EC%B0%A8%EC%9E%A5'>목록에 없으면 카카오맵에서 찾기 ›</a>";
+  el.querySelector(".fu-go").onclick = parkFind;
+  [].forEach.call(el.querySelectorAll("[data-f]"), function (b) { b.onclick = function () { PK.free = !!this.getAttribute("data-f"); PK.n = 10; parkShow(); }; });
+  var m = el.querySelector(".pk-m"); if (m) m.onclick = function () { PK.n += 10; parkShow(); };
 }
 /* 메뉴의 '글쓰기' 화면: 모양과 동작은 write.js(송국 보드와 같은 파일), 저장은 Write.gs → 노션 */
 function writePostCall(b, done) {

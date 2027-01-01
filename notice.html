@@ -179,6 +179,7 @@
   .fu-go { width: 100%; min-height: 50px; border: 0; border-radius: 12px; background: #2D6B4F; color: #fff; font: 700 17px/1 var(--ff); } .fu-go:active { opacity: .8; } .fu-go[disabled] { opacity: .5; }
   .fu-far { margin-top: 8px; background: var(--ink); color: var(--foam); font-size: 15px; min-height: 46px; } .fu-go svg, .fu-h svg { width: 18px; height: 18px; vertical-align: -4px; margin-right: 5px; }
   .fu-h { display: table; margin-bottom: 4px; padding: 4px 9px 4px 7px; border-radius: 8px; background: #1F5FBF; color: #fff; font: 700 14px/1.35 var(--ff); } .fu-h u { margin-left: 7px; color: #FFE08A; text-decoration: none; }
+  .fu-r .pk-f { color: #2D6B4F; font-weight: 700; } .pk-k { display: block; min-height: 44px; margin-top: 6px; font: 600 15px/44px var(--ff); color: var(--mist); text-align: center; text-decoration: none; }
   /* 홈 공지 칸 */
   .no-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin: -8px 0 2px; } .no-h .now-h { margin: 0; }
   .no-h .co-b { width: auto; margin: 0 -4px 0 0; padding: 0 14px; border-radius: 22px; font-size: 14px; }
@@ -338,6 +339,7 @@
     <div id="tn-l" style="margin-top:6px"></div>
   </div>
   <div class="card" data-tab="more" data-p="fuel"><div id="fu-n"></div><div id="fu-l"></div></div>
+  <div class="card" data-tab="more" data-p="park"><div id="pk-n"></div></div>
   <div data-tab="more" data-p="write" id="wr-root"></div>
   <div class="card" data-tab="more" data-p="insta">
     <div class="now-h">🌿 오늘 반응할 인스타 글 <span style="font-size:12px">(맥 스튜디오가 아침마다 골라 줘요 · 좋아요·댓글은 직접)</span></div>
@@ -422,6 +424,7 @@
       <button class="mo" data-go="trips" data-w="새 여행 만들기 숙소"><i aria-hidden="true">✈️</i><span><b>여행 일정</b><small>준비·짐·후보</small></span></button>
       <button class="mo" data-go="spots:맛집" data-w="근처 찾기 카페 식당 지도"><i aria-hidden="true">🍜</i><span><b>맛집·행사</b><small>가 볼 곳</small></span></button>
       <button class="mo" data-m="fuel" data-w="고급유 휘발유 기름 주유소 근처 내 위치"><i aria-hidden="true">⛽</i><span><b>주유 가격</b></span></button>
+      <button class="mo" data-m="park" data-w="주차 공영주차장 무료 근처 내 위치"><i aria-hidden="true">🅿️</i><span><b>공영주차장</b><small>내 근처 찾기</small></span></button>
     </div></section>
     <section><div class="grp">글쓰기</div><div class="mo-g">
       <button class="mo" data-m="write" data-w="원고 꼭지 출판사 글감 메모 영감 책 쓰기 노션 질문"><i aria-hidden="true">✍️</i><span><b>글쓰기</b><small>글감 메모·오늘 질문</small></span></button>
@@ -443,7 +446,7 @@
   <button data-t="trip" id="tb-trip"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5L4 11l1.5-1.5 6.5.8 4.6-4.6a1.8 1.8 0 0 1 2.6 2.6l-4.6 4.6.8 6.5L14 21l-2.5-6.5"/><path d="M8 16l-3 3"/></svg><span>여행</span></button>
 </nav>
 <script src="write.js?v=20261231a"></script>
-<script src="home.js?v=20270101b"></script>
+<script src="home.js?v=20270101c"></script>
 <script>
 /* 주소 뒤 #api=...&token=... 를 이 휴대폰에 저장해 두고 씀 (공개 파일에는 키를 적지 않음) */
 var API = "", TOKEN = "", days = 1;
@@ -550,6 +553,7 @@ function showTab(t) {
   window.scrollTo(0, 0);
   if (page) moShow(page);
   if (page === "fuel") fuelShow();
+  if (page === "park") parkShow();
   if (page === "write") writeShow();
   if (t === "trip" && window.TRIPS) { TRIP_JUMP = true; trRender(); }
 }
