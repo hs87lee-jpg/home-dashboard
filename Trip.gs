@@ -139,11 +139,12 @@ function spotKey_(v) { return String(v || '').toLowerCase().replace(/[^0-9a-z가
 function spotClean_(x) {
   var s = function (v, n) { return String(v == null ? '' : v).trim().slice(0, n); };
   var o = { id: s(x.id, 41), kind: s(x.kind, 10), area: s(x.area, 10), name: s(x.name, 60), addr: s(x.addr, 120), q: s(x.q, 60), hours: s(x.hours, 80), book: s(x.book, 120), tel: s(x.tel, 20), ig: s(x.ig, 30),
-    review: s(x.review, 300), src: s(x.src, 300), why: s(x.why, 300), angle: s(x.angle, 300), limit: s(x.limit, 60), check: s(x.check, 200) };
+    review: s(x.review, 300), src: s(x.src, 300), why: s(x.why, 300), angle: s(x.angle, 300), limit: s(x.limit, 60), check: s(x.check, 200), food: s(x.food, 20) };
   if (!/^[\w-]{1,40}$/.test(o.id) || !o.name || SPOT_KINDS.indexOf(o.kind) < 0) throw new Error('가 볼 곳 모양이 아니에요: ' + (o.name || o.id));
   if (o.src && !/^https:\/\//.test(o.src)) throw new Error('링크는 https만 돼요: ' + o.name);
   if (!/^[A-Za-z0-9_.]*$/.test(o.ig)) throw new Error('인스타 아이디를 확인해 주세요: ' + o.name);
   if ([1, 2, 3].indexOf(x.top) >= 0) o.top = x.top;
+  if (x.mine) o.mine = 1;   // 🤤 인스타에 직접 저장한 맛집
   if (x.by > 0 && x.by < 1000) o.by = Math.floor(x.by);   // 후기를 올린 사람 수
   for (var k in o) if (o[k] === '') delete o[k];
   return o;
@@ -179,6 +180,11 @@ function spotSave(items, ask, error) {   // ask가 있으면 맥이 찾아 보�
         var a = /부산|김해|서울|경남|경상남도/.exec(o.addr || o.q || ''); if (a) o.area = a[0] === '경상남도' || a[0] === '경남' ? (/김해/.test(o.addr || o.q) ? '김해' : '경남') : a[0];
       }
       for (var i = 0; i < l.length && l[i].id !== o.id; i++);
+      if (o.mine && !l[i]) {   // 이미 추천에 있던 맛집이면 새로 만들지 않고 저장 표시만
+        var same = l.filter(function (y) { return y.kind === o.kind && (!y.mine || y.addr === o.addr) && spotSame_(y.name, o.name); })[0];
+        if (same) { same.mine = 1; if (!same.food && o.food) same.food = o.food; if (!same.addr && o.addr) { same.addr = o.addr; delete same.near; if (o.ll) same.ll = o.ll; if (o.near) same.near = 1; } return; }
+      }
+      if (l[i] && l[i].mine) o.mine = 1;
       if (l[i] && l[i].st) o.st = l[i].st;
       if (l[i] && l[i].ask) o.ask = l[i].ask;
       l[i] = o;

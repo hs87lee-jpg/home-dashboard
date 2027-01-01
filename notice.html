@@ -422,6 +422,7 @@
     </div></section>
     <section><div class="grp">나들이</div><div class="mo-g">
       <button class="mo" data-go="trips" data-w="새 여행 만들기 숙소"><i aria-hidden="true">✈️</i><span><b>여행 일정</b><small>준비·짐·후보</small></span></button>
+      <button class="mo" data-go="spots:mine" data-w="인스타 저장 컬렉션 맛집 근처 찾기 내 위치 식당 카페"><i aria-hidden="true">🤤</i><span><b>저장한 맛집</b><small>내 근처 찾기</small></span></button>
       <button class="mo" data-go="spots:맛집" data-w="근처 찾기 카페 식당 지도"><i aria-hidden="true">🍜</i><span><b>맛집·행사</b><small>가 볼 곳</small></span></button>
       <button class="mo" data-m="fuel" data-w="고급유 휘발유 기름 주유소 근처 내 위치"><i aria-hidden="true">⛽</i><span><b>주유 가격</b></span></button>
       <button class="mo" data-m="park" data-w="주차 공영주차장 무료 근처 내 위치"><i aria-hidden="true">🅿️</i><span><b>공영주차장</b><small>내 근처 찾기</small></span></button>
@@ -582,7 +583,7 @@ function qaApply() {
 function goTo(g) {
   moOpen(false);
   if (g === "shoot") { location.href = SHOOT; return; }
-  if (g === "trips" || g.indexOf("spots:") === 0) { TR_VIEW = g === "trips" ? "list" : "spots"; if (TR_VIEW === "spots") { SP_K = g.slice(6); SP_A = ""; } TRIP = null; showTab("trip"); return; }
+  if (g === "trips" || g.indexOf("spots:") === 0) { TR_VIEW = g === "trips" ? "list" : "spots"; if (TR_VIEW === "spots") { SP_MINE = g === "spots:mine"; SP_K = SP_MINE ? "맛집" : g.slice(6); SP_A = ""; SP_MAX = 30; } TRIP = null; showTab("trip"); if (g === "spots:mine") trSpotLocate(); return; }
   if (g.indexOf("@") > 0) { var at = g.split("@"), el = document.getElementById(at[1]); showTab(at[0]); while (el.className.indexOf("card") < 0) el = el.parentNode; el.scrollIntoView({ block: "start" }); return; }
   if (g === "fuel") { showTab("m:fuel"); return; }
   if (g.indexOf("f:") === 0) { location.href = "fridge.html" + (g === "f:stock" ? "" : "?v=" + g.slice(2)); return; }
@@ -1176,7 +1177,7 @@ if (!API || !TOKEN) {
   setInterval(refresh, 30000);   // 아이패드에서 '확인'을 누르면 여기서도 보이게
 }
 </script>
-<script src="trip.js?v=20270101a"></script>
+<script src="trip.js?v=20270102a"></script>
 <script src="fresh.js"></script>
 </body>
 </html>
