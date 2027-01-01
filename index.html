@@ -1223,17 +1223,26 @@ var METRO = {
 var LEARNED = {};
 function loadLearned() { if (CONFIG.calUrl) jsonp("learned", "onLearned"); }
 window.onLearned = function (d) { if (d && d.tables) LEARNED = d.tables; };
+// 익힌 시간표에는 아직 못 본 버스가 빠져 있어요. 앞뒤 10분 안에 익힌 시각이 없는 자리만 기본 시간표로 채움
+function ttFill(learned, base) {
+  var out = learned.split(" "), L = out.slice(), B = base.split(" ");
+  function m(t) { var p = t.split(":"); return (+p[0]) * 60 + (+p[1]); }
+  for (var i = 0; i < B.length; i++) {
+    var near = false;
+    for (var j = 0; j < L.length; j++) if (Math.abs(m(L[j]) - m(B[i])) < 10) near = true;
+    if (!near) out.push(B[i]);
+  }
+  return out.sort().join(" ");
+}
 function ttText(stopName, line) {
   var now = new Date(), wd = now.getDay();
   var dt = (wd === 0 || isHolidayDay(now)) ? "hol" : wd === 6 ? "sat" : "wk";
-  var lt = LEARNED[stopName] && LEARNED[stopName][line], list = lt && lt[dt], src = "익힌 시간";
-  if (!list) {
-    var keys = ["정우빌라", "양정하이츠"], tt = null;
-    for (var k = 0; k < keys.length; k++) if (String(stopName).indexOf(keys[k]) > -1 && TIMETABLE[keys[k]][line]) tt = TIMETABLE[keys[k]][line];
-    if (!tt) return null;
-    list = dt === "hol" ? tt.hol : dt === "sat" ? (tt.sat || tt.wk) : tt.wk;   // 토요일 표가 없으면 평일 표
-    src = "시간표";
-  }
+  var lt = LEARNED[stopName] && LEARNED[stopName][line], list = lt && lt[dt], base = null, src = list ? "익힌 시간" : "시간표";
+  var keys = ["정우빌라", "양정하이츠"], tt = null;
+  for (var k = 0; k < keys.length; k++) if (String(stopName).indexOf(keys[k]) > -1) tt = TIMETABLE[keys[k]][line];
+  if (tt) base = dt === "hol" ? tt.hol : dt === "sat" ? (tt.sat || tt.wk) : tt.wk;   // 토요일 표가 없으면 평일 표
+  if (!list && !base) return null;
+  list = list && base ? ttFill(list, base) : list || base;
   var times = list.split(" "), cur = pad(now.getHours()) + ":" + pad(now.getMinutes()), nx = [];
   for (var i = 0; i < times.length && nx.length < 2; i++) if (times[i] >= cur) nx.push(times[i]);
   if (!nx.length) return { min: null, text: "오늘 운행 끝<br>첫차 " + times[0], short: "운행 끝 · 첫차 " + times[0] };
@@ -2690,7 +2699,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20261228235708";
+var PAGE_VERSION = "20270101145542";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
