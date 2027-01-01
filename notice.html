@@ -297,6 +297,9 @@
     <button data-k="insta" data-go="insta" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/></svg><b>인스타</b><small>반응할 글</small></button>
     <button data-k="shoot" data-go="shoot" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12.5" height="12" rx="2"/><path d="M15.5 10.5l5.5-3v9l-5.5-3"/></svg><b>식물 스튜디오</b><small>찍을 장면</small></button>
     <button data-k="write" data-go="m:write" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.500 4.500a1.800 1.800 0 0 1 2.600 0l.4.4a1.800 1.800 0 0 1 0 2.600L8 19z"/></svg><b>글감 메모</b><small>오늘 질문</small></button>
+    <button data-k="eat" data-go="spots:mine" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><b>근처 맛집</b><small>저장한 곳</small></button>
+    <button data-k="park" data-go="m:park" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M9.500 17V7.500h3.300a2.900 2.900 0 0 1 0 5.800H9.500"/></svg><b>근처 주차장</b><small>공영</small></button>
+    <button data-k="fuel" data-go="m:fuel" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V5.500A1.500 1.500 0 0 1 6.500 4h6A1.500 1.500 0 0 1 14 5.500V20M3.500 20h12M7.500 7.500h4v3h-4zM14 11h2a1.500 1.500 0 0 1 1.500 1.500V16a1.500 1.500 0 0 0 3 0V9l-3-3"/></svg><b>근처 주유소</b><small>고급유</small></button>
     <button data-k="addshop" data-go="shopin" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><b>장보기에 넣기</b></button>
   </div>
   <div data-tab="trip" id="tr"><div class="card"><div class="none">불러오는 중…</div></div></div>
@@ -368,7 +371,7 @@
     </div>
     <div class="warn">주소에 우리 집 연결 키가 들어 있어요. 다른 사람에게 보내지 마세요. 넣은 사람은 냉장고 앱에서 고른 이름으로 남아요(복사할 때 기준).</div>
   </div>
-  <div class="card vc" data-tab="more" data-p="ask">
+  <div class="card vc" data-tab="more" data-p="siri">
     <div class="now-h">🧊 시리에게 냉장고 묻기 <span style="font-size:12px">("시리야, 냉장고 뭐 있어" → "오늘까지 두부. 3일 안에 우유, 애호박. 모두 14가지 있어요" · 2분)</span></div>
     <button class="shoot" id="vc-copy2" style="width:100%;border:0">① 묻기용 주소 복사하기</button>
     <div class="msg" id="vc-m2"></div>
@@ -396,18 +399,18 @@
   <aside role="dialog" aria-modal="true" aria-label="전체 메뉴">
     <div class="mo-h"><b>전체 메뉴</b><button id="mo-x" aria-label="메뉴 닫기">✕</button></div>
     <input id="mo-q" type="search" placeholder="메뉴 찾기 (예: 영수증)" aria-label="메뉴 찾기" autocomplete="off">
-    <section><div class="grp">공지 · 거실 아이패드</div><div class="mo-g">
-      <button class="mo" data-go="compose" data-w="알림 보내기 메시지"><i aria-hidden="true">📣</i><span><b>공지 쓰기</b></span></button>
-      <button class="mo" data-go="notice@l" data-w="지우기 확인 삭제"><i aria-hidden="true">📌</i><span><b>떠 있는 공지</b><small>울리기·내리기</small></span></button>
-      <button class="mo" data-m="away" data-w="화면 켜기 끄기 시계"><i aria-hidden="true">🌙</i><span><b>절전모드</b></span></button>
-      <button class="mo" data-m="voice" data-w="녹음 소리"><i aria-hidden="true">🔊</i><span><b>알림 목소리</b></span></button>
+    <section><div class="grp">내 근처 찾기</div><div class="mo-g">
+      <button class="mo" data-go="spots:mine" data-w="인스타 저장 컬렉션 맛집 근처 찾기 내 위치 식당 카페"><i aria-hidden="true">🤤</i><span><b>저장한 맛집</b><small>내 근처 찾기</small></span></button>
+      <button class="mo" data-m="park" data-w="주차 공영주차장 무료 근처 내 위치"><i aria-hidden="true">🅿️</i><span><b>공영주차장</b><small>가까운 순</small></span></button>
+      <button class="mo" data-m="fuel" data-w="고급유 휘발유 기름 주유소 근처 내 위치"><i aria-hidden="true">⛽</i><span><b>주유소</b><small>고급유 싼 곳</small></span></button>
+      <button class="mo" data-go="spots:가게" data-w="근처 찾기 식물샵 화원 지도"><i aria-hidden="true">🪴</i><span><b>식물 가게</b><small>추천·내 근처</small></span></button>
     </div></section>
     <section><div class="grp">장보기 · 냉장고</div><div class="mo-g">
       <button class="mo" data-go="shop@sh-c" data-w="마트 살 것 부엌"><i aria-hidden="true">🛒</i><span><b>장보기 목록</b></span></button>
       <button class="mo" data-go="f:stock" data-w="기한 유통기한 소비기한 부엌"><i aria-hidden="true">🧊</i><span><b>냉장고 재고</b></span></button>
       <button class="mo" data-go="f:add" data-w="사진 추가 직접 입력"><i aria-hidden="true">🧾</i><span><b>냉장고에 넣기</b><small>영수증·바코드</small></span></button>
       <button class="mo" data-go="f:menu" data-w="메뉴 요리 저녁 즐겨찾는"><i aria-hidden="true">🍲</i><span><b>오늘 뭐 먹지</b><small>추천·주간 식단</small></span></button>
-      <button class="mo" data-go="f:set" data-w="정기 요일 장보기"><i aria-hidden="true">🔁</i><span><b>매주 사는 것</b><small>냉장고 설정 안</small></span></button>
+      <button class="mo" data-go="f:reg" data-w="정기 요일 장보기"><i aria-hidden="true">🔁</i><span><b>매주 사는 것</b><small>요일마다 장보기에</small></span></button>
       <button class="mo" data-go="f:stats" data-w="통계 월별 자주 사는"><i aria-hidden="true">📊</i><span><b>식비·버린 것</b></span></button>
     </div></section>
     <section><div class="grp">지안</div><div class="mo-g">
@@ -415,27 +418,25 @@
       <button class="mo" data-go="jian@pl" data-w="유치원 일정 가정통신문"><i aria-hidden="true">🎒</i><span><b>준비물 보기</b></span></button>
       <button class="mo" data-go="jian@tn" data-w="회차 레슨"><i aria-hidden="true">🎾</i><span><b>테니스</b><small>다녀옴·결제</small></span></button>
     </div></section>
-    <section><div class="grp">식물 · 인스타</div><div class="mo-g">
+    <section><div class="grp">여행 · 가 볼 곳</div><div class="mo-g">
+      <button class="mo" data-go="trips" data-w="새 여행 만들기 숙소"><i aria-hidden="true">✈️</i><span><b>여행 일정</b><small>일정·준비·후보</small></span></button>
+      <button class="mo" data-go="spots:맛집" data-w="근처 찾기 카페 식당 지도"><i aria-hidden="true">🍜</i><span><b>추천 맛집·행사</b><small>찾아 달라고 하기</small></span></button>
+    </div></section>
+    <section><div class="grp">공지 · 거실 아이패드</div><div class="mo-g">
+      <button class="mo" data-go="compose" data-w="알림 보내기 메시지 떠 있는 공지 내리기 울리기 지우기"><i aria-hidden="true">📣</i><span><b>공지 쓰기</b></span></button>
+      <button class="mo" data-m="away" data-w="화면 켜기 끄기 시계"><i aria-hidden="true">🌙</i><span><b>절전모드</b></span></button>
+      <button class="mo" data-m="voice" data-w="녹음 소리"><i aria-hidden="true">🔊</i><span><b>알림 목소리</b></span></button>
+    </div></section>
+    <section><div class="grp">인스타 · 글쓰기</div><div class="mo-g">
       <button class="mo" data-go="shoot" data-w="인스타 릴스 콘티 영상 표지 촬영 노트 뮤즈 노션"><i aria-hidden="true">🎬</i><span><b>식물 스튜디오</b><small>소재·기획서·촬영</small></span></button>
       <button class="mo" data-m="insta" data-w="좋아요 댓글"><i aria-hidden="true">🌿</i><span><b>인스타 반응할 글</b><small id="mo-ig"></small></span></button>
-      <button class="mo" data-go="spots:가게" data-w="근처 찾기 식물샵 화원 지도"><i aria-hidden="true">🪴</i><span><b>식물 가게</b><small>가 볼 곳</small></span></button>
-    </div></section>
-    <section><div class="grp">나들이</div><div class="mo-g">
-      <button class="mo" data-go="trips" data-w="새 여행 만들기 숙소"><i aria-hidden="true">✈️</i><span><b>여행 일정</b><small>준비·짐·후보</small></span></button>
-      <button class="mo" data-go="spots:mine" data-w="인스타 저장 컬렉션 맛집 근처 찾기 내 위치 식당 카페"><i aria-hidden="true">🤤</i><span><b>저장한 맛집</b><small>내 근처 찾기</small></span></button>
-      <button class="mo" data-go="spots:맛집" data-w="근처 찾기 카페 식당 지도"><i aria-hidden="true">🍜</i><span><b>맛집·행사</b><small>가 볼 곳</small></span></button>
-      <button class="mo" data-m="fuel" data-w="고급유 휘발유 기름 주유소 근처 내 위치"><i aria-hidden="true">⛽</i><span><b>주유 가격</b></span></button>
-      <button class="mo" data-m="park" data-w="주차 공영주차장 무료 근처 내 위치"><i aria-hidden="true">🅿️</i><span><b>공영주차장</b><small>내 근처 찾기</small></span></button>
-    </div></section>
-    <section><div class="grp">글쓰기</div><div class="mo-g">
       <button class="mo" data-m="write" data-w="원고 꼭지 출판사 글감 메모 영감 책 쓰기 노션 질문"><i aria-hidden="true">✍️</i><span><b>글쓰기</b><small>글감 메모·오늘 질문</small></span></button>
     </div></section>
     <section><div class="grp">설정</div><div class="mo-g">
       <button class="mo" data-m="push" data-w="푸시 휴대폰"><i aria-hidden="true">🔔</i><span><b>아침 알림</b><small>켜기·시간</small></span></button>
       <button class="mo" data-m="quick" data-w="버튼"><i aria-hidden="true">⭐</i><span><b>홈 바로가기</b><small>고르기·순서</small></span></button>
       <button class="mo" data-go="f:set" data-w="품목사전 백업 기한 기준 AI"><i aria-hidden="true">⚙️</i><span><b>냉장고 설정</b><small>이름·되돌리기</small></span></button>
-      <button class="mo" data-m="siri" data-w="단축어 음성 넣기"><i aria-hidden="true">🎙️</i><span><b>시리로 장보기</b></span></button>
-      <button class="mo" data-m="ask" data-w="단축어 음성 묻기"><i aria-hidden="true">💬</i><span><b>시리로 냉장고</b></span></button>
+      <button class="mo" data-m="siri" data-w="단축어 음성 넣기 냉장고 묻기"><i aria-hidden="true">🎙️</i><span><b>시리</b><small>장보기·냉장고 묻기</small></span></button>
     </div></section>
     <div class="none" id="mo-no" hidden>찾는 메뉴가 없어요. 다른 말로 찾아 보세요.</div>
   </aside>
@@ -554,7 +555,7 @@ function showTab(t) {
   window.scrollTo(0, 0);
   if (page) moShow(page);
   if (page === "fuel") fuelShow();
-  if (page === "park") parkShow();
+  if (page === "park") { parkShow(); if (!PK.all) parkFind(); }   // 이 화면은 할 일이 하나뿐이라 바로 찾기
   if (page === "write") writeShow();
   if (t === "trip" && window.TRIPS) { TRIP_JUMP = true; trRender(); }
 }
@@ -1177,7 +1178,7 @@ if (!API || !TOKEN) {
   setInterval(refresh, 30000);   // 아이패드에서 '확인'을 누르면 여기서도 보이게
 }
 </script>
-<script src="trip.js?v=20270102a"></script>
+<script src="trip.js?v=20270102b"></script>
 <script src="fresh.js"></script>
 </body>
 </html>

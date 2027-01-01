@@ -213,7 +213,7 @@ let WHO = ls.get('f_who', '');
 let D = ls.get('f_cache', null);        // {items, inbox, dict, soon, today}
 let Q = ls.get('f_queue', []);          // 저장 대기열 [{k:'fridge'|'shop', act, p, tmp?}]
 const UI = { view: 'stock', tab: '전체', sort: ls.get('f_sort', 'exp'), q: '', open: null };
-if (['add', 'menu', 'stats', 'set'].includes(START_V)) { UI.view = START_V; history.replaceState(null, '', location.pathname); }   // 가족앱 바로가기(?v=add|menu|stats|set)
+if (['add', 'menu', 'stats', 'set', 'reg'].includes(START_V)) { UI.view = START_V === 'reg' ? 'set' : START_V; UI.reg = START_V === 'reg'; history.replaceState(null, '', location.pathname); }   // 가족앱 바로가기(?v=add|menu|stats|set|reg — reg는 설정의 '매주 사는 것')
 let seq = 0;
 
 function call(params) {
@@ -430,7 +430,7 @@ function draw() {
   if (UI.view === 'stock') { $('#top').innerHTML = topHtml(); $('#tabs').innerHTML = tabsHtml(); $('#list').innerHTML = listHtml(); }
   else if (UI.view === 'review') reviewFill();
   else if (UI.view === 'menu') menuFill();
-  else if (UI.view === 'set') setFill();
+  else if (UI.view === 'set') { setFill(); if (UI.reg) { UI.reg = false; $('#s-reg').previousElementSibling.scrollIntoView(); } }
   else if (UI.view === 'stats') statsFill();
   else { const R = UI.rv; $('#rvgo').innerHTML = R && (R.busy || R.items.length) ? `<div class="info go"><button data-a="view" data-v="review">${R.busy ? '사진을 읽는 중' : `확인하던 ${R.items.length}개`} · 이어서 보기</button><button data-a="rvdrop">지우기</button></div>` : '';
     $('#aib').innerHTML = aiBtnsHtml(); $('#sugs').innerHTML = addDynHtml(); $('#addbtn').innerHTML = addBtnHtml();

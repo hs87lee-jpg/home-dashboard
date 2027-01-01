@@ -223,7 +223,7 @@ function tripLeft_(t) {   // 아직 안 한 짐·예약 확인·할 일 개수
   return [['짐', n('pack')], ['예약 확인', n('book')], ['할 일', n('todo')]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1] + '개'; });
 }
 function tripFirst_(t, d, from) {   // 그날 시간이 적힌 첫 일정 (대안·틈새 빼고). from이 있으면 그 시각(HH:mm) 뒤의 첫 일정
-  var day = (t.days || []).filter(function (x) { return x.d === d; })[0], it = day && (day.items || []).filter(function (x) { return !x.alt && /^\d{1,2}:\d{2}/.test(x.t || '') && (!from || x.t.replace(/^(\d):/, '0$1:').slice(0, 5) >= from); })[0];
+  var day = (t.days || []).filter(function (x) { return x.d === d; })[0], it = day && (day.items || []).filter(function (x) { return !x.alt && !x.went && /^\d{1,2}:\d{2}/.test(x.t || '') && (!from || x.t.replace(/^(\d):/, '0$1:').slice(0, 5) >= from); })[0];
   return it ? String(it.t).split('~')[0] + ' ' + it.name : '';
 }
 function tripMorningLine(today) {

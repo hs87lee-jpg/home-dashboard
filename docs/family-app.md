@@ -41,13 +41,13 @@
 ### 전체 메뉴 (2026-12-29, 예전 '더보기' 탭)
 - 오른쪽 위 '메뉴'를 누르면 **보던 화면 위로 오른쪽에서 판이 나옴** (`#mo-l`, `moOpen(true|false)`). 바깥·✕·Esc로 닫으면 보던 화면 그대로
 - **모든 기능이 한 번씩 다 나오는 목록**(두 칸) + 찾기(`#mo-q`: 이름·설명·`data-w`의 비슷한 말). 다른 탭이나 냉장고 앱에 있는 것도 바로 열림
-- 묶음: 공지·거실 아이패드 / 장보기·냉장고 / 지안 / 식물·인스타 / 나들이 / 글쓰기 / 설정
-- 줄 하나 = `.mo`: 전용 화면은 `data-m="이름"`(→ `showTab("m:이름")`), 나머지는 `data-go`(`goTo`): `탭@요소id`(그 칸으로), `trips`·`spots:가게|맛집|mine`(mine = 저장한 맛집, 가까운 순), `f:stock|add|menu|stats|set`(냉장고 앱 화면), `shoot`(식물 촬영 노트 `shoot.html`)
+- 묶음: 내 근처 찾기 / 장보기·냉장고 / 지안 / 여행·가 볼 곳 / 공지·거실 아이패드 / 인스타·글쓰기 / 설정. 한 화면으로 가는 메뉴는 하나만 두기(2027-01-02 정리)
+- 줄 하나 = `.mo`: 전용 화면은 `data-m="이름"`(→ `showTab("m:이름")`), 나머지는 `data-go`(`goTo`): `탭@요소id`(그 칸으로), `trips`·`spots:가게|맛집|mine`(mine = 저장한 맛집, 가까운 순), `f:stock|add|menu|stats|set|reg`(냉장고 앱 화면), `shoot`(식물 촬영 노트 `shoot.html`)
 - **글쓰기** 화면(`m:write`, `#wr-root`): 모양과 동작은 `write.js`(송국 보드와 **똑같은 파일**, 여기서만 고치지 않기), 연결은 `home.js`의 `writeShow()`, 서버는 `Write.gs`(`type=write`, 노션에 저장). `write.js`를 바꾸면 `write.js?v=`도 바꾸기
 - **기능을 새로 만들면 여기에 한 줄을 꼭 넣기**
 
 ## 3. 냉장고와 이어지는 부분 (냉장고 세션이 알아야 할 것)
-- **바로가기 열기**: `fridge.html?v=add|menu|stats|set`이면 그 화면부터 열림. `START_V`를 `#api` 처리(주소 지우기) **전에** 읽음 — 이 순서를 바꾸면 바로가기가 깨짐. 처리 뒤 `?v`는 주소에서 지움.
+- **바로가기 열기**: `fridge.html?v=add|menu|stats|set|reg`이면 그 화면부터 열림(reg = 설정의 매주 사는 것). `START_V`를 `#api` 처리(주소 지우기) **전에** 읽음 — 이 순서를 바꾸면 바로가기가 깨짐. 처리 뒤 `?v`는 주소에서 지움.
 - **임박 요약**: 가족앱은 `localStorage.f_cache`(냉장고 앱이 남긴 `{items, soon, today}`)를 먼저 쓰고, 열 때 한 번 `type=fridge`(act 없음 = `frList`)를 불러 갱신. `items[].exp`와 `today`로 남은 날을 세고, `soon`(설정의 임박 기준일) 안이면 '곧 먹을 것', 0 미만이면 '기한 지남'.
   → `frList` 응답 모양(`items[].name/exp`, `soon`, `today`)이나 `f_cache` 이름을 바꾸면 `notice.html`의 `frSum()`도 같이 고쳐야 함.
 - 냉장고 → 가족앱: '가족앱' 버튼은 `notice.html`, '장보기'는 `n_tab=shop` 저장 후 `notice.html`.
