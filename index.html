@@ -427,6 +427,7 @@
   #h-vil .vs { -webkit-flex: 1 1 0; flex: 1 1 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
   #h-vil .vr { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 1 1 0; flex: 1 1 0; min-height: 0; font-size: 2.25vw; font-weight: 700; white-space: nowrap; }
   #h-vil .to { -webkit-flex: 0 0 17.4vw; flex: 0 0 17.4vw; }
+  #h-vil .to small { font-size: 1.56vw; font-weight: 600; color: var(--mist); margin-left: 0.3vw; }
   #h-vil .bs { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 10.7vw; flex: 0 0 10.7vw; }
   #h-vil .v { -webkit-flex: 0 0 4.2vw; flex: 0 0 4.2vw; font-family: "Big Shoulders Display", "Avenir Next Condensed", sans-serif; font-size: 2.35vw; font-weight: 700; line-height: 1.2; text-align: center; color: #fff; background: #14704E; border-radius: 0.5vw; margin-right: 0.4vw; }
   #h-vil .nx { -webkit-flex: 0 0 4.2vw; flex: 0 0 4.2vw; margin-right: 0.4vw; text-align: right; font-size: 1.56vw; font-weight: 600; color: var(--mist); }
@@ -1297,7 +1298,7 @@ function villageTo(d) {
              "<span class='m" + (L[j].live ? (L[j].k <= 3 ? " live soon" : " live") : "") + "'>" + (L[j].at ? (L[j].first && L.length < 2 ? "첫차 " : "") + L[j].at + "</span></span>" : (L[j].live || L[j].k < 1 ? "" : "~") + (L[j].k < 1 || (L[j].live && L[j].k <= 1) ? "곧" : L[j].k + "분") + "</span></span>");
       last = L[j].n;
     }
-    h += "<div class='vr'><span class='to'>" + VGO[g][0] + "</span>" + (row || "<span class='v'>" + VGO[g][2][0] + "</span><span class='m'>" + (end ? "운행 끝" : "정보 없음") + "</span>") + "</div>";
+    h += "<div class='vr'><span class='to'>" + VGO[g][0] + (VGO[g][1] ? "" : "<small>(하이츠 방면)</small>") + "</span>" + (row || "<span class='v'>" + VGO[g][2][0] + "</span><span class='m'>" + (end ? "운행 끝" : "정보 없음") + "</span>") + "</div>";
   }
   return h;
 }
@@ -2730,7 +2731,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20270101172649";
+var PAGE_VERSION = "20270101173100";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
