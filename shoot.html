@@ -44,6 +44,7 @@ summary::after{content:"›";color:#8B95A1;font-size:20px;transition:transform .
 .plan+.plan{border-top:1px solid var(--ink);margin-top:12px;padding-top:12px}.plan .pill{display:inline-block;margin:0 0 4px}.plan p{margin:2px 0 0}
 .head{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:16px;align-items:start}
 .head h2{margin:0 0 6px;font-size:21px;line-height:1.35;font-weight:800}.frame{width:104px;height:auto;display:block;border-radius:12px}
+.lend{max-height:50vh;overflow-y:auto}.lend label{display:flex;gap:10px;align-items:center;min-height:44px}.lend input{width:22px;height:22px;flex:none}#wait{white-space:pre-line}
 .shots{list-style:none;margin:0;padding:0}.shots li+li{border-top:1px solid var(--ink)}
 .shots label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start;padding:14px 0;font-size:17px}
 .shots input{width:26px;height:26px;margin:0;accent-color:var(--city)}
@@ -69,7 +70,7 @@ dl{margin:0}dt{font-size:13px;font-weight:700;color:var(--mist);margin-top:10px}
 <div data-tab="ideas">
 <div class="grid" id="cat" hidden></div>
 <div id="browse">
-<section class="card edit"><h2 class="ch">떠오른 소재 넣기</h2><form class="add" id="add"><input id="newidea" maxlength="500" aria-label="넣을 소재" placeholder="예: 새잎이 나온 날"><button class="btn main">넣기</button></form><p class="sub" id="wait" role="status"></p></section>
+<section class="card edit"><h2 class="ch">아이디어로 촬영안 만들기</h2><p class="sub">한 줄만 적으면 맥 스튜디오가 훅 3개와 찍을 장면을 만들어요.</p><form id="add"><textarea id="newidea" rows="2" maxlength="400" aria-label="떠오른 아이디어" placeholder="예: 새잎이 나온 날"></textarea><details class="fold" id="lendbox" hidden><summary id="lendsum"></summary><div class="lend" id="lend"></div></details><button class="btn main wide">촬영안 만들기</button></form><p class="sub" id="wait" role="status"></p></section>
 <h2 class="grp" id="lsum"></h2>
 <div class="grid" id="topics"></div>
 <details class="card fold" id="waitbox"><summary id="waitsum"></summary><ul class="list" id="waits"></ul></details>
@@ -132,11 +133,18 @@ const home=()=>{
  fill('wait',L.filter(p=>p.wait&&!p.made));fill('made',L.filter(p=>p.made));
  edit();
 };
+// 전략을 빌릴 노션 기획서: 3개까지. 고른 것은 메모 끝에 적어 보낸다
+const picked=()=>[...document.querySelectorAll('#lend input:checked')].map(x=>x.value);
+const lendsum=()=>{const n=picked().length;$('lendsum').textContent=n?`노션 기획서 전략 ${n}개 골랐어요`:'노션 기획서 전략 넣기 (3개까지)';document.querySelectorAll('#lend input').forEach(x=>x.disabled=!x.checked&&n>=3)};
 // 넣기·빼기·기획서: 서버에 부탁을 남기면 맥 스튜디오가 5분마다 가져가 반영한다
 const edit=()=>{
  document.querySelectorAll('.edit').forEach(e=>e.hidden=!A);
  const a=A||[],add=a.filter(x=>x.op==='add').map(x=>x.text),busy=a.some(x=>x.op==='sync'||x.op==='plan'),N=D.notion;
- $('wait').textContent=add.length?'맥이 받으면 들어가요: '+add.join(', '):'';
+ const td=D.todo||[],mk=td.filter(x=>!x.msg).map(x=>x.text);
+ $('wait').textContent=[add.length&&'맥이 받으면 만들기 시작해요: '+add.map(x=>x.split('\n#기획 ')[0]).join(', '),mk.length&&'만드는 중이에요: '+mk.join(', '),...td.filter(x=>x.msg).map(x=>`만들지 못했어요: ${x.text}. ${x.msg}`)].filter(Boolean).join('\n');
+ const LD=D.lend||[],on=picked();$('lendbox').hidden=!LD.length;
+ if($('lend').dataset.j!==JSON.stringify(LD)){$('lend').dataset.j=JSON.stringify(LD);$('lend').innerHTML=[...new Set(LD.map(x=>x.kind))].map(k=>`<p><b>${esc(k)}</b></p>`+LD.filter(x=>x.kind===k).map(x=>`<label><input type="checkbox" value="${esc(x.id)}" ${on.includes(x.id)?'checked':''}><span>${esc(x.title)}</span></label>`).join('')).join('')}
+ lendsum();
  $('sync').disabled=a.some(x=>x.op==='sync');
  $('swait').textContent=busy?'부탁했어요. 맥이 켜져 있으면 5~10분 뒤에 결과가 보여요.':'';
  $('news').innerHTML=N&&N.news?`<p style="margin-top:12px"><b>최근에 받아온 것</b></p><ul class="care">${N.news.items.map(x=>`<li>${esc(x.title)}: ${esc(x.what)}</li>`).join('')}</ul>`:'';
@@ -164,6 +172,7 @@ const frame=p=>{const l=wrap(p.cover);return `<svg class="frame" viewBox="0 0 18
 const one=i=>{const p=P[i],c=new Set(S[p.id]||[]),root=P.find(r=>r.id===p.into)||p,al=P.filter(x=>x!==p&&(x===root||x.into===root.id));
  $('one').innerHTML=`<section class="card"><div class="head"><div><h2>${esc(p.title)}</h2><p class="sub">${esc([p.group,p.when].filter(Boolean).join(', '))}</p>${p.goal?`<p class="sub">기대하는 반응: ${esc(p.goal.replace(/ · /g,', '))}</p>`:''}</div>${p.cover?frame(p):''}</div>
 ${(root.say||[]).map(x=>`<p class="note"><b>내 메모</b>${esc(x)}</p>`).join('')}${p.check?`<p class="note"><b>기획서 검토</b>${esc(p.check)}</p>`:''}${p.tip?`<p class="note"><b>찍을 때</b>${esc(p.tip)}</p>`:''}</section>
+${p.hooks?`<section class="card"><h2 class="ch">첫 장면 훅</h2><ul class="care">${p.hooks.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="note"><b>쓴 전략</b>${esc(p.how||'')}</p></section>`:''}
 ${p.shots.length?`<section class="card"><h2 class="ch">찍을 장면</h2><ol class="shots">${p.shots.map((s,k)=>`<li><label><input type="checkbox" id="c${k}" ${c.has(k)?'checked':''}><span>${esc(s)}</span></label></li>`).join('')}</ol><p class="note" id="alldone" ${got(p)===p.shots.length?'':'hidden'}><b>다 찍었어요</b>사진 앱에서 영상을 골라 &lsquo;스튜디오로 보내기&rsquo; 단축어로 보내 주세요.</p></section>`:''}
 ${p.note.length?`<section class="card"><h2 class="ch">찍으면서 적어 둘 것</h2><ul class="care">${p.note.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}
 ${p.cover?`<section class="card"><h2 class="ch">넣을 글</h2><dl>${[['표지',p.cover],['마지막 자막',p.end],['캡션과 고정 댓글 질문',p.question]].filter(x=>x[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>`:''}
@@ -193,7 +202,8 @@ $('one').onclick=e=>{const b=e.target.closest('[data-go]');if(b)location.hash='s
 $('copysay').onclick=async e=>{try{await navigator.clipboard.writeText(D.say);e.target.textContent='복사했어요. 뮤즈에게 붙여 넣어 주세요'}catch(x){prompt('길게 눌러 복사해 주세요',D.say)}setTimeout(()=>{e.target.textContent='뮤즈에게 보낼 말 복사하기'},3000)};
 $('sync').onclick=async e=>{if(await send('sync','notion',e.target))home()};
 addEventListener('hashchange',show);
-$('add').onsubmit=async e=>{e.preventDefault();const v=$('newidea').value.trim();if(v&&await send('add',v,e.submitter)){$('newidea').value='';home()}};
+$('add').onsubmit=async e=>{e.preventDefault();const v=$('newidea').value.trim();const k=picked();if(v&&await send('add',v+(k.length?'\n#기획 '+k.join(','):''),e.submitter)){$('newidea').value='';document.querySelectorAll('#lend input').forEach(x=>x.checked=false);$('lendbox').open=false;home()}};
+$('lend').onchange=lendsum;
 $('sendplan').onclick=async e=>{const v=$('plan').value.trim();if(v.length<30){alert('뮤즈가 준 기획서를 통째로 붙여 넣어 주세요.');return}if(await send('plan',v,e.target)){$('plan').value='';home()}};
 $('offs').onclick=async e=>{const b=e.target.closest('[data-on]');if(b&&await send('on',b.dataset.on,b))home()};
 const use=d=>{D=d;P=d.picks;show()};
