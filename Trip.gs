@@ -11,6 +11,7 @@ function tripRoute(p) {
   if (p.asks) return spotAsksFor_({ asks: tripAsks() });   // 맥 스튜디오: 남은 요청
   if (p.spotask) return spotAsk(p.spotask, p.kind); // 휴대폰: 🔎 근처 식물 가게·맛집 찾기 (kind=맛집, 없으면 가게)
   if (p.where) return spotWhere(p.where);           // 휴대폰: 내 위치(1km쯤으로 뭉갠 것) → 동네 이름. 저장하지 않음
+  if (p.geo) return tripGeo_(p.geo);                // 휴대폰: 그날 일정 장소들의 위치 (도착 시간 기록용)
   if (p.spot) return spotSet(p.spot, p.st);         // 휴대폰: 🪴 가 볼 곳 하나의 상태 바꾸기
   var trips = tripPropLoad('trips');
   if (trips) return { trips: trips, asks: tripAsks(), found: tripPropLoad('trip_found') || [], spots: tripPropLoad('spots'), spotasks: spotAsks_() };
@@ -19,8 +20,27 @@ function tripRoute(p) {
 }
 function tripSave(x) {
   if (Object.prototype.toString.call(x) !== '[object Array]') throw new Error('여행 묶음이 아니에요');
-  tripPropSave('trips', x);
-  return { ok: 1 };
+  return spotLock_(function () { tripPropSave('trips', x); return { ok: 1 }; });
+}
+/* 도착 시간: 휴대폰이 장소 근처인지 스스로 재고 시각만 보냄 (내 위치는 보내지 않음). 그 일정의 at만 고치고, 이미 있거나 지운 것('')은 그대로 */
+function tripArrive(b) {
+  if (!/^\d{2}:\d{2}$/.test(b.at || '')) throw new Error('도착 시간이 이상해요');
+  return spotLock_(function () {
+    var L = tripPropLoad('trips'), t = (L || []).filter(function (x) { return x.id === b.trip; })[0], d = t && (t.days || []).filter(function (x) { return x.d === b.d; })[0],
+      it = d && (d.items || []).filter(function (x) { return x.name === b.name && x.at === undefined; })[0];
+    if (it) { it.at = b.at; tripPropSave('trips', L); }
+    return { ok: 1 };
+  });
+}
+function tripGeo_(d) {   // { 주소: [위도, 경도, 대략이면 1] }, 못 찾으면 0
+  var out = {}, c = CacheService.getScriptCache();
+  (tripPropLoad('trips') || []).forEach(function (t) { (t.days || []).forEach(function (x) { if (x.d === d) (x.items || []).forEach(function (it) {
+    var a = it.addr || it.q; if (!a || it.ll || out[a] !== undefined) return;
+    var k = 'tg_' + String(a).slice(0, 200), v = c.get(k);
+    if (!v) { var f = spotFind_(it); v = JSON.stringify(f ? [f.ll[0], f.ll[1], f.near ? 1 : 0] : 0); c.put(k, v, f ? 21600 : 600); }
+    out[a] = JSON.parse(v);
+  }); }); });
+  return { geo: out };
 }
 function tripPropSave(key, obj) {
   var s = JSON.stringify(obj), props = PropertiesService.getScriptProperties(), old = +props.getProperty(key + '_n') || 0, n = Math.max(1, Math.ceil(s.length / 8000)), o = {};
