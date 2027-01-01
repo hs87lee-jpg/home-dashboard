@@ -145,6 +145,7 @@ function spotClean_(x) {
   if (!/^[A-Za-z0-9_.]*$/.test(o.ig)) throw new Error('인스타 아이디를 확인해 주세요: ' + o.name);
   if ([1, 2, 3].indexOf(x.top) >= 0) o.top = x.top;
   if (x.mine) o.mine = 1;   // 🤤 인스타에 직접 저장한 맛집
+  if (x.ll && x.ll[0] > 33 && x.ll[0] < 39 && x.ll[1] > 124 && x.ll[1] < 132) o.ll = [+x.ll[0], +x.ll[1]];   // 지도에서 확인한 위치를 알고 있으면 그대로
   if (x.by > 0 && x.by < 1000) o.by = Math.floor(x.by);   // 후기를 올린 사람 수
   for (var k in o) if (o[k] === '') delete o[k];
   return o;
@@ -166,7 +167,8 @@ function spotSave(items, ask, error) {   // ask가 있으면 맥이 찾아 보�
   if (ask && !items.length) return spotAskDone_(ask, 0, error);
   var add = items.map(spotClean_);   // 하나라도 이상하면 아무것도 넣지 않음
   var old = tripPropLoad('spots') || [], found = {};
-  add.forEach(function (o) {   // 주소가 그대로면 찾아 둔 위치를 다시 씀. 구글에 묻는 동안은 잠그지 않음
+  add.forEach(function (o) {
+    if (o.ll) return;   // 주소가 그대로면 찾아 둔 위치를 다시 씀. 구글에 묻는 동안은 잠그지 않음
     var p = old.filter(function (y) { return y.id === o.id && y.ll && y.addr === o.addr && y.q === o.q; })[0], g = p || (ask && !o.addr ? null : spotFind_(o));   // 맥이 찾았는데 주소를 모르면 엉뚱한 동네로 찍히지 않게 비워 둠
     if (!g) return;
     o.ll = g.ll; if (g.near) o.near = 1;
