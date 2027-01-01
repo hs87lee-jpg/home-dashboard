@@ -48,7 +48,7 @@ function fuelFetch_(key, spotsRaw, props, keep) {
   var res = UrlFetchApp.fetchAll(reqs), out = { at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm'), prod: FUEL_PROD, r: radius, spots: [] };
   spots.forEach(function (s, i) {
     var list = fuelOil_(res[i]).filter(function (o) { return Number(o.PRICE) > 0; })
-      .sort(function (a, b) { return Number(a.PRICE) - Number(b.PRICE); });
+      .sort(function (a, b) { return Number(a.PRICE) - Number(b.PRICE) || Number(a.DISTANCE) - Number(b.DISTANCE); });   // 값이 같으면 가까운 곳 먼저
     if (!list.length) return;
     var pick = function (o) { return { p: Math.round(Number(o.PRICE)), nm: String(o.OS_NM || ''), d: Math.round(Number(o.DISTANCE) || 0) }; };
     out.spots.push({ name: s.name, n: list.length, top: list.slice(0, 3).map(pick), min: pick(list[0]), max: pick(list[list.length - 1]) });
