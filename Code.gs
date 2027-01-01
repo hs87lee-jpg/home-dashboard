@@ -65,6 +65,7 @@ function doGet(e) {
     if (p.type === 'tennis') return out(cb, p.act ? tennisDo(p.act, p.d, p.at) : tennisState());
     if (p.type === 'wxobs') return out(cb, wxObs());   // 어제·오늘 실측 날씨 (Weather.gs)
     if (p.type === 'fuel') return out(cb, fuelState());   // 고급휘발유 최저·최고 (Fuel.gs, 키·장소는 스크립트 속성)
+    if (p.type === 'fuelnear') return out(cb, fuelNear(p.ll, p.far === '1'));   // 가족앱 '내 근처 고급유' (Fuel.gs)
     if (p.type === 'chimeaudio') return out(cb, getChimeAudio());
     if (p.type === 'chimeok') { PropertiesService.getScriptProperties().setProperty('chime_ipad', JSON.stringify({ id: String(p.id || ''), at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'M/d HH:mm') })); return out(cb, { ok: 1 }); }   // 아이패드가 새 목소리를 받았다고 알림
     if (p.type === 'chimeai') return out(cb, makeChimeAI());

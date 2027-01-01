@@ -6,6 +6,7 @@
  *   FUEL_RADIUS (선택) 반경 m, 기본 3000, 오피넷 최대 5000
  * doGet: if (p.type === 'fuel') return out(cb, fuelState());
  * 응답 {at, prod, spots:[{name, n, top:[{p,nm,d}] 싼 순서 3곳, min, max(예전 화면용)}], avg:{p,diff}} · 키·장소가 없으면 {need:'key'|'spots'}
+ * doGet: if (p.type === 'fuelnear') return out(cb, fuelNear(p.ll, p.far === '1'));   // 가족앱 '내 근처 고급유'
  * 3시간 캐시. 오피넷이 실패하면 마지막으로 받은 값에 stale:1을 붙여 돌려줘요.
  */
 var FUEL_PROD = 'B034';   // 고급휘발유 (B027 보통휘발유, D047 경유)
@@ -62,6 +63,88 @@ function fuelOil_(resp) {
   if (resp.getResponseCode() !== 200) throw new Error('오피넷 ' + resp.getResponseCode());
   var j = JSON.parse(resp.getContentText()), oil = j && j.RESULT && j.RESULT.OIL;
   return oil ? (oil.length === undefined ? [oil] : oil) : [];
+}
+
+/* 내 근처 고급유: ll = '35.17,129.06' (가족앱이 약 1km 단위로 뭉뚱그려 보냄. 저장하지 않고, 같은 칸의 결과만 1시간 캐시)
+ * 5km 안에 없으면 둘레 6곳(8.6km 밖)을 한 번 더 봐서 10km까지. 오피넷 무료 키는 하루 300번 → 한 번 찾을 때 1번, 없을 때만 7번
+ * far: 50km 안 고속도로 휴게소 주유소만 (가까운 휴게소 12곳까지, 마주 보는 휴게소는 한 번에) */
+function fuelNear(ll, far) {
+  var m = /^(3[3-8]\.\d{1,6}),(12[4-9]\.\d{1,6}|13[0-2]\.\d{1,6})$/.exec(String(ll || ''));
+  if (!m) return { error: '우리나라 안의 위치가 아니에요' };
+  var key = PropertiesService.getScriptProperties().getProperty('FUEL_KEY');
+  if (!key) return { error: '오피넷 인증키가 없어요' };
+  var lat = Number(Number(m[1]).toFixed(2)), lon = Number(Number(m[2]).toFixed(2));
+  var cache = CacheService.getScriptCache(), ck = 'fuelnear_' + (far ? 'far_' : '') + lat + '_' + lon, hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var c = fuelKatec_(lat, lon), seen = {}, list = [], wide = false;
+  var look = function (pts, r) {
+    UrlFetchApp.fetchAll(pts.map(function (q) {
+      return { url: 'https://www.opinet.co.kr/api/aroundAll.do?out=json&certkey=' + encodeURIComponent(key) + '&x=' + q.x.toFixed(1) + '&y=' + q.y.toFixed(1) + '&radius=' + (r || 5000) + '&sort=1&prodcd=' + FUEL_PROD, muteHttpExceptions: true };
+    })).forEach(function (r) {
+      fuelOil_(r).forEach(function (o) {
+        var x = Number(o.GIS_X_COOR), y = Number(o.GIS_Y_COOR);
+        if (!(Number(o.PRICE) > 0) || !x || !y || seen[o.UNI_ID]) return;
+        seen[o.UNI_ID] = 1;
+        var it = { nm: String(o.OS_NM || ''), p: Math.round(Number(o.PRICE)), ll: fuelLL_(x, y, lat, lon) }, rs = restOf_(it.nm, it.ll);
+        if (rs) it.rest = rs;
+        if (rs || !far) list.push(it);
+      });
+    });
+  };
+  if (far) {
+    var pts = [];
+    restAll_().map(function (s) { return { s: s, d: fuelM_([lat, lon], s.ll) }; }).filter(function (o) { return o.d <= 50000; })
+      .sort(function (a, b) { return a.d - b.d; }).forEach(function (o) {
+        if (pts.length < 12 && !pts.some(function (q) { return fuelM_(q, o.s.ll) < 500; })) pts.push(o.s.ll);
+      });
+    if (pts.length) look(pts.map(function (q) { return fuelKatec_(q[0], q[1]); }), 1200);
+  } else look([c]);
+  if (!far && !list.length) {
+    wide = true;
+    look([0, 1, 2, 3, 4, 5].map(function (i) { return { x: c.x + 8600 * Math.cos(i * Math.PI / 3), y: c.y + 8600 * Math.sin(i * Math.PI / 3) }; }));
+  }
+  var out = { at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm'), km: far ? 50 : wide ? 10 : 5, list: list };
+  cache.put(ck, JSON.stringify(out), list.length ? 3600 : 600);
+  return out;
+}
+
+/* 두 점 사이 거리(m) */
+function fuelM_(a, b) {
+  var r = Math.PI / 180;
+  return Math.sqrt(Math.pow((a[0] - b[0]) * 111000, 2) + Math.pow((a[1] - b[1]) * 111320 * Math.cos(a[0] * r), 2));
+}
+
+/* 휴게소 목록 (Rest.gs): '황간(부산)|경부선|하|36.2489|127.8527' */
+function restAll_() {
+  return REST_RAW.split(';').map(function (s) {
+    var a = s.split('|'), m = /^([^(]+)(?:\((.+)\))?$/.exec(a[0]);
+    return { n: m[1], to: m[2] || '', road: a[1], ud: a[2], ll: [Number(a[3]), Number(a[4])] };
+  });
+}
+
+/* 이 주유소가 휴게소 주유소면 {n 휴게소, to 방면, road 노선}, 아니면 null.
+ * 상호가 휴게소 이름 + 방면(또는 '휴게소'·'고속도로')이면 1km, 아니면 300m 안일 때만 휴게소로 봄 ('강릉주유소' 같은 동네 주유소를 잘못 잡지 않게). 마주 보는 휴게소는 상호의 방면 → 상·하행 → 확실히 가까운 쪽 순으로 가리고, 못 가리면 to: '?' */
+function restOf_(nm, ll) {
+  var way = function (s) { return !!s.to && (nm.indexOf('(' + s.to) >= 0 || nm.indexOf(s.to + '방') >= 0); };
+  var near = restAll_().map(function (s) { s.d = fuelM_(ll, s.ll); return s; })
+    .filter(function (s) { return s.d <= (nm.indexOf(s.n) >= 0 && (way(s) || /휴게|고속/.test(nm)) ? 1000 : 300); }).sort(function (a, b) { return a.d - b.d; });
+  if (!near.length) return null;
+  var named = near.filter(function (s) { return nm.indexOf(s.n) >= 0; }), base = (named[0] || near[0]).n;
+  var same = near.filter(function (s) { return s.n === base; });
+  var all = restAll_().filter(function (s) { return s.n === base && fuelM_(ll, s.ll) <= 1500; }).map(function (s) { s.d = fuelM_(ll, s.ll); return s; }).sort(function (a, b) { return a.d - b.d; });
+  var hit = all.filter(way);
+  if (hit.length !== 1) hit = all.filter(function (s) { return s.ud && nm.indexOf(s.ud + '행') >= 0; });
+  var one = all.length === 1 ? all[0] : hit.length === 1 ? hit[0] : all[0].d * 2 < all[1].d ? all[0] : null;
+  return { n: base, to: one ? one.to : '?', road: (one || same[0]).road };
+}
+
+/* KATEC → WGS84: fuelKatec_를 거꾸로 푸는 대신, 가까운 점에서 시작해 어긋난 만큼 몇 번 옮김 (1m 안쪽) */
+function fuelLL_(x, y, lat, lon) {
+  for (var i = 0; i < 6; i++) {
+    var q = fuelKatec_(lat, lon);
+    lat += (y - q.y) / 111000; lon += (x - q.x) / (111320 * Math.cos(lat * Math.PI / 180));
+  }
+  return [Number(lat.toFixed(5)), Number(lon.toFixed(5))];
 }
 
 /* 주소(또는 '위도,경도') → 오피넷 KATEC 좌표. 주소 찾기는 한 번만 하고 속성에 저장 */

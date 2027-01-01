@@ -121,12 +121,48 @@ function sumRender() {
 }
 /* 메뉴의 '주유 가격' 화면: 장소마다 싼 순서 3곳 */
 function fuelShow() {
+  fuelNearShow();
   var f = window.FUEL, el = document.getElementById("fu-l");
   if (!f || !f.spots || !f.spots.length) { el.innerHTML = "<div class='none'>주유 가격을 아직 받지 못했어요. 잠시 뒤 다시 열어 주세요.</div>"; return; }
   el.innerHTML = f.spots.map(function (x) {
     return "<div class='sz'>" + esc(x.name) + " 근처 " + x.n + "곳 가운데 싼 순서</div>" + (x.top || [x.min]).map(function (o, i) {
       return "<div class='fu-r'><i>" + (i + 1) + "</i><span>" + esc(o.nm) + "</span><b>" + o.p.toLocaleString() + "원</b></div>"; }).join("");
   }).join("") + "<div class='aw-sch'>" + (f.avg ? "부산 평균 " + f.avg.p.toLocaleString() + "원 · " : "") + esc(f.at || "") + " 기준 고급휘발유</div>";
+}
+/* 내 근처 고급유: 서버에는 약 1km로 뭉뚱그린 위치만 보내고, 정확한 거리는 이 휴대폰에서 계산 (trSpotKm은 SP_XY를 씀 → trip.js) */
+var FU_RD = "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M8 3 4 21M16 3l4 18M12 4v3M12 10.500v3M12 17v3' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round'/></svg>";   // 고속도로 표시
+var FN = { r: null, msg: "", by: "km" };
+function fuelNearFind(far) {   // far: 50km 안 휴게소 주유소만
+  var fail = function (m) { FN.msg = m; FN.busy = false; fuelNearShow(); };
+  if (!navigator.geolocation) { fail("이 휴대폰에서는 위치를 쓸 수 없어요"); return; }
+  FN.busy = true; FN.r = null; FN.msg = "내 위치를 찾는 중…"; fuelNearShow();
+  navigator.geolocation.getCurrentPosition(function (p) {
+    SP_XY = [p.coords.latitude, p.coords.longitude]; FN.msg = far ? "50km 안 휴게소를 찾는 중…" : "근처 주유소를 찾는 중…"; fuelNearShow();
+    call("type=fuelnear&ll=" + SP_XY[0].toFixed(2) + "," + SP_XY[1].toFixed(2) + (far ? "&far=1" : ""), function (r) {
+      if (!r || !r.list) { fail((r && r.error) || "가격을 받지 못했어요. 잠시 뒤 다시 눌러 주세요"); return; }
+      r.list.forEach(function (o) { o.km = trSpotKm(o); });
+      r.far = far; FN.r = r; fail("");
+    });
+  }, function (e) { fail(e.code === 1 ? "위치를 허용해야 찾을 수 있어요. 아이폰 설정 → 개인정보 보호 및 보안 → 위치 서비스에서 Safari를 켜 주세요" : "내 위치를 찾지 못했어요. 잠시 뒤 다시 눌러 주세요"); },
+  { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+}
+function fuelNearShow() {
+  var el = document.getElementById("fu-n"), r = FN.r, by = FN.by, h = "<button class='fu-go'" + (FN.busy ? " disabled" : "") + ">📍 " + (r && !r.far ? "지금 위치로 다시 찾기" : "내 근처 고급유 찾기") + "</button>" +
+    "<button class='fu-go fu-far'" + (FN.busy ? " disabled" : "") + ">" + FU_RD + "고속도로 휴게소만 찾기 (50km)</button>";
+  if (FN.msg) h += "<div class='none' role='status' style='margin-top:10px'>" + esc(FN.msg) + "</div>";
+  if (r && !r.list.length) h += "<div class='none' style='margin-top:10px'>" + r.km + "km 안에 고급유를 파는 " + (r.far ? "휴게소" : "주유소") + "가 없어요</div>";
+  if (r && r.list.length) {
+    var min = Math.min.apply(null, r.list.map(function (o) { return o.p; }));
+    h += "<div class='seg' style='margin-top:12px'><button data-by='km'" + (by === "km" ? " class='on'" : "") + ">가까운 순</button><button data-by='p'" + (by === "p" ? " class='on'" : "") + ">싼 순</button></div>" +
+      r.list.slice().sort(function (a, b) { return a[by] - b[by] || a.km - b.km; }).slice(0, 10).map(function (o) {
+        return "<a class='fu-r' target='_blank' rel='noopener' href='https://map.kakao.com/link/to/" + encodeURIComponent(o.nm.replace(/,/g, " ")).replace(/'/g, "%27") + "," + (+o.ll[0]) + "," + (+o.ll[1]) + "'><span>" + (o.rest ? "<em class='fu-h'>" + FU_RD + esc(o.rest.n + (/휴게소$/.test(o.rest.n) ? "" : "휴게소")) + "<u>" + (o.rest.to === "?" ? "방면은 확인해 주세요" : o.rest.to ? esc(o.rest.to) + " 방면" : "양쪽에서 이용") + "</u></em>" : "") + esc(o.nm) + "<small>" + (o.rest ? esc(o.rest.road) + " · " : "") +
+          (o.km < 1 ? Math.round(o.km * 100) * 10 + "m" : o.km.toFixed(1) + "km") + " · 길찾기 ›</small></span><b" + (o.p === min ? " class='lo'" : "") + ">" + o.p.toLocaleString() + "원</b></a>"; }).join("") +
+      "<div class='aw-sch'>" + esc(r.at) + " 기준 고급휘발유 · 거리는 직선거리예요" + (r.list.some(function (o) { return o.rest; }) ? ". 휴게소는 가는 방면이 같은 곳만 들를 수 있어요" : "") + "</div>";
+  }
+  el.innerHTML = h;
+  el.querySelector(".fu-go").onclick = function () { fuelNearFind(false); };
+  el.querySelector(".fu-far").onclick = function () { fuelNearFind(true); };
+  [].forEach.call(el.querySelectorAll("[data-by]"), function (b) { b.onclick = function () { FN.by = this.getAttribute("data-by"); fuelNearShow(); }; });
 }
 /* 메뉴의 '글쓰기' 화면: 모양과 동작은 write.js(송국 보드와 같은 파일), 저장은 Write.gs → 노션 */
 function writePostCall(b, done) {
