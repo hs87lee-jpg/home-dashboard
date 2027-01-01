@@ -476,9 +476,10 @@ function arPick(items, geo, xy, acc, now) {   // 근처(300m, 대략 위치는 8
   if (acc > 500) return null;
   var best = null, bd = 1e9;
   items.forEach(function (it) {
-    var g = it.ll || geo[it.addr || it.q], t = trMins(it); if (!g) return;
-    if (arKm(g, xy) * 1000 > (g[2] ? 800 : 300) + Math.min(acc || 0, 200) || (t >= 0 && now < t - 120)) return;
-    var d = t < 0 ? 1e6 : Math.abs(t - now); if (d < bd) { bd = d; best = it; }
+    var g = it.ll || geo[it.addr || it.q], t = trMins(it), km = g && arKm(g, xy); if (!g) return;
+    if (km * 1000 > (g[2] ? 800 : 300) + Math.min(acc || 0, 200) || (t >= 0 && now < t - 120)) return;
+    var d = t < 0 ? 1e6 + km : Math.abs(t - now);   // 시간 없는 숙소·대안끼리는 더 가까운 곳
+    if (d < bd) { bd = d; best = it; }
   });
   return best && best.at === undefined && !best.went ? best : null;
 }
