@@ -676,7 +676,7 @@ function trSpotKm(s) {   // 직선거리(km), 모르면 null
   return 12742 * Math.asin(Math.sqrt(a));
 }
 function trSpotMap(s) {   // 카카오맵: 위치를 정확히 알면 그 자리, 아니면 검색
-  return "https://map.kakao.com/link/" + (s.ll && !s.near ? "map/" + trQ(encodeURIComponent(s.name.replace(/,/g, " "))) + "," + (+s.ll[0]) + "," + (+s.ll[1]) : "search/" + trQ(encodeURIComponent(s.addr || s.q || s.name)));
+  return "https://map.kakao.com/link/" + (s.ll && !s.near ? "map/" + trQ(encodeURIComponent(s.name.replace(/[,\/\\]/g, " "))) + "," + (+s.ll[0]) + "," + (+s.ll[1]) : "search/" + trQ(encodeURIComponent(String(s.addr || s.q || s.name).replace(/[\/\\]/g, " "))));
 }
 function trSpotLocate() {
   var fail = function (m) { SP_NEAR = false; SP_MSG = m; if (TR_VIEW === "spots") trRender(); };

@@ -214,8 +214,8 @@ function tripLeft_(t) {   // 아직 안 한 짐·예약 확인·할 일 개수
   var p = t.prep || {}, n = function (k) { return (p[k] || []).filter(function (x) { return !x.done; }).length; };
   return [['짐', n('pack')], ['예약 확인', n('book')], ['할 일', n('todo')]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1] + '개'; });
 }
-function tripFirst_(t, d) {   // 그날 시간이 적힌 첫 일정 (대안·틈새 빼고)
-  var day = (t.days || []).filter(function (x) { return x.d === d; })[0], it = day && (day.items || []).filter(function (x) { return !x.alt && /^\d{1,2}:\d{2}/.test(x.t || ''); })[0];
+function tripFirst_(t, d, from) {   // 그날 시간이 적힌 첫 일정 (대안·틈새 빼고). from이 있으면 그 시각(HH:mm) 뒤의 첫 일정
+  var day = (t.days || []).filter(function (x) { return x.d === d; })[0], it = day && (day.items || []).filter(function (x) { return !x.alt && /^\d{1,2}:\d{2}/.test(x.t || '') && (!from || x.t.replace(/^(\d):/, '0$1:').slice(0, 5) >= from); })[0];
   return it ? String(it.t).split('~')[0] + ' ' + it.name : '';
 }
 function tripMorningLine(today) {
@@ -226,6 +226,17 @@ function tripMorningLine(today) {
   if (dd > 0) return nm + ' D-' + dd + (left.length ? ' · 아직 ' + left.join(', ') : ' · 준비 다 했어요');
   var f = tripFirst_(T, today);
   return nm + ' ' + (1 - dd) + '일차' + (f ? ' · 첫 일정 ' + f : '');
+}
+/* 아이패드 메인: 2주 안에 떠나거나 지금 여행 중인 것 [{t 제목, s, e, left 남은 준비(숙소 예약 포함), next 첫 일정(여행 중이면 오늘 남은 것)}] */
+function tripIpad() {
+  var now = new Date(), today = Utilities.formatDate(now, 'Asia/Seoul', 'yyyy-MM-dd'), hm = Utilities.formatDate(now, 'Asia/Seoul', 'HH:mm');
+  return (tripPropLoad('trips') || []).filter(function (t) { return t.start && t.end && today <= t.end && tripDaysBetween_(today, t.start) <= 14; })
+    .sort(function (a, b) { return a.start < b.start ? -1 : 1; }).map(function (t) {
+      var p = t.prep || {}, left = 0, on = today >= t.start;
+      ['book', 'todo', 'pack'].forEach(function (k) { (p[k] || []).forEach(function (x) { if (!x.done) left++; }); });
+      (t.days || []).forEach(function (x) { if (x.lodge && x.lodge.name && !x.lodge.booked) left++; });
+      return { t: String(t.title || '여행').slice(0, 40), s: t.start, e: t.end, left: left, next: tripFirst_(t, on ? today : t.start, on ? hm : '') };
+    });
 }
 function tripEveningPush() {
   var tz = 'Asia/Seoul', now = new Date(), h = +Utilities.formatDate(now, tz, 'H'), m = +Utilities.formatDate(now, tz, 'm');

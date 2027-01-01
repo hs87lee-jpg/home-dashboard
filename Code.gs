@@ -48,6 +48,7 @@ function doGet(e) {
       if (p.ipad === '1') try { ipadSeen(p); } catch (e) {}
       var ch = chimeInfo(), nr = { notices: noticeList(), away: getAway(), prep: prepList(), chime: ch ? ch.id : '', tennis: tennisState(), shop: shopList() };
       if (p.ipad === '1') try { nr.fr = frIpad(); } catch (fe) {}   // 아이패드 메인의 냉장고 칸 (Fridge.gs, 실패하면 칸을 숨김)
+      if (p.ipad === '1') try { nr.trip = tripIpad(); } catch (te) {}   // 아이패드 메인의 여행 줄 (Trip.gs)
       return out(cb, nr);
     }
     if (p.type === 'ipadstat') return out(cb, ipadStat());

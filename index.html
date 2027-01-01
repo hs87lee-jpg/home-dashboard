@@ -446,7 +446,10 @@
   .h-right .ev.up .n i { font-style: normal; color: var(--mist); font-size: 1.56vw; margin-right: 0.6vw; }
   .h-sched .sec-h { font-size: 1.56vw; font-weight: 600; color: var(--mist); margin-top: 0.6vw; }
   .h-sched .more { font-size: 1.56vw; padding-top: 0.2vw; }
-  #h-prep, #h-tn { -webkit-flex: 0 0 auto; flex: 0 0 auto; border-top: 1px solid var(--line); margin-top: 0.9vw; padding-top: 0.9vw; }
+  #h-trip .tr1 { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: baseline; align-items: baseline; }
+  #h-trip .tr1 .h2 { -webkit-flex: 0 1 auto; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #h-trip .tr1 b { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 1vw; font-size: 1.95vw; font-weight: 800; color: #B23C06; }
+  #h-trip .tr2 { font-size: 1.66vw; font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #h-prep, #h-tn, #h-trip { -webkit-flex: 0 0 auto; flex: 0 0 auto; border-top: 1px solid var(--line); margin-top: 0.9vw; padding-top: 0.9vw; }
   #h-prep .ph { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; }
   #h-prep .kidb { font-size: 1.56vw; font-weight: 700; color: #fff; background: #14704E; border-radius: 1vw; padding: 0.45vw 1.1vw; white-space: nowrap; }
   #h-prep .kidb.cool, .brief-btn.cool { opacity: 0.55; }
@@ -624,6 +627,7 @@
         <div class="sec-h" id="h-tmr-h">다가오는 일정</div>
         <div id="h-tmr"></div>
       </div>
+      <div id="h-trip" style="display:none"></div>
       <div id="h-prep"></div>
       <div id="h-tn" class="no-nav" data-act="tnopen" style="display:none"></div>
     </div>
@@ -1234,7 +1238,8 @@ function ttFill(learned, base) {
   }
   return out.sort().join(" ");
 }
-function ttText(stopName, line) {
+// after: 지금부터 이만큼(분) 뒤의 버스부터 (앞차 다음에 오는 차를 찾을 때)
+function ttText(stopName, line, after) {
   var now = new Date(), wd = now.getDay();
   var dt = (wd === 0 || isHolidayDay(now)) ? "hol" : wd === 6 ? "sat" : "wk";
   var lt = LEARNED[stopName] && LEARNED[stopName][line], list = lt && lt[dt], base = null, src = list ? "익힌 시간" : "시간표";
@@ -1243,7 +1248,7 @@ function ttText(stopName, line) {
   if (tt) base = dt === "hol" ? tt.hol : dt === "sat" ? (tt.sat || tt.wk) : tt.wk;   // 토요일 표가 없으면 평일 표
   if (!list && !base) return null;
   list = list && base ? ttFill(list, base) : list || base;
-  var times = list.split(" "), cur = pad(now.getHours()) + ":" + pad(now.getMinutes()), nx = [];
+  var times = list.split(" "), cm = now.getHours() * 60 + now.getMinutes() + (after || 0), cur = pad(Math.floor(cm / 60)) + ":" + pad(cm % 60), nx = [];
   for (var i = 0; i < times.length && nx.length < 2; i++) if (times[i] >= cur) nx.push(times[i]);
   if (!nx.length) return { min: null, text: "오늘 운행 끝<br>첫차 " + times[0], short: "운행 끝 · 첫차 " + times[0] };
   var p = nx[0].split(":"), left = (+p[0]) * 60 + (+p[1]) - (now.getHours() * 60 + now.getMinutes());
@@ -1278,9 +1283,12 @@ function villageTo(d) {
         var a = st.arrivals[i], n = String(a.line).replace("부산진구", ""), ms = [a.min1, a.min2], live = false;
         if (VGO[g][2].indexOf(n) < 0) continue;
         for (var k = 0; k < 2; k++) if (ms[k] !== null && ms[k] !== undefined) { live = true; L.push({ n: n, k: ms[k], live: true }); }
-        if (live) continue;
-        var tt = ttText(st.name, a.line);
+        if (live && L[L.length - 1].k !== a.min1) continue;   // 실시간으로 두 대를 다 아는 노선
+        var tt = live ? null : ttText(st.name, a.line), t2 = null;
         if (tt && tt.min !== null) L.push({ n: n, k: tt.min, live: false, at: tt.at, first: tt.first }); else if (tt) end = true;
+        // 그다음 차는 시간표로. 실시간 앞차가 시간표보다 조금 일찍 올 수 있어 8분은 같은 차로 봄
+        if (live) t2 = ttText(st.name, a.line, a.min1 + 8); else if (tt && tt.min !== null && !tt.at) t2 = ttText(st.name, a.line, tt.min + 1);
+        if (t2 && t2.min !== null) L.push({ n: n, k: t2.min, live: false, at: t2.at });
       }
     }
     L.sort(function (x, y) { return x.k - y.k; });
@@ -1774,7 +1782,7 @@ function setTennis(t) {
   var k = JSON.stringify(t); if (k === TN_KEY) return;
   TN_KEY = k; TENNIS = t;
   if (TN_OPEN) renderTennis();
-  if (AWAY) renderAway(true); else renderPrep();
+  if (AWAY) renderAway(true); else renderEvents();   // 줄 수가 바뀌면 일정 칸도 다시 맞춤
 }
 function tnDay(d) { var p = d.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
 function tnMD(d) { var x = tnDay(d); return (x.getMonth() + 1) + "/" + x.getDate() + " " + WEEK[x.getDay()]; }
@@ -1784,23 +1792,41 @@ function tnNextLesson(now) {   // 오늘 또는 다음 레슨 날(토)
   while (d.getDay() !== TENNIS.dow) d.setDate(d.getDate() + 1);
   return d;
 }
+/* ---------------- 여행 줄: 2주 안에 떠나거나 여행 중일 때만 (Trip.gs tripIpad) ---------------- */
+var TRIP = [], TRIP_KEY = "[]";
+function setTrip(t) {
+  var k = JSON.stringify(t); if (k === TRIP_KEY) return;
+  TRIP_KEY = k; TRIP = t;
+  if (!AWAY) renderEvents();   // 일정 칸 높이가 바뀌니 다시 맞춤
+}
+function tripOn(d) { for (var i = 0; i < TRIP.length; i++) if (d >= TRIP[i].s && d <= TRIP[i].e) return TRIP[i]; return null; }   // 그날 여행 중인지
+function renderTripMain() {
+  var el = $("h-trip"), today = ymd(new Date()), T = null;
+  for (var i = 0; i < TRIP.length && !T; i++) if (TRIP[i].e >= today) T = TRIP[i];
+  el.style.display = T ? "" : "none"; if (!T) return;
+  var n = Math.round((tnDay(T.s) - tnDay(today)) / 86400000);
+  setHtml(el, "<div class='tr1'><span class='h2'>" + esc(T.t) + "</span><b>" + (n > 1 ? "D-" + n : n === 1 ? "내일 출발" : n === 0 ? "오늘 출발" : (1 - n) + "일째") + "</b></div>" +
+    (T.next ? "<div class='tr2'>" + (n > 0 ? "첫 일정 " : "다음 ") + esc(T.next) + "</div>" : "") + (T.left && n >= 0 ? "<div class='tr2'>준비할 것 " + T.left + "개 남음</div>" : ""));
+}
 // 테니스 줄: 쓴 만큼 채운 공 + 오늘(저녁엔 내일) 레슨이나 다음 레슨 안내
 function renderTnMain() {
   var el = $("h-tn"), T = TENNIS; if (!T) { el.style.display = "none"; return; }
   var now = new Date(), eve = now.getHours() >= CONFIG.eveningFrom, f = eve ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : now,
-      r = f.getDay() === T.dow ? tnRec(ymd(f)) : null, b = "", t, due = false;
+      r = f.getDay() === T.dow ? tnRec(ymd(f)) : null, b = "", t, due = false, clash = false;
   if (r && r.k === "came") { t = "오늘 " + r.no + "회차 다녀왔어요"; due = T.left <= 0; }
   else if (r) t = (eve ? "내일은" : "오늘은") + " 빠져요";
   else if (f.getDay() === T.dow && !eve && now.getHours() >= 13) t = "다녀왔나요? 눌러서 체크";
   else {
     var nx = tnNextLesson(now);   // 오늘 레슨을 마친 저녁엔 다음 주
     if (eve && ymd(nx) === ymd(now)) nx = new Date(nx.getFullYear(), nx.getMonth(), nx.getDate() + 7);
+    var sk = tnRec(ymd(nx)); if (sk && sk.k === "skip") nx = new Date(nx.getFullYear(), nx.getMonth(), nx.getDate() + 7);   // 미리 '빠져요'를 누른 날은 건너뜀
     t = (ymd(nx) === ymd(now) ? "오늘" : ymd(nx) === ymd(f) ? "내일" : tnMD(ymd(nx))) + " " + T.time; due = T.left <= 0;
     t = due ? "다음 " + t : t + ", " + (T.used + 1) + "회차";
+    if (tripOn(ymd(nx))) { clash = true; t += "<br>여행과 겹쳐요"; }
   }
   for (var i = 0; i < T.size; i++) b += "<span class='tb" + (i < T.used ? " on" : "") + "'></span>";
   el.style.display = "";
-  setHtml(el, "<span class='h2'>테니스</span>" + b + "<span class='tt" + (due ? " due" : "") + "'>" + T.used + "/" + T.size + "회" + (due ? " 다 씀, 결제 필요" : "") + "<br>" + t + "</span>");
+  setHtml(el, "<span class='h2'>테니스</span>" + b + "<span class='tt" + (due || clash ? " due" : "") + "'>" + T.used + "/" + T.size + "회" + (due ? " 다 씀, 결제 필요" : "") + "<br>" + t + "</span>");
 }
 function openTennis() { if (!TENNIS) return; TN_OPEN = true; TN_ARM = ""; $("prep-ttl").innerHTML = "지안 테니스"; $("prep-done").style.display = "none"; $("prep-msg").innerHTML = ""; renderTennis(); $("prepm").style.display = ""; }
 function renderTennis() {
@@ -1809,6 +1835,7 @@ function renderTennis() {
   var head = T.used + " / " + T.size + "회 " + (T.left > 0 ? "· " + T.left + "회 남음" : T.used > T.size ? "· 결제 전 " + (T.used - T.size) + "회 더 감" : "· 다 썼어요");
   var st = r && r.k === "came" ? "✓ 오늘 " + r.no + "회차 다녀왔어요" : r ? "오늘은 빠졌어요" :
            ymd(nx) === today ? "오늘 " + T.time + " 레슨 · " + (T.left > 0 ? (T.used + 1) + "회차" : "4회 다 써서 결제 먼저") : "다음 레슨 " + tnMD(ymd(nx)) + " " + T.time + " · " + (T.left > 0 ? (T.used + 1) + "회차" : "그 전에 결제해야 해요");
+  if (!r && tripOn(ymd(nx)) && !tnRec(ymd(nx))) st += "<br>여행과 겹쳐요. 못 가면 '다른 기록'에서 빠져요를 눌러 주세요";
   var days = "";
   var lesson = ymd(nx) === today, ck = T.left > 0 ? "came" : "paycame";   // 4회를 다 썼으면 다녀옴 = 결제하고 다녀옴
   // 레슨 날(토)이 아니면 '오늘'도 날짜 목록 안에서 고름 (아이가 잘못 눌러 횟수가 올라가지 않게)
@@ -1869,7 +1896,7 @@ function prepTab() {
   return "<div class='ph'><span class='h2'>지안 스케줄</span><span class='kidb hit no-nav" + (briefOn !== "kid" && coolLeft("kid") ? " cool" : "") + "' id='brief-btn-kid' data-act='kidbrief'>" +
          (briefOn === "kid" ? "■ 멈추기" : briefLabel("kid")) + "</span></div>" + h;
 }
-function renderPrep() { setHtml($("h-prep"), prepTab()); renderTnMain(); }
+function renderPrep() { renderTripMain(); setHtml($("h-prep"), prepTab()); renderTnMain(); }
 // 준비물 자세히 보기: 날짜·시간, 챙길 것(누르면 ✓, 이 아이패드에만 기억), 알림, 다 챙기면 목록에서 지우기
 var PREP_OPEN = null;
 function prepChecks(id) { try { return JSON.parse(localStorage.getItem("prepchk_" + id) || "{}"); } catch (e) { return {}; } }
@@ -1971,6 +1998,7 @@ function setAwayMode(md) {
 function setAwayCfg(a) { if (!a || !a.wk) return; AWAYCFG = a; try { localStorage.setItem("awaycfg", JSON.stringify(a)); } catch (e) {} applyAway(); if ($("setm").style.display !== "none") renderSettings(); }
 window.onAway = function (d) {
   if (d && d.chime !== undefined) loadChime(d.chime);
+  if (d && d.trip) setTrip(d.trip);
   if (d && d.tennis) setTennis(d.tennis);
   if (d && d.shop && !SHOP_WAIT) setShop(d.shop);   // 저장하는 중이면 방금 누른 표시를 지킴
   if (d) setFr(d.fr);
@@ -2230,7 +2258,7 @@ function famOn(day) { var a = eventsOn(day), o = []; for (var i = 0; i < a.lengt
 function listFor(day, max, now) {
   var evs = famOn(day), h = "", n = 0;
   for (var i = 0; i < evs.length && n < max; i++) { h += evRow(evs[i], now); n++; }
-  if (evs.length > max) h += "<div class='empty'>외 " + (evs.length - max) + "개</div>";
+  if (evs.length > max) h += "<div class='empty more'>외 " + (evs.length - max) + "개</div>";
   return h;
 }
 // 목록을 칸 높이에 맞춰 넣고, 넘치는 건 '외 N개'로
@@ -2269,7 +2297,10 @@ function fitUpcoming(items) {
   var mid = $("h-mid2");
   while (!fits() && guard--) { var me = mid.getElementsByClassName("ev"); if (!me.length) break; mid.removeChild(me[me.length - 1]); if (!mid.getElementsByClassName("ev").length) $("h-mid-h").style.display = "none"; }
   guard = 10;
-  while (!fits() && guard--) { var evs = top.getElementsByClassName("ev"); if (evs.length <= 1) break; evs[evs.length - 1].parentNode.removeChild(evs[evs.length - 1]); }
+  if (fits() || top.getElementsByClassName("ev").length <= 1) return;
+  var mEl = top.getElementsByClassName("more")[0], cut = mEl ? +mEl.innerHTML.replace(/\D/g, "") : 0;   // 숨긴 것도 '외 N개'에 셈
+  if (!mEl) { mEl = document.createElement("div"); mEl.className = "empty more"; top.appendChild(mEl); }
+  while (!fits() && guard--) { var evs = top.getElementsByClassName("ev"); if (evs.length <= 1) break; evs[evs.length - 1].parentNode.removeChild(evs[evs.length - 1]); mEl.innerHTML = "외 " + (++cut) + "개"; }
 }
 var EV_AT = 0;
 function renderEvents() {
@@ -2699,7 +2730,7 @@ setInterval(function () { if (!AWAY && Date.now() - LOADED_AT > CONFIG.reloadHou
 
 /* 새 버전 자동 반영: 5분마다 version.txt를 확인해서 바뀌었으면 새 페이지로 다시 열기
    (주소 뒤 ?v=버전을 바꿔 붙여서, 아이패드가 저장해 둔 옛 페이지를 쓰지 않게 함) */
-var PAGE_VERSION = "20270101145542";
+var PAGE_VERSION = "20270101172649";
 function checkVersion() {
   var x = new XMLHttpRequest();
   x.open("GET", "version.txt?t=" + new Date().getTime(), true);
