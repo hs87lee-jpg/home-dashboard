@@ -123,11 +123,14 @@ function restAll_() {
 }
 
 /* 이 주유소가 휴게소 주유소면 {n 휴게소, to 방면, road 노선}, 아니면 null.
- * 상호가 휴게소 이름 + 방면(또는 '휴게소'·'고속도로')이면 1km, 아니면 300m 안일 때만 휴게소로 봄 ('강릉주유소' 같은 동네 주유소를 잘못 잡지 않게). 마주 보는 휴게소는 상호의 방면 → 상·하행 → 확실히 가까운 쪽 순으로 가리고, 못 가리면 to: '?' */
+ * 상호가 휴게소 이름 + 방면(또는 '휴게소'·'고속도로')이면 1km, 둘 중 하나만 있으면 300m 안일 때만 휴게소로 봄. 둘 다 없으면 바로 옆이어도 동네 주유소로 봄 (신탄진휴게소 옆 '상서현대셀프'). 마주 보는 휴게소는 상호의 방면 → 상·하행 → 확실히 가까운 쪽 순으로 가리고, 못 가리면 to: '?' */
 function restOf_(nm, ll) {
   var way = function (s) { return !!s.to && (nm.indexOf('(' + s.to) >= 0 || nm.indexOf(s.to + '방') >= 0); };
   var near = restAll_().map(function (s) { s.d = fuelM_(ll, s.ll); return s; })
-    .filter(function (s) { return s.d <= (nm.indexOf(s.n) >= 0 && (way(s) || /휴게|고속/.test(nm)) ? 1000 : 300); }).sort(function (a, b) { return a.d - b.d; });
+    .filter(function (s) {
+      var has = nm.indexOf(s.n) >= 0, sign = way(s) || /휴게|고속도로|도로공사|방향/.test(nm);
+      return s.d <= (has && sign ? 1000 : has || sign ? 300 : -1);
+    }).sort(function (a, b) { return a.d - b.d; });
   if (!near.length) return null;
   var named = near.filter(function (s) { return nm.indexOf(s.n) >= 0; }), base = (named[0] || near[0]).n;
   var same = near.filter(function (s) { return s.n === base; });
